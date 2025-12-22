@@ -1,11 +1,84 @@
-from fastapi import FastAPI
+"""
+FastAPI Application Entry Point
+"""
 
-app = FastAPI(title="NutriAI API")
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import settings  # ⬅️ Import settings
+from app.database import get_db, get_db_info
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+
+# Initialize FastAPI app
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    debug=settings.DEBUG
+)
+
+# Setup CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS_LIST,  # ⬅️ Từ config
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Health check endpoint
+@app.get("/")
+async def root():
+    return {
+        "app": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "environment": settings.ENVIRONMENT
+    }
 
 @app.get("/health")
-def health_check():
+async def health_check():
+    """Health check for load balancer"""
     return {"status": "healthy"}
 
-@app.get("/")
-def read_root():
-    return {"message": "Welcome to NutriAI API"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host=settings.HOST,
+        port=settings.PORT,
+        reload=settings.DEBUG  # ⬅️ Auto-reload in development
+    )
+    
+    
+    
+@app.get("/db/info")
+async def database_info():
+    """Get database connection pool info"""
+    return get_db_info()
+
+@app.get("/db/test")
+async def test_database(db: Session = Depends(get_db)):
+    """
+    Test database connection
+    
+    This endpoint uses dependency injection:
+    - get_db() creates a session
+    - Session is injected into db parameter
+    - Session is automatically closed after response
+    """
+    try:
+        # Execute a simple query
+        result = db.execute(text("SELECT 1 as test"))
+        row = result.fetchone()
+        
+        return {
+            "status": "connected",
+            "test_query_result": row[0],
+            "message": "Database connection is working!"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
