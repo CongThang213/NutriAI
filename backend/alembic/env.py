@@ -11,6 +11,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from sqlalchemy import create_engine
 from app.models.food import Food, FoodServing
+from app.models.food_log import FoodLog, WeightLog
 
 # ============================================
 # IMPORTANT: Import our config and models
