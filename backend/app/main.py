@@ -4,10 +4,15 @@ FastAPI Application Entry Point
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from app.config import settings  # ⬅️ Import settings
+from app.config import settings
 from app.database import get_db, get_db_info
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+
+
+from app.routes import auth
+from app.routes import food
+
 
 
 # Initialize FastAPI app
@@ -20,11 +25,15 @@ app = FastAPI(
 # Setup CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS_LIST,  # ⬅️ Từ config
+    allow_origins=settings.CORS_ORIGINS_LIST,  # Từ config
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include routers
+app.include_router(auth.router)
+app.include_router(food.router)
 
 # Health check endpoint
 @app.get("/")
@@ -47,7 +56,7 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.HOST,
         port=settings.PORT,
-        reload=settings.DEBUG  # ⬅️ Auto-reload in development
+        reload=settings.DEBUG  # Auto-reload in development
     )
     
     
