@@ -210,6 +210,43 @@ class UserGoalCreate(BaseModel):
         }
     )
 
+class UserGoalUpdate(BaseModel):
+    """Schema for updating user goal (all fields optional)"""
+
+    goal_type: Optional[str] = Field(
+        None,
+        pattern="^(weight_loss|weight_gain|maintain|healthy_lifestyle)$",
+    )
+    current_weight_kg: Optional[Decimal] = Field(None, gt=0, le=300)
+    target_weight_kg: Optional[Decimal] = Field(None, gt=0, le=300)
+    target_date: Optional[date] = None
+    daily_calorie_target: Optional[int] = Field(None, gt=0)
+    protein_target_g: Optional[int] = Field(None, ge=0)
+    carbs_target_g: Optional[int] = Field(None, ge=0)
+    fat_target_g: Optional[int] = Field(None, ge=0)
+
+    health_conditions: Optional[List[str]] = None
+    food_allergies: Optional[List[str]] = None
+    dietary_preferences: Optional[List[str]] = None
+    is_active: Optional[bool] = None
+
+    @field_validator("target_date")
+    @classmethod
+    def validate_target_date(cls, v: Optional[date]) -> Optional[date]:
+        if v and v < date.today():
+            raise ValueError("Target date must be in the future")
+        return v
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "current_weight_kg": 75.0,
+                "target_weight_kg": 70.0,
+                "daily_calorie_target": 1800,
+                "is_active": True,
+            }
+        }
+    )
 
 class UserGoalResponse(BaseModel):
     """Schema for user goal response"""
