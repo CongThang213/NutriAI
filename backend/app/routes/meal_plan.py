@@ -2,9 +2,10 @@
 Meal Plan Routes
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 from typing import List
+from uuid import UUID
 
 from app.database import get_db
 from app.models.user import User
@@ -35,17 +36,15 @@ def create_meal_plan(
 
 @router.post("/{plan_id}/items", response_model=MealPlanItemResponse)
 def add_meal_plan_item(
-    plan_id: str,
-    item_data: MealPlanItemCreate,
+    plan_id: UUID = Path(..., description="ID của kế hoạch ăn uống"),
+    item_data: MealPlanItemCreate = None,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
     """Add item to meal plan"""
     try:
-        from uuid import UUID
-        plan_uuid = UUID(plan_id)
         item = meal_plan_service.add_meal_plan_item(
-            db, current_user.user_id, plan_uuid, item_data
+            db, current_user.user_id, plan_id, item_data
         )
         return item
     except ValueError as e:
@@ -63,17 +62,17 @@ def get_my_meal_plans(
 
 @router.get("/{plan_id}", response_model=MealPlanWithItems)
 def get_meal_plan_detail(
-    plan_id: str,
+    plan_id: UUID = Path(..., description="ID của kế hoạch ăn uống"),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
     """Get meal plan with all items"""
-    try:
-        from uuid import UUID
-        plan_uuid = UUID(plan_id)
-        plan = meal_plan_service.get_meal_plan_with_items(db, current_user.user_id, plan_uuid)
-        if not plan:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal plan not found")
-        return plan
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid plan_id")
+    plan = meal_plan_service.get_meal_plan_with_items(db, current_user.user_id, plan_id)
+    
+    if not plan or getattr(plan, 'is_deleted', False):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Meal plan not found"
+        )
+        
+    return plan

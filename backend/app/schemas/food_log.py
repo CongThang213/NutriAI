@@ -4,7 +4,7 @@ Food Logging Schemas
 Pydantic models for food logging requests and responses
 """
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, field_serializer
 from typing import Optional, Dict
 from datetime import date, time, datetime
 from uuid import UUID
@@ -64,28 +64,15 @@ class FoodLogResponse(BaseModel):
     ai_confidence: Optional[Decimal]
     created_at: datetime
     
-    model_config = {
-        "from_attributes": True,
-        "json_schema_extra": {
-            "example": {
-                "log_id": "123e4567-e89b-12d3-a456-426614174000",
-                "food_name": "Cơm trắng",
-                "serving_size_g": 200.0,
-                "quantity": 1.0,
-                "calories": 260.0,
-                "protein_g": 5.4,
-                "carbs_g": 56.4,
-                "fat_g": 0.6,
-                "meal_type": "breakfast",
-                "meal_date": "2024-12-22",
-                "meal_time": "08:30:00",
-                "notes": "Bữa sáng ngon",
-                "was_ai_recognized": False,
-                "ai_confidence": None,
-                "created_at": "2024-12-22T08:30:00"
-            }
-        }
-    }
+    
+    @field_serializer(
+        'serving_size_g', 'quantity', 'calories', 
+        'protein_g', 'carbs_g', 'fat_g', 'ai_confidence'
+    )
+    def serialize_decimal(self, value: Decimal) -> Optional[float]:
+        return float(value) if value is not None else 0.0
+    
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DailySummaryResponse(BaseModel):
@@ -158,15 +145,8 @@ class WeightLogResponse(BaseModel):
     notes: Optional[str]
     created_at: datetime
     
-    model_config = {
-        "from_attributes": True,
-        "json_schema_extra": {
-            "example": {
-                "weight_log_id": "123e4567-e89b-12d3-a456-426614174000",
-                "weight_kg": 70.5,
-                "measured_date": "2024-12-22",
-                "notes": "Cân buổi sáng",
-                "created_at": "2024-12-22T07:00:00"
-            }
-        }
-    }
+    @field_serializer('weight_kg')
+    def serialize_weight(self, value: Decimal) -> float:
+        return float(value) if value is not None else 0.0
+    
+    model_config = ConfigDict(from_attributes=True)

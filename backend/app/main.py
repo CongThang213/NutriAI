@@ -2,13 +2,23 @@
 FastAPI Application Entry Point
 """
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.database import get_db, get_db_info
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from pydantic import ValidationError
+
+# Brute Force or DoS
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+import logging
 
 # Import all routers
 from app.routes import auth
@@ -19,6 +29,11 @@ from app.routes import goal
 from app.routes import admin
 from app.routes import meal_plan
 
+
+
+
+# Khởi tạo Logger để ghi lại vết lỗi hệ thống
+logger = logging.getLogger("uvicorn.error")
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -47,6 +62,50 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc"
 )
+
+
+# 1. Khởi tạo limiter dựa trên IP của người gọi
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+
+# 2. Đăng ký handler để xử lý khi người dùng vượt quá số lần gọi cho phép
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# ==========================================
+# GLOBAL EXCEPTION HANDLERS
+# ==========================================
+
+@app.exception_handler(IntegrityError)
+async def integrity_exception_handler(request: Request, exc: IntegrityError):
+    """Xử lý lỗi ràng buộc Database (Ví dụ: Trùng email, sai khóa ngoại)"""
+    logger.error(f"Database Integrity Error: {str(exc)}")
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={
+            "detail": "Xung đột dữ liệu hoặc vi phạm ràng buộc hệ thống.",
+            "error_type": "IntegrityError"
+        }
+    )
+
+@app.exception_handler(OperationalError)
+async def operational_exception_handler(request: Request, exc: OperationalError):
+    """Xử lý lỗi kết nối Database (Ví dụ: DB bị sập)"""
+    logger.critical(f"Database Connection Error: {str(exc)}")
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "detail": "Không thể kết nối đến cơ sở dữ liệu. Vui lòng thử lại sau.",
+            "error_type": "OperationalError"
+        }
+    )
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    """Xử lý các lỗi logic nghiệp vụ mà chúng ta chủ động raise"""
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": str(exc), "error_type": "ValueError"}
+    )
 
 # Setup CORS
 app.add_middleware(

@@ -7,7 +7,7 @@ Business logic for user authentication
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from app.models.user import User, UserProfile
@@ -30,32 +30,32 @@ def create_user(db: Session, user_data: UserCreate) -> User:
         HTTPException: 400 if email already exists
     """
     
-    # Check if email already exists
-    existing_user = db.query(User).filter(User.email == user_data.email).first()
+    # 1. Kiểm tra email tồn tại (Nên dùng lowercase để đồng nhất)
+    email_lower = user_data.email.lower()
+    existing_user = db.query(User).filter(User.email == email_lower).first()
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
+            detail="Email đã được đăng ký"
         )
     
-    # Hash password
+    # 2. Hash mật khẩu (Issue #10: Đảm bảo chỉ hash 1 lần duy nhất tại đây)
     hashed_password = get_password_hash(user_data.password)
     
-    # Create user
-    user = User(
-        email=user_data.email,
-        password_hash=hashed_password,
-        full_name=user_data.full_name,
-        is_active=True,
-        is_admin=False,
-        email_verified=False
-    )
-    
     try:
+        # 3. Khởi tạo đối tượng User
+        user = User(
+            email=email_lower,
+            password_hash=hashed_password,
+            full_name=user_data.full_name,
+            is_active=True,
+            is_admin=False,
+            email_verified=False
+        )
         db.add(user)
-        db.flush()  # Get user_id without committing
+        db.flush()  # Đẩy lên DB để lấy user_id nhưng chưa chốt (commit)
         
-        # Create default profile
+        # 4. Tạo Profile mặc định
         profile = UserProfile(
             user_id=user.user_id,
             timezone="Asia/Ho_Chi_Minh",
@@ -63,16 +63,16 @@ def create_user(db: Session, user_data: UserCreate) -> User:
         )
         db.add(profile)
         
+        # 5. Commit toàn bộ hoặc không gì cả
         db.commit()
         db.refresh(user)
-        
         return user
         
-    except IntegrityError:
-        db.rollback()
+    except Exception as e:
+        db.rollback() # Rollback nếu bất kỳ bước nào ở trên thất bại
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Lỗi hệ thống khi tạo tài khoản: {str(e)}"
         )
 
 
@@ -91,14 +91,16 @@ def authenticate_user(db: Session, login_data: UserLogin) -> User:
         HTTPException: 401 if credentials invalid
     """
     
-    # Find user by email
-    user = db.query(User).filter(User.email == login_data.email).first()
+    # 1. Tìm user (Dùng lowercase email)
+    user = db.query(User).filter(User.email == login_data.email.lower()).first()
     
-    # Check user exists and password is correct
+    # 2. Verify mật khẩu
+    # Lưu ý: verify_password nhận (plain_password, hashed_password)
     if not user or not verify_password(login_data.password, user.password_hash):
+        # Trả về cùng một lỗi để tránh tiết lộ email có tồn tại hay không (Security Best Practice)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Email hoặc mật khẩu không chính xác",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
@@ -109,10 +111,12 @@ def authenticate_user(db: Session, login_data: UserLogin) -> User:
             detail="User account is disabled"
         )
     
-    # Update last login timestamp
-    user.last_login = datetime.utcnow()
-    db.commit()
-    
+    try:
+        user.last_login = datetime.now(timezone.utc)
+        db.commit() # Lưu timestamp đăng nhập
+    except:
+        db.rollback() # Không để lỗi update timestamp làm gián đoạn đăng nhập
+        
     return user
 
 

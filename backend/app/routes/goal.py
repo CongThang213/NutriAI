@@ -3,9 +3,10 @@ User Goals Routes
 Endpoints for managing user goals and nutrition targets
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 from typing import List
+from uuid import UUID
 
 from app.database import get_db
 from app.models.user import User
@@ -92,8 +93,8 @@ def get_active_goal(
 
 @router.patch("/{goal_id}", response_model=UserGoalResponse)
 def update_goal(
-    goal_id: str,
-    goal_update: UserGoalUpdate,
+    goal_id: UUID = Path(..., description="Mã định danh mục tiêu (UUID)"),
+    goal_update: UserGoalUpdate = None,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
@@ -103,21 +104,13 @@ def update_goal(
     - Can update any field (partial update)
     - Goal must belong to current user
     """
-    try:
-        from uuid import UUID
-        goal_uuid = UUID(goal_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid goal_id format"
-        )
     
     try:
         updated_goal = goal_service.update_goal(
-            db, 
-            current_user.user_id, 
-            goal_uuid, 
-            goal_update
+        db, 
+        current_user.user_id, 
+        goal_id,
+        goal_update
         )
         return updated_goal
     except ValueError as e:
@@ -129,7 +122,7 @@ def update_goal(
 
 @router.delete("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
 def deactivate_goal(
-    goal_id: str,
+    goal_id: UUID = Path(..., description="Mã định danh mục tiêu (UUID)"),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
@@ -139,17 +132,10 @@ def deactivate_goal(
     - Sets is_active = False instead of deleting
     - Goal must belong to current user
     """
-    try:
-        from uuid import UUID
-        goal_uuid = UUID(goal_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid goal_id format"
-        )
     
     try:
-        goal_service.deactivate_goal(db, current_user.user_id, goal_uuid)
+        # Service sẽ xử lý logic soft_delete()
+        goal_service.deactivate_goal(db, current_user.user_id, goal_id)
         return None
     except ValueError as e:
         raise HTTPException(

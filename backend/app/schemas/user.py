@@ -10,6 +10,7 @@ from pydantic import (
     Field,
     ConfigDict,
     field_validator,
+    field_serializer
 )
 from typing import Optional, List
 from datetime import date, datetime
@@ -160,6 +161,10 @@ class UserProfileResponse(BaseModel):
     timezone: str
     language: str
 
+    @field_serializer('height_cm')
+    def serialize_decimal(self, value: Optional[Decimal]) -> Optional[float]:
+        return float(value) if value is not None else None
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -268,6 +273,10 @@ class UserGoalResponse(BaseModel):
 
     is_active: bool
     created_at: datetime
+
+    @field_serializer('current_weight_kg', 'target_weight_kg')
+    def serialize_weight(self, value: Optional[Decimal]) -> Optional[float]:
+        return float(value) if value is not None else None
 
     model_config = ConfigDict(from_attributes=True)
 

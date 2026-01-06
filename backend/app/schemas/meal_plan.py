@@ -2,9 +2,9 @@
 Meal Plan Schemas
 """
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_serializer
 from typing import Optional, List
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 from decimal import Decimal
 
@@ -33,6 +33,10 @@ class MealPlanItemResponse(BaseModel):
     fat_g: Optional[Decimal]
     
     model_config = ConfigDict(from_attributes=True)
+    
+    @field_serializer("serving_size_g", "quantity", "calories", "protein_g", "carbs_g", "fat_g")
+    def serialize_decimal(self, value: Decimal, _info):
+        return float(value) if value is not None else 0.0
 
 class MealPlanCreate(BaseModel):
     """Schema for creating meal plan"""
