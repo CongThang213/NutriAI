@@ -12,7 +12,7 @@ from app.limiter import limiter
 
 from app.database import get_db
 from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, UserComplete
-from app.services.auth_service import create_user, authenticate_user, get_user_by_id
+from app.services import create_user, authenticate_user, get_user_by_id
 from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
 from app.utils.dependencies import get_current_active_user
 from app.models.user import User, UserGoal

@@ -9,28 +9,35 @@ from uuid import UUID
 from decimal import Decimal
 
 class MealPlanItemCreate(BaseModel):
-    """Schema for creating meal plan item"""
-    food_id: UUID
+    """Schema cho việc thêm món ăn vào kế hoạch"""
+    food_id: Optional[UUID] = None  # Chuyển thành Optional vì có thể là Recipe
     day_date: date
     meal_type: str = Field(..., pattern="^(breakfast|lunch|dinner|snack)$")
-    serving_size_g: Decimal = Field(..., gt=0)
-    quantity: Decimal = Field(default=1.0, gt=0)
-    unit: Optional[str] = None
+    serving_size_g: Decimal = Field(default=Decimal("100.0"), gt=0)
+    quantity: Decimal = Field(default=Decimal("1.0"), gt=0)
+    unit: str = "serving"
     notes: Optional[str] = None
+    # Thêm các trường này để nhận dữ liệu snapshot nếu cần
+    calories: Optional[Decimal] = None
+    protein_g: Optional[Decimal] = None
+    carbs_g: Optional[Decimal] = None
+    fat_g: Optional[Decimal] = None
 
 class MealPlanItemResponse(BaseModel):
-    """Schema for meal plan item response"""
+    """Schema phản hồi thông tin bữa ăn (đã lưu snapshot)"""
     item_id: UUID
     meal_plan_id: UUID
-    food_id: UUID
+    food_id: Optional[UUID]  # Có thể là None nếu là món ăn từ Recipe
     day_date: date
     meal_type: str
     serving_size_g: Decimal
     quantity: Decimal
+    unit: str
     calories: Optional[Decimal]
     protein_g: Optional[Decimal]
     carbs_g: Optional[Decimal]
     fat_g: Optional[Decimal]
+    notes: Optional[str]
     
     model_config = ConfigDict(from_attributes=True)
     
