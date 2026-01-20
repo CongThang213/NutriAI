@@ -143,6 +143,7 @@ def create_food(db: Session, food_data: FoodCreate, created_by: UUID) -> Food:
     """
     food = Food(
         **food_data.model_dump(),
+        description=food_data.description,
         created_by=created_by,
         is_verified=False,  # Requires manual verification
         source="admin"

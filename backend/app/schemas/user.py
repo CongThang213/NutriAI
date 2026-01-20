@@ -134,6 +134,8 @@ class UserProfileUpdate(BaseModel):
     )
     timezone: Optional[str] = Field(None, max_length=50)
     language: Optional[str] = Field(None, max_length=10)
+    
+    profile_image_url: Optional[str] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -158,8 +160,8 @@ class UserProfileResponse(BaseModel):
     height_cm: Optional[Decimal]
     activity_level: Optional[str]
     profile_image_url: Optional[str]
-    timezone: str
-    language: str
+    timezone: Optional[str]
+    language: Optional[str]
 
     @field_serializer('height_cm')
     def serialize_decimal(self, value: Optional[Decimal]) -> Optional[float]:

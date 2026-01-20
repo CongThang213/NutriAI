@@ -42,6 +42,7 @@ class FoodResponse(BaseModel):
     food_id: UUID
     name_vi: str
     name_en: Optional[str]
+    description: Optional[str]
     category: str
     cuisine_type: Optional[str]
     calories_per_100g: Decimal
@@ -50,7 +51,11 @@ class FoodResponse(BaseModel):
     fat_per_100g: Decimal
     fiber_per_100g: Optional[Decimal]
     sugar_per_100g: Optional[Decimal]
+    sodium_per_100g: Optional[Decimal]
+    barcode: Optional[str]
     image_url: Optional[str]
+    source: Optional[str]
+    create_by: Optional[UUID]
     is_verified: bool
     
     # Tự động chuyển đổi danh sách các trường Decimal sang float
@@ -94,6 +99,7 @@ class FoodCreate(BaseModel):
     
     name_vi: str = Field(..., max_length=255)
     name_en: Optional[str] = Field(None, max_length=255)
+    description: Optional[str] = None
     category: str = Field(..., max_length=100)
     cuisine_type: Optional[str] = Field(None, max_length=50)
     calories_per_100g: Decimal = Field(..., ge=0)
@@ -104,6 +110,8 @@ class FoodCreate(BaseModel):
     sugar_per_100g: Optional[Decimal] = Field(0, ge=0)
     sodium_per_100g: Optional[Decimal] = Field(0, ge=0)
     barcode: Optional[str] = Field(None, max_length=50)
+    source: Optional[str] = Field(None, max_length=100)
+    create_by: Optional[UUID] = None
     image_url: Optional[str] = None
     
     class Config:

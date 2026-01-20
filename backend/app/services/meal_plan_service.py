@@ -319,10 +319,9 @@ def delete_meal_plan(
     
     try:
         if soft_delete:
-            # Soft delete: Set flags
-            from datetime import datetime
-            meal_plan.is_deleted = True
-            meal_plan.deleted_at = datetime.utcnow()
+            #  Sử dụng phương thức từ Mixin để đảm bảo tính nhất quán
+            meal_plan.soft_delete() 
+            # Vô hiệu hóa kế hoạch ngay cả khi chỉ xóa mềm
             meal_plan.is_active = False
         else:
             # Hard delete: Remove from database
