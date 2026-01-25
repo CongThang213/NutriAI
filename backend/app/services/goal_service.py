@@ -15,44 +15,51 @@ def create_user_goal(
 ) -> UserGoal:
     """Create new user goal (deactivates old active goals)"""
     
-    # Deactivate existing active goals
-    db.query(UserGoal)\
-        .filter(UserGoal.user_id == user_id, UserGoal.is_active == True)\
-        .update({"is_active": False})
-    
-    # Calculate calorie targets if not provided
-    if not goal_data.daily_calorie_target:
-        profile = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
-        if profile and profile.height_cm:
-            # Calculate TDEE and calorie target
-            tdee = calculate_tdee(
-                calculate_bmr(
+    try:
+        # 1. Hủy kích hoạt các mục tiêu cũ đang hoạt động
+        # synchronize_session=False giúp tăng hiệu suất khi update hàng loạt
+        db.query(UserGoal)\
+            .filter(UserGoal.user_id == user_id, UserGoal.is_active == True)\
+            .update({"is_active": False}, synchronize_session=False)
+
+        # 2. Tính toán các chỉ số (Calorie, Macros)
+        # Logic tính toán tự động nếu không cung cấp
+        if not goal_data.daily_calorie_target:
+            profile = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
+            if profile and profile.height_cm:
+                bmr = calculate_bmr(
                     goal_data.current_weight_kg,
                     profile.height_cm,
                     profile.date_of_birth,
                     profile.gender
-                ),
-                profile.activity_level
-            )
-            goal_data.daily_calorie_target = calculate_calorie_target(
-                tdee, 
-                goal_data.goal_type
-            )
-    
-    # Create new goal
-    new_goal = UserGoal(
-        user_id=user_id,
-        **goal_data.model_dump()
-    )
-    
-    try:
+                )
+                tdee = calculate_tdee(bmr, profile.activity_level)
+                goal_data.daily_calorie_target = calculate_calorie_target(tdee, goal_data.goal_type)
+        
+        if not goal_data.protein_target_g:
+            macros = calculate_macro_targets(goal_data.daily_calorie_target, goal_data.goal_type)
+            goal_data.protein_target_g = macros["protein_target_g"]
+            goal_data.carbs_target_g = macros["carbs_target_g"]
+            goal_data.fat_target_g = macros["fat_target_g"]
+
+        # 3. Tạo mục tiêu mới
+        new_goal = UserGoal(
+            user_id=user_id,
+            **goal_data.model_dump()
+        )
         db.add(new_goal)
+
+        # 4. CHỐT CHẶN CUỐI: Commit cả hai thao tác cùng lúc
         db.commit()
         db.refresh(new_goal)
         return new_goal
-    except IntegrityError as e:
+
+    except (IntegrityError, Exception) as e:
+        # 5. HOÀN TÁC: Nếu lỗi, khôi phục lại trạng thái cũ (Issue #13)
         db.rollback()
-        raise ValueError(f"Database error: {str(e)}")
+        if isinstance(e, IntegrityError) and "one_active_goal_per_user" in str(e):
+            raise ValueError("Người dùng đã có một mục tiêu đang hoạt động.")
+        raise ValueError(f"Lỗi khi thiết lập mục tiêu: {str(e)}")
 
 
 def get_user_goals(
@@ -61,7 +68,7 @@ def get_user_goals(
     active_only: bool = False
 ) -> List[UserGoal]:
     """Get all user goals"""
-    query = db.query(UserGoal).filter(UserGoal.user_id == user_id)
+    query = db.query(UserGoal).filter(UserGoal.user_id == user_id, UserGoal.is_deleted == False)    
     
     if active_only:
         query = query.filter(UserGoal.is_active == True)
@@ -72,7 +79,7 @@ def get_user_goals(
 def get_active_goal(db: Session, user_id: UUID) -> Optional[UserGoal]:
     """Get user's active goal"""
     return db.query(UserGoal)\
-        .filter(UserGoal.user_id == user_id, UserGoal.is_active == True)\
+        .filter(UserGoal.user_id == user_id, UserGoal.is_active == True, UserGoal.is_deleted == False)\
         .first()
 
 
@@ -84,7 +91,7 @@ def update_goal(
 ) -> UserGoal:
     """Update user goal"""
     goal = db.query(UserGoal)\
-        .filter(UserGoal.goal_id == goal_id, UserGoal.user_id == user_id)\
+        .filter(UserGoal.goal_id == goal_id, UserGoal.user_id == user_id, UserGoal.is_deleted == False)\
         .first()
     
     if not goal:
@@ -116,21 +123,18 @@ def calculate_bmr(
     BMR = (10 × weight in kg) + (6.25 × height in cm) - (5 × age in years) + s
     where s = +5 for males, -161 for females
     """
-    from datetime import date as dt_date
-    today = dt_date.today()
-    age = today.year - date_of_birth.year
+    from app.services.user_service import calculate_age
+    age = calculate_age(date_of_birth)
     
-    if (today.month, today.day) < (date_of_birth.month, date_of_birth.day):
-        age -= 1
-    
-    bmr = (10 * weight_kg) + (6.25 * height_cm) - (5 * age)
+    # Mifflin-St Jeor Equation: (10 × weight) + (6.25 × height) - (5 × age) + s
+    bmr = (10 * float(weight_kg)) + (6.25 * float(height_cm)) - (5 * age)
     
     if gender == "male":
         bmr += 5
     elif gender == "female":
         bmr -= 161
     else:
-        bmr -= 78  # Average for 'other'
+        bmr -= 78  # Trung bình cho 'other'
     
     return round(bmr, 2)
 
@@ -189,6 +193,14 @@ def calculate_macro_targets(
     - weight_gain: 25% protein, 50% carbs, 25% fat
     - maintain/healthy: 30% protein, 40% carbs, 30% fat
     """
+    # 1. Tránh tính toán với calo không hợp lệ
+    if not daily_calories or daily_calories <= 0:
+        return {
+            "protein_target_g": 0,
+            "carbs_target_g": 0,
+            "fat_target_g": 0
+        }
+        
     ratios = {
         "weight_loss": {"protein": 0.40, "carbs": 0.30, "fat": 0.30},
         "weight_gain": {"protein": 0.25, "carbs": 0.50, "fat": 0.25},
@@ -213,13 +225,14 @@ def calculate_macro_targets(
 def deactivate_goal(db: Session, user_id: UUID, goal_id: UUID) -> None:
     """Deactivate a user goal (soft delete)"""
     goal = db.query(UserGoal)\
-        .filter(UserGoal.goal_id == goal_id, UserGoal.user_id == user_id)\
+        .filter(UserGoal.goal_id == goal_id, UserGoal.user_id == user_id, UserGoal.is_deleted == False)\
         .first()
     
     if not goal:
         raise ValueError("Goal not found")
     
     goal.is_active = False
+    goal.soft_delete()
     
     try:
         db.commit()

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:demo/pages/signup_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'home.dart';
+import 'DashBoard_pages.dart';
 
 final Color gradientTop = Color(0xFF63E6D6);
 final Color gradientBottom = Color(0xFF4AA7F8);
@@ -48,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
     if (username == "admin" && password == "123456") {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomePage()),
+        MaterialPageRoute(builder: (context) => const DashboardPages()),
       );
       return true;
     } else {
@@ -117,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                   // ✅ Nếu đăng nhập thành công → chuyển sang HomePage
                   Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (context) => const HomePage()),
+                    MaterialPageRoute(builder: (context) => const DashboardPages()),
                     (route) => false, // Xóa toàn bộ stack, không Back được
                   );
                 } else {

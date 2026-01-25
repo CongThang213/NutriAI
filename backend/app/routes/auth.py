@@ -4,16 +4,18 @@ Authentication Routes
 API endpoints for user authentication
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from datetime import timedelta
+from sqlalchemy.orm import joinedload, selectinload
+from app.limiter import limiter
 
 from app.database import get_db
 from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, UserComplete
-from app.services.auth_service import create_user, authenticate_user, get_user_by_id
+from app.services import create_user, authenticate_user, get_user_by_id
 from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
 from app.utils.dependencies import get_current_active_user
-from app.models.user import User
+from app.models.user import User, UserGoal
 from app.config import settings
 
 # Create router
@@ -28,10 +30,13 @@ router = APIRouter(
 # ==========================================
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/hour")
 async def register(
+    request: Request,
     user_data: UserCreate,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Register new user account
     
@@ -50,10 +55,13 @@ async def register(
 # ==========================================
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit("5/minute/ip")
 async def login(
+    request: Request,
     login_data: UserLogin,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Authenticate user and return JWT tokens
     
@@ -91,10 +99,13 @@ async def login(
 # ==========================================
 
 @router.post("/refresh", response_model=TokenResponse)
+@limiter.limit("10/minute")
 async def refresh_token(
+    request: Request,
     refresh_token: str,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Refresh access token using refresh token
     
@@ -176,11 +187,13 @@ async def get_me(
     
     user = db.query(User).options(
         joinedload(User.profile),
-        joinedload(User.goals)
+        selectinload(User.goals).filter(UserGoal.is_active == True, UserGoal.is_deleted == False)
     ).filter(User.user_id == current_user.user_id).first()
     
-    # Get active goal
-    active_goal = next((goal for goal in user.goals if goal.is_active), None)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    active_goal = user.goals[0] if user.goals else None
     
     # Build response
     from app.schemas.user import UserComplete, UserProfileResponse, UserGoalResponse

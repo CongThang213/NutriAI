@@ -127,10 +127,10 @@ async def get_food_detail(
     """
     food = get_food_by_id(db, food_id)
     
-    if not food:
+    if not food or food.is_deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Food not found"
+            detail="Món ăn không tồn tại hoặc đã bị gỡ bỏ"
         )
     
     return food

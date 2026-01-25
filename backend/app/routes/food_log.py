@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date
 from uuid import UUID
+import math
 
+from app.schemas.base import PaginatedResponse
 from app.database import get_db
 from app.models.user import User
 from app.schemas import food_log as schemas
@@ -153,20 +155,36 @@ def log_weight(
         )
 
 
-@router.get("/weight", response_model=List[schemas.WeightLogResponse])
+@router.get("/weight", response_model=PaginatedResponse[schemas.WeightLogResponse])
 def get_weight_logs(
-    limit: int = Query(30, ge=1, le=365),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get weight history (newest first)
+    Lấy lịch sử cân nặng với đầy đủ Metadata phân trang
     """
-    return service.get_weight_history(
+    # 1. Gọi hàm service trả về tuple (items, total_count)
+    items, total = service.get_weight_history_paginated(
         db=db,
         user_id=current_user.user_id,
+        skip=skip,
         limit=limit
     )
+
+    # 2. Tính toán metadata cho Frontend
+    current_page = (skip // limit) + 1
+    total_pages = math.ceil(total / limit) if total > 0 else 0
+
+    # 3. Trả về đúng format của PaginatedResponse
+    return {
+        "items": items,
+        "total": total,
+        "page": current_page,
+        "page_size": limit,
+        "pages": total_pages
+    }
 
 
 @router.get("/weight/latest", response_model=schemas.WeightLogResponse)
