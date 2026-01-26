@@ -280,9 +280,7 @@ def delete_recipe(
         raise ValueError("Not authorized to delete this recipe")
     
     if soft_delete:
-        recipe.is_deleted = True
-        from datetime import datetime
-        recipe.deleted_at = datetime.utcnow()
+        recipe.soft_delete() # Sử dụng mixin thay vì gán thủ công
     else:
         db.delete(recipe)
     
@@ -344,11 +342,14 @@ def calculate_recipe_nutrition(db: Session, recipe: Recipe) -> None:
     if calculated_count > 0 and recipe.servings > 0:
         servings = Decimal(recipe.servings)
         
-        recipe.calories_per_serving = total_calories / servings
-        recipe.protein_per_serving = total_protein / servings
-        recipe.carbs_per_serving = total_carbs / servings
-        recipe.fat_per_serving = total_fat / servings
-        recipe.fiber_per_serving = total_fiber / servings
+        # Helper để làm tròn
+        def r2(val): return (val / servings).quantize(Decimal("0.01"))
+
+        recipe.calories_per_serving = r2(total_calories)
+        recipe.protein_per_serving  = r2(total_protein)
+        recipe.carbs_per_serving    = r2(total_carbs)
+        recipe.fat_per_serving      = r2(total_fat)
+        recipe.fiber_per_serving    = r2(total_fiber)
 
 
 # ==========================================

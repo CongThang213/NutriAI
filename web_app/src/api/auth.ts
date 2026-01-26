@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { LoginCredentials, RegisterData, TokenResponse, User } from './types';
+import type { LoginCredentials, RegisterData, TokenResponse, User } from './types';
 
 export const authApi = {
   register: async (data: RegisterData): Promise<User> => {

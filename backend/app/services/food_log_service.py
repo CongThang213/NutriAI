@@ -95,6 +95,7 @@ def log_meal(
             food_id=food_id,
             food_name=food.name_vi,
             serving_size_g=serving_size_g,
+            serving_id=serving_id,
             quantity=quantity,
             calories=calories,
             protein_g=protein_g,

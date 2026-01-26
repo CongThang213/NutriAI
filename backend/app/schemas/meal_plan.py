@@ -17,6 +17,7 @@ class MealPlanItemCreate(BaseModel):
     quantity: Decimal = Field(default=Decimal("1.0"), gt=0)
     unit: str = "serving"
     notes: Optional[str] = None
+    order_index: Optional[int] = Field(0, ge=0)
     # Thêm các trường này để nhận dữ liệu snapshot nếu cần
     calories: Optional[Decimal] = None
     protein_g: Optional[Decimal] = None
@@ -38,6 +39,7 @@ class MealPlanItemResponse(BaseModel):
     carbs_g: Optional[Decimal]
     fat_g: Optional[Decimal]
     notes: Optional[str]
+    order_index: Optional[int]
     
     model_config = ConfigDict(from_attributes=True)
     

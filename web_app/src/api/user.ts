@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { UserProfile, UserGoal, WeightLog } from './types';
+import type { UserProfile, UserGoal, WeightLog } from './types';
 
 export const userApi = {
   getProfile: async (): Promise<UserProfile> => {

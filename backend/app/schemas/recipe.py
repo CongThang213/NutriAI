@@ -14,7 +14,7 @@ class RecipeIngredientBase(BaseModel):
     unit: str = Field(..., min_length=1, max_length=50)
     notes: Optional[str] = None
     food_id: Optional[UUID] = None
-
+    order_index: Optional[int] = Field(0, ge=0)
 class RecipeIngredientCreate(RecipeIngredientBase):
     pass
 
