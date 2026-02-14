@@ -1,5 +1,10 @@
+import os
 import sqlalchemy as sa
 from sqlalchemy import inspect
+
+if os.getenv("BACKEND_DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.getenv("BACKEND_DATABASE_URL")
+
 from app.database import engine
 
 def check_comprehensive():
