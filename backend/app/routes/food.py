@@ -19,6 +19,7 @@ from app.services.food_service import (
 )
 from app.utils.dependencies import get_current_active_user, require_admin
 from app.models.user import User
+from app.models.food import PortionPreset
 
 # Create router
 router = APIRouter(
@@ -134,6 +135,51 @@ async def get_food_detail(
         )
     
     return food
+
+
+@router.get("/{food_id}/portions")
+async def get_food_portion_presets(
+    food_id: UUID,
+    db: Session = Depends(get_db)
+):
+    """
+    Get portion presets for a food
+    
+    Returns list of available portion sizes (small/medium/large)
+    for Vision AI integration.
+    
+    **Example response:**
+    ```json
+    [
+        {
+            "preset_id": "uuid",
+            "size_label": "single",
+            "display_name_vi": "1 quả",
+            "display_name_en": "1 piece",
+            "unit_type": "piece",
+            "unit_display_vi": "quả",
+            "grams": 50,
+            "is_default": true,
+            "sort_order": 1
+        }
+    ]
+    ```
+    """
+    # Check if food exists
+    food = get_food_by_id(db, food_id)
+    if not food or food.is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Food not found"
+        )
+    
+    # Get portion presets
+    presets = db.query(PortionPreset).filter(
+        PortionPreset.food_id == food_id
+    ).order_by(PortionPreset.sort_order).all()
+    
+    # Convert to dict
+    return [preset.to_dict() for preset in presets]
 
 
 # ==========================================

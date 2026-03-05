@@ -21,13 +21,43 @@ from app.models.food import Food
 # CONSTANTS
 # ==========================================
 
-# Meal calorie distribution (as percentage of daily total)
-MEAL_DISTRIBUTION = {
-    "breakfast": Decimal("0.25"),  # 25% of daily calories
-    "lunch": Decimal("0.35"),      # 35% of daily calories
-    "dinner": Decimal("0.30"),     # 30% of daily calories
-    "snack": Decimal("0.10")       # 10% of daily calories
+# Goal-specific meal calorie distributions (as percentage of daily total)
+# Based on nutrition science and goal optimization
+MEAL_DISTRIBUTIONS = {
+    "weight_loss": {
+        "breakfast": Decimal("0.30"),  # 30% - Higher morning for metabolism
+        "lunch": Decimal("0.35"),      # 35% - Main meal when active
+        "dinner": Decimal("0.25"),     # 25% - Lower evening to avoid fat storage
+        "snack": Decimal("0.10")       # 10% - Fill gaps
+    },
+    "weight_gain": {  # For muscle gain / bulking
+        "breakfast": Decimal("0.25"),  # 25% - Moderate start
+        "lunch": Decimal("0.30"),      # 30% - Fuel for workout
+        "dinner": Decimal("0.35"),     # 35% - Post-workout recovery
+        "snack": Decimal("0.10")       # 10% - Pre/post workout
+    },
+    "maintain": {
+        "breakfast": Decimal("0.25"),  # 25% - Standard
+        "lunch": Decimal("0.35"),      # 35% - Standard
+        "dinner": Decimal("0.30"),     # 30% - Standard
+        "snack": Decimal("0.10")       # 10% - Standard
+    },
+    "healthy_lifestyle": {  # For general health
+        "breakfast": Decimal("0.25"),
+        "lunch": Decimal("0.35"),
+        "dinner": Decimal("0.30"),
+        "snack": Decimal("0.10")
+    },
+    "default": {
+        "breakfast": Decimal("0.25"),
+        "lunch": Decimal("0.35"),
+        "dinner": Decimal("0.30"),
+        "snack": Decimal("0.10")
+    }
 }
+
+# Variety tracking constants
+VARIETY_LOOKBACK_DAYS = 3  # Don't repeat recipes from last 3 days
 
 # Decimal constants
 DECIMAL_0 = Decimal("0")
@@ -97,13 +127,19 @@ def generate_meal_plan(
     
     daily_calories = Decimal(str(goal.daily_calorie_target))
     
-    # 2. Calculate meal calorie targets
+    # 2. Get goal-specific meal distribution
+    goal_type_key = goal.goal_type if goal.goal_type in MEAL_DISTRIBUTIONS else "default"
+    meal_distribution = MEAL_DISTRIBUTIONS[goal_type_key]
+    
+    print(f"🎯 Using {goal_type_key} distribution: {dict(meal_distribution)}")
+    
+    # 3. Calculate meal calorie targets
     meal_targets = {
         meal_type: round_2(daily_calories * ratio)
-        for meal_type, ratio in MEAL_DISTRIBUTION.items()
+        for meal_type, ratio in meal_distribution.items()
     }
     
-    # 3. Create meal plan
+    # 4. Create meal plan
     start_date = date.today()
     end_date = start_date + timedelta(days=days - 1)
     
@@ -121,21 +157,32 @@ def generate_meal_plan(
     
     meal_plan = create_meal_plan(db, user_id, meal_plan_data)
     
-    # 4. Generate meals for each day
-    used_recipes: Set[UUID] = set()
+    # 5. Generate meals for each day with improved variety tracking
+    recipe_usage_by_date: Dict[date, Set[UUID]] = {}  # Track recipes by date
+    recipe_frequency: Dict[UUID, int] = {}  # Track usage frequency
     
     for day_offset in range(days):
         current_date = start_date + timedelta(days=day_offset)
+        recipe_usage_by_date[current_date] = set()
+        
+        # Calculate recipes to exclude (from last 3 days)
+        exclude_recent = set()
+        for lookback in range(1, VARIETY_LOOKBACK_DAYS + 1):
+            lookback_date = current_date - timedelta(days=lookback)
+            if lookback_date in recipe_usage_by_date:
+                exclude_recent.update(recipe_usage_by_date[lookback_date])
+        
+        print(f"📅 Day {day_offset + 1} ({current_date}): Excluding {len(exclude_recent)} recipes from last {VARIETY_LOOKBACK_DAYS} days")
         
         for meal_type, target_calories in meal_targets.items():
-            # Find suitable recipe
+            # Find suitable recipe (excluding recent ones)
             recipe = _find_matching_recipe(
                 db=db,
                 target_calories=float(target_calories),
                 meal_type=meal_type,
                 goal_type=goal.goal_type,
                 preferences=preferences,
-                exclude_recipe_ids=used_recipes,
+                exclude_recipe_ids=exclude_recent,
                 tolerance=0.2  # ±20% calorie tolerance
             )
             
@@ -169,18 +216,30 @@ def generate_meal_plan(
                 ) if recipe.fat_per_serving else None,
                 unit="serving",
                 notes=f"Recipe: {recipe.name_vi}",
-                order_index=list(MEAL_DISTRIBUTION.keys()).index(meal_type)
+                order_index=list(meal_distribution.keys()).index(meal_type)
             )
             
             db.add(item)
-            used_recipes.add(recipe.recipe_id)
             
-            # Reset used recipes every 15 items to allow variety
-            if len(used_recipes) > 15:
-                used_recipes.clear()
+            # Track recipe usage
+            recipe_usage_by_date[current_date].add(recipe.recipe_id)
+            recipe_frequency[recipe.recipe_id] = recipe_frequency.get(recipe.recipe_id, 0) + 1
+            
+            print(f"   ✅ {meal_type}: {recipe.name_vi} (used {recipe_frequency[recipe.recipe_id]} times)")
     
     db.commit()
     db.refresh(meal_plan)
+    
+    # Log variety statistics
+    unique_recipes = len(recipe_frequency)
+    total_meals = sum(recipe_frequency.values())
+    variety_score = (unique_recipes / total_meals * 100) if total_meals > 0 else 0
+    
+    print(f"\n📊 Variety Stats:")
+    print(f"   - Unique recipes: {unique_recipes}")
+    print(f"   - Total meals: {total_meals}")
+    print(f"   - Variety score: {variety_score:.1f}%")
+    print(f"   - Most used recipe: {max(recipe_frequency.values())} times" if recipe_frequency else "   - No recipes used")
     
     return meal_plan
 
@@ -596,15 +655,41 @@ def regenerate_day(
     
     daily_calories = Decimal(str(goal.daily_calorie_target))
     
+    # Get goal-specific meal distribution
+    goal_type_key = goal.goal_type if goal.goal_type in MEAL_DISTRIBUTIONS else "default"
+    meal_distribution = MEAL_DISTRIBUTIONS[goal_type_key]
+    
+    print(f"🎯 Regenerating day with {goal_type_key} distribution")
+    
     # Calculate meal targets
     meal_targets = {
         meal_type: round_2(daily_calories * ratio)
-        for meal_type, ratio in MEAL_DISTRIBUTION.items()
+        for meal_type, ratio in meal_distribution.items()
     }
+    
+    # Get recipes used in nearby dates (for variety)
+    exclude_recent = set()
+    for lookback in range(1, VARIETY_LOOKBACK_DAYS + 1):
+        nearby_date = target_date - timedelta(days=lookback)
+        nearby_items = db.query(MealPlanItem).filter(
+            MealPlanItem.meal_plan_id == meal_plan_id,
+            MealPlanItem.day_date == nearby_date
+        ).all()
+        
+        for item in nearby_items:
+            if item.notes and item.notes.startswith("Recipe: "):
+                recipe_name = item.notes.replace("Recipe: ", "")
+                recipe = db.query(Recipe).filter(
+                    Recipe.name_vi == recipe_name,
+                    Recipe.is_deleted == False
+                ).first()
+                if recipe:
+                    exclude_recent.add(recipe.recipe_id)
+    
+    print(f"📅 Excluding {len(exclude_recent)} recipes from last {VARIETY_LOOKBACK_DAYS} days")
     
     # Generate new meals
     new_items = []
-    used_recipes: Set[UUID] = set()
     
     for meal_type, target_calories in meal_targets.items():
         recipe = _find_matching_recipe(
@@ -613,7 +698,7 @@ def regenerate_day(
             meal_type=meal_type,
             goal_type=goal.goal_type,
             preferences=preferences or meal_plan.preferences,
-            exclude_recipe_ids=used_recipes,
+            exclude_recipe_ids=exclude_recent,
             tolerance=0.2
         )
         
@@ -643,12 +728,12 @@ def regenerate_day(
             ) if recipe.fat_per_serving else None,
             unit="serving",
             notes=f"Recipe: {recipe.name_vi}",
-            order_index=list(MEAL_DISTRIBUTION.keys()).index(meal_type)
+            order_index=list(meal_distribution.keys()).index(meal_type)
         )
         
         db.add(item)
         new_items.append(item)
-        used_recipes.add(recipe.recipe_id)
+        print(f"   ✅ {meal_type}: {recipe.name_vi}")
     
     db.commit()
     

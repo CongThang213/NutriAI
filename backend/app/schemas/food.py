@@ -55,7 +55,7 @@ class FoodResponse(BaseModel):
     barcode: Optional[str]
     image_url: Optional[str]
     source: Optional[str]
-    create_by: Optional[UUID]
+    created_by: Optional[UUID]
     is_verified: bool
     
     # Tự động chuyển đổi danh sách các trường Decimal sang float

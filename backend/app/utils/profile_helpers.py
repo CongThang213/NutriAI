@@ -24,6 +24,9 @@ def enrich_profile_response(
         "language": profile.language,
         "created_at": profile.created_at,
         "updated_at": profile.updated_at,
+        "age": None,
+        "bmi": None,
+        "bmi_category": None,
     }
     
     # Calculate age
@@ -36,7 +39,10 @@ def enrich_profile_response(
     # Calculate BMI
     if profile.height_cm:
         latest_weight = db.query(WeightLog)\
-            .filter(WeightLog.user_id == user_id)\
+            .filter(
+                WeightLog.user_id == user_id,
+                WeightLog.is_deleted == False
+            )\
             .order_by(WeightLog.measured_date.desc())\
             .first()
         

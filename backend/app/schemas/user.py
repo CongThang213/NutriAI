@@ -118,6 +118,20 @@ class TokenResponse(BaseModel):
     )
 
 
+class RefreshTokenRequest(BaseModel):
+    """Schema for refresh token request"""
+    
+    refresh_token: str = Field(..., description="Refresh token from login")
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+        }
+    )
+
+
 # ==========================================
 # USER PROFILE SCHEMAS
 # ==========================================
@@ -162,6 +176,11 @@ class UserProfileResponse(BaseModel):
     profile_image_url: Optional[str]
     timezone: Optional[str]
     language: Optional[str]
+    
+    # Calculated fields
+    age: Optional[int] = Field(None, description="Calculated age from date_of_birth")
+    bmi: Optional[float] = Field(None, description="Calculated BMI from height and latest weight")
+    bmi_category: Optional[str] = Field(None, description="BMI category (underweight/normal/overweight/obese)")
 
     @field_serializer('height_cm')
     def serialize_decimal(self, value: Optional[Decimal]) -> Optional[float]:

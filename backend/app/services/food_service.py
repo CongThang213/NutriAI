@@ -72,22 +72,20 @@ def search_foods(
         Tuple of (foods list, total count)
     """
     
-    # Full-text search using PostgreSQL GIN index
+    # Simple ILIKE search (fallback if pg_trgm not available)
     search_query = db.query(Food).filter(
         or_(
             Food.name_vi.ilike(f'%{query}%'),
-            Food.name_en.ilike(f'%{query}%') if Food.name_en else False,
-            func.to_tsvector('simple', Food.name_vi).match(query)
+            Food.name_en.ilike(f'%{query}%')
         )
     ).filter(Food.is_verified == True)
     
     # Get total
     total = search_query.count()
     
-    # Apply pagination
+    # Apply pagination with simple ordering
     foods = search_query.order_by(
-        # Prioritize exact matches
-        func.similarity(Food.name_vi, query).desc()
+        Food.name_vi
     ).offset(skip).limit(limit).all()
     
     return foods, total
