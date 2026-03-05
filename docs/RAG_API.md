@@ -1,8 +1,21 @@
-# RAG API Documentation
+# RAG API - Quick Reference
+
+> **Status:** ✅ Production Ready | **Version:** 1.0.0 | **Last Updated:** March 5, 2026
+
+## 📋 Overview
+
+Quick RAG (Retrieval Augmented Generation) endpoint for nutrition Q&A. Combines semantic search with Gemini 2.5 Flash to answer questions about foods and recipes.
+
+**Key Features:**
+- 🔍 Semantic search across 839 documents (641 foods + 198 recipes)
+- 🤖 Gemini 2.5 Flash for natural language answers
+- 🇻🇳 Optimized for Vietnamese queries
+- ⚡ Fast response (1.6-3.7s average)
+- 💯 No API costs for embeddings (local model)
+
+---
 
 ## Endpoint: `/chat/rag`
-
-Quick RAG endpoint for testing and frontend integration.
 
 ### Request
 
