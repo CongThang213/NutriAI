@@ -9,9 +9,12 @@ from typing import List, Optional
 
 from app.database import get_db
 from app.models.user import User
+from app.models.food import PortionPreset
 from app.schemas import recipe as schemas
 from app.services import recipe_service
+from app.services.recipe_matcher_service import RecipeMatcherService
 from app.utils.dependencies import get_current_active_user, require_admin
+from uuid import UUID
 
 
 router = APIRouter(
@@ -307,6 +310,74 @@ def get_recipe_detail(
     return recipe_dict
 
 
+@router.get("/{recipe_id}/portions")
+async def get_recipe_portion_presets(
+    recipe_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get portion presets for a recipe
+    
+    Returns list of available portion sizes (small/medium/large)
+    for Vision AI integration.
+    
+    **Path Parameters:**
+    - recipe_id: Recipe UUID
+    
+    **Returns:**
+    - Array of portion presets
+    
+    **Example response:**
+    ```json
+    [
+        {
+            "preset_id": "uuid",
+            "size_label": "medium",
+            "display_name_vi": "Phần vừa",
+            "display_name_en": "Medium portion",
+            "unit_type": "plate",
+            "unit_display_vi": "dĩa",
+            "grams": 350,
+            "is_default": true,
+            "sort_order": 2,
+            "item_type": "recipe",
+            "recipe_id": "uuid",
+            "recipe_name": "Ức gà nướng hương thảo"
+        }
+    ]
+    ```
+    """
+    # Validate recipe_id format
+    try:
+        recipe_uuid = UUID(recipe_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid recipe ID format"
+        )
+    
+    # Check if recipe exists
+    recipe = recipe_service.get_recipe_by_id(
+        db=db,
+        recipe_id=recipe_uuid,
+        increment_view=False
+    )
+    
+    if not recipe:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recipe not found"
+        )
+    
+    # Get portion presets
+    presets = db.query(PortionPreset).filter(
+        PortionPreset.recipe_id == recipe_uuid
+    ).order_by(PortionPreset.sort_order).all()
+    
+    # Convert to dict
+    return [preset.to_dict() for preset in presets]
+
+
 @router.patch("/{recipe_id}", response_model=schemas.RecipeDetailResponse)
 def update_recipe(
     recipe_id: str,
@@ -553,20 +624,155 @@ def verify_recipe(
     PATCH /recipes/{recipe_id}/verify
     ```
     """
+    from uuid import UUID
+    recipe_uuid = UUID(recipe_id)
+    
+    recipe = recipe_service.get_recipe_by_id(db, recipe_uuid, increment_view=False)
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    
+    recipe.is_verified = True
+    db.commit()
+    db.refresh(recipe)
+    
+    return recipe
+
+
+# ==========================================
+# RECIPE MATCHER ENDPOINTS
+# ==========================================
+
+@router.post("/match-ingredients", 
+             response_model=schemas.MatchIngredientsResponse,
+             summary="Match recipes based on available ingredients",
+             description="Find recipes that can be made with the ingredients you have. Returns recipes sorted by match quality.")
+async def match_recipes_by_ingredients(
+    request: schemas.MatchIngredientsRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Match recipes based on user's available ingredients.
+    
+    **Match Levels:**
+    - **excellent**: ≥90% ingredients match
+    - **good**: ≥75% ingredients match  
+    - **partial**: ≥50% ingredients match (or custom min_match_score)
+    
+    **Parameters:**
+    - **ingredient_ids**: List of food IDs the user has
+    - **min_match_score**: Minimum match threshold (0.0-1.0, default 0.5)
+    - **limit**: Max recipes to return (1-100, default 20)
+    - **category**: Optional category filter
+    
+    **Returns:**
+    - List of matching recipes with scores and missing ingredients
+    """
+    try:
+        matcher_service = RecipeMatcherService(db)
+        matches = matcher_service.match_recipes(
+            ingredient_ids=request.ingredient_ids,
+            min_match_score=request.min_match_score,
+            limit=request.limit
+        )
+        
+        return schemas.MatchIngredientsResponse(
+            matches=matches,
+            total_count=len(matches),
+            user_ingredient_count=len(request.ingredient_ids)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error matching recipes: {str(e)}")
+
+
+@router.post("/shopping-list",
+             response_model=schemas.ShoppingListResponse,
+             summary="Generate shopping list for multiple recipes",
+             description="Create aggregated shopping list for selected recipes, excluding ingredients you already have.")
+async def generate_shopping_list(
+    request: schemas.ShoppingListRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Generate a consolidated shopping list for multiple recipes.
+    
+    **Features:**
+    - Aggregates quantities for duplicate ingredients
+    - Excludes ingredients user already has
+    - Groups by ingredient with recipe references
+    
+    **Parameters:**
+    - **recipe_ids**: List of recipe IDs to shop for (1-20 recipes)
+    - **available_ingredient_ids**: Food IDs user already has (optional)
+    
+    **Returns:**
+    - Aggregated shopping list with quantities and recipe associations
+    """
+    if len(request.recipe_ids) > 20:
+        raise HTTPException(status_code=400, detail="Maximum 20 recipes allowed per shopping list")
     
     try:
-        from uuid import UUID
-        recipe_uuid = UUID(recipe_id)
+        matcher_service = RecipeMatcherService(db)
+        result = matcher_service.generate_shopping_list(
+            recipe_ids=request.recipe_ids,
+            available_ingredient_ids=request.available_ingredient_ids
+        )
         
-        recipe = recipe_service.get_recipe_by_id(db, recipe_uuid, increment_view=False)
+        return schemas.ShoppingListResponse(
+            shopping_list=result["shopping_list"],
+            total_items=result["total_items"],
+            recipes_count=result["recipes_count"]
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating shopping list: {str(e)}")
+
+
+@router.get("/{recipe_id}/substitutions",
+            response_model=schemas.RecipeSubstitutionsResponse,
+            summary="Get ingredient substitution suggestions",
+            description="Suggest alternative ingredients for a recipe based on nutritional similarity.")
+async def get_recipe_substitutions(
+    recipe_id: UUID,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get substitution suggestions for recipe ingredients.
+    
+    **Substitution Logic:**
+    - Finds alternatives from same food category
+    - Matches similar nutritional profile
+    - Returns up to 3 options per ingredient
+    - Provides reasoning for each suggestion
+    
+    **Parameters:**
+    - **recipe_id**: UUID of the recipe
+    
+    **Returns:**
+    - List of ingredients with substitution options
+    """
+    try:
+        matcher_service = RecipeMatcherService(db)
+        result = matcher_service.get_recipe_substitutions(
+            recipe_id=recipe_id
+        )
+        
+        # Get recipe name for response
+        recipe = recipe_service.get_recipe_by_id(db, recipe_id, increment_view=False)
         if not recipe:
             raise HTTPException(status_code=404, detail="Recipe not found")
         
-        recipe.is_verified = True
-        db.commit()
-        db.refresh(recipe)
-        
-        return recipe
-        
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid recipe ID")
+        return schemas.RecipeSubstitutionsResponse(
+            recipe_id=recipe_id,
+            recipe_name=recipe.name_vi,
+            substitutions=result["substitutions"]
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting substitutions: {str(e)}")

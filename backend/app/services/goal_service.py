@@ -27,16 +27,20 @@ def create_user_goal(
         if not goal_data.daily_calorie_target:
             profile = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
             if profile and profile.height_cm:
+                # Use profile activity_level or default to lightly_active
+                activity_level = profile.activity_level or "lightly_active"
+                
                 bmr = calculate_bmr(
                     goal_data.current_weight_kg,
                     profile.height_cm,
                     profile.date_of_birth,
                     profile.gender
                 )
-                tdee = calculate_tdee(bmr, profile.activity_level)
+                tdee = calculate_tdee(bmr, activity_level)
                 goal_data.daily_calorie_target = calculate_calorie_target(tdee, goal_data.goal_type)
         
-        if not goal_data.protein_target_g:
+        # Calculate macros if not provided and we have calorie target
+        if not goal_data.protein_target_g and goal_data.daily_calorie_target:
             macros = calculate_macro_targets(goal_data.daily_calorie_target, goal_data.goal_type)
             goal_data.protein_target_g = macros["protein_target_g"]
             goal_data.carbs_target_g = macros["carbs_target_g"]

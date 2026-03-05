@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from app.limiter import limiter
 
 from app.database import get_db
-from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, UserComplete
+from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, RefreshTokenRequest, UserComplete
 from app.services import create_user, authenticate_user, get_user_by_id
 from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
 from app.utils.dependencies import get_current_active_user
@@ -102,7 +102,7 @@ async def login(
 @limiter.limit("10/minute")
 async def refresh_token(
     request: Request,
-    refresh_token: str,
+    token_data: RefreshTokenRequest,
     db: Session = Depends(get_db)
 ):
     _ = request,
@@ -112,10 +112,12 @@ async def refresh_token(
     - Validates refresh token
     - Issues new access token
     - Returns new token pair
+    
+    **Request Body**: `{"refresh_token": "your_refresh_token"}`
     """
     
     # Decode refresh token
-    payload = decode_token(refresh_token)
+    payload = decode_token(token_data.refresh_token)
     if payload is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
