@@ -1,6 +1,35 @@
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@theme {
-  --color-primary: #10b981;
-  --color-primary-dark: #059669;
+/* Áp dụng font và màu nền mặc định */
+
+body {
+    font-family: 'Inter', sans-serif;
+    @apply bg-slate-900 text-white;
+    /* Ép buộc nền tối màu toàn trang */
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+/* Tùy chỉnh thanh cuộn (Scrollbar) cho đẹp (Optional) */
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
 }

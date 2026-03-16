@@ -22,7 +22,8 @@ from app.services import (
     add_meal_plan_item,
     generate_shopping_list,
     analyze_meal_plan,
-    regenerate_day
+    regenerate_day,
+    mark_plan_completed
 )
 from app.services.meal_plan_generator import generate_meal_plan as generate_meal_plan_service
 from app.utils.dependencies import get_current_active_user
@@ -167,6 +168,22 @@ def api_get_plan_detail(
     if not plan:
         raise HTTPException(status_code=404, detail="Meal plan not found")
     return plan
+
+
+@router.patch("/{plan_id}/complete", response_model=schemas.MealPlanResponse)
+def api_mark_plan_completed(
+    plan_id: UUID,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Mark a meal plan as completed (is_completed = True, is_active = False)
+    """
+    try:
+        meal_plan = mark_plan_completed(db, current_user.user_id, plan_id)
+        return meal_plan
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 @router.delete("/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
 def api_delete_plan(
