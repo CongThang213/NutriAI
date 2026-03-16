@@ -9,7 +9,7 @@ Pydantic Settings tự động:
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, validator
+from pydantic import Field, field_validator, validator
 from typing import List
 import secrets
 
@@ -54,10 +54,17 @@ class Settings(BaseSettings):
     # ==========================================
     # JWT Authentication
     # ==========================================
-    JWT_SECRET_KEY: str = Field(
-        default_factory=lambda: secrets.token_urlsafe(32),
-        description="Secret key for JWT signing"
-    )
+    JWT_SECRET_KEY: str = Field(..., min_length=32)
+    
+    @field_validator('JWT_SECRET_KEY')
+    @classmethod
+    def validate_secret_key(cls, v: str) -> str:
+        if v == "your-super-secret-jwt-key-change-this-in-production":
+            raise ValueError("❌ JWT_SECRET_KEY must be changed in production!")
+        if len(v) < 32:
+            raise ValueError("JWT_SECRET_KEY must be at least 32 characters")
+        return v
+    
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

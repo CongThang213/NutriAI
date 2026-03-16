@@ -4,7 +4,7 @@ Food Schemas
 Pydantic models for food-related requests and responses
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 from uuid import UUID
@@ -24,17 +24,12 @@ class FoodServingResponse(BaseModel):
     serving_size_g: Decimal
     is_default: bool
     
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "serving_id": "123e4567-e89b-12d3-a456-426614174000",
-                "food_id": "123e4567-e89b-12d3-a456-426614174001",
-                "description": "1 bát",
-                "serving_size_g": 200.0,
-                "is_default": True
-            }
-        }
+    # Chuyển Decimal sang float cho JSON
+    @field_serializer('serving_size_g')
+    def serialize_decimal(self, value: Decimal) -> float:
+        return float(value) if value is not None else 0.0
+        
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==========================================
@@ -47,6 +42,7 @@ class FoodResponse(BaseModel):
     food_id: UUID
     name_vi: str
     name_en: Optional[str]
+    description: Optional[str]
     category: str
     cuisine_type: Optional[str]
     calories_per_100g: Decimal
@@ -55,28 +51,22 @@ class FoodResponse(BaseModel):
     fat_per_100g: Decimal
     fiber_per_100g: Optional[Decimal]
     sugar_per_100g: Optional[Decimal]
+    sodium_per_100g: Optional[Decimal]
+    barcode: Optional[str]
     image_url: Optional[str]
+    source: Optional[str]
+    created_by: Optional[UUID]
     is_verified: bool
     
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "food_id": "123e4567-e89b-12d3-a456-426614174000",
-                "name_vi": "Cơm trắng",
-                "name_en": "White Rice",
-                "category": "grains",
-                "cuisine_type": "vietnamese",
-                "calories_per_100g": 130.0,
-                "protein_per_100g": 2.7,
-                "carbs_per_100g": 28.2,
-                "fat_per_100g": 0.3,
-                "fiber_per_100g": 0.4,
-                "sugar_per_100g": 0.0,
-                "image_url": None,
-                "is_verified": True
-            }
-        }
+    # Tự động chuyển đổi danh sách các trường Decimal sang float
+    @field_serializer(
+        'calories_per_100g', 'protein_per_100g', 'carbs_per_100g', 
+        'fat_per_100g', 'fiber_per_100g', 'sugar_per_100g'
+    )
+    def serialize_decimals(self, value: Optional[Decimal]) -> float:
+        return float(value) if value is not None else 0.0
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FoodWithServings(FoodResponse):
@@ -109,6 +99,7 @@ class FoodCreate(BaseModel):
     
     name_vi: str = Field(..., max_length=255)
     name_en: Optional[str] = Field(None, max_length=255)
+    description: Optional[str] = None
     category: str = Field(..., max_length=100)
     cuisine_type: Optional[str] = Field(None, max_length=50)
     calories_per_100g: Decimal = Field(..., ge=0)
@@ -119,6 +110,8 @@ class FoodCreate(BaseModel):
     sugar_per_100g: Optional[Decimal] = Field(0, ge=0)
     sodium_per_100g: Optional[Decimal] = Field(0, ge=0)
     barcode: Optional[str] = Field(None, max_length=50)
+    source: Optional[str] = Field(None, max_length=100)
+    create_by: Optional[UUID] = None
     image_url: Optional[str] = None
     
     class Config:

@@ -4,13 +4,15 @@ Authentication Routes
 API endpoints for user authentication
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from datetime import timedelta
+from sqlalchemy.orm import joinedload, selectinload
+from app.limiter import limiter
 
 from app.database import get_db
-from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, UserComplete
-from app.services.auth_service import create_user, authenticate_user, get_user_by_id
+from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, RefreshTokenRequest, UserComplete
+from app.services import create_user, authenticate_user, get_user_by_id
 from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
 from app.utils.dependencies import get_current_active_user
 from app.models.user import User
@@ -28,10 +30,13 @@ router = APIRouter(
 # ==========================================
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/hour")
 async def register(
+    request: Request,
     user_data: UserCreate,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Register new user account
     
@@ -50,10 +55,13 @@ async def register(
 # ==========================================
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit("5/minute/ip")
 async def login(
+    request: Request,
     login_data: UserLogin,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Authenticate user and return JWT tokens
     
@@ -91,20 +99,25 @@ async def login(
 # ==========================================
 
 @router.post("/refresh", response_model=TokenResponse)
+@limiter.limit("10/minute")
 async def refresh_token(
-    refresh_token: str,
+    request: Request,
+    token_data: RefreshTokenRequest,
     db: Session = Depends(get_db)
 ):
+    _ = request,
     """
     Refresh access token using refresh token
     
     - Validates refresh token
     - Issues new access token
     - Returns new token pair
+    
+    **Request Body**: `{"refresh_token": "your_refresh_token"}`
     """
     
     # Decode refresh token
-    payload = decode_token(refresh_token)
+    payload = decode_token(token_data.refresh_token)
     if payload is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -176,17 +189,29 @@ async def get_me(
     
     user = db.query(User).options(
         joinedload(User.profile),
-        joinedload(User.goals)
+        selectinload(User.goals)
     ).filter(User.user_id == current_user.user_id).first()
     
-    # Get active goal
-    active_goal = next((goal for goal in user.goals if goal.is_active), None)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    active_goal = next(
+        (goal for goal in user.goals if goal.is_active and not goal.is_deleted),
+        None
+    )
     
     # Build response
     from app.schemas.user import UserComplete, UserProfileResponse, UserGoalResponse
     
     response = UserComplete(
-        **user.__dict__,
+        user_id=user.user_id,
+        email=user.email,
+        full_name=user.full_name,
+        is_active=user.is_active,
+        is_admin=user.is_admin,
+        email_verified=user.email_verified,
+        created_at=user.created_at,
+        last_login=user.last_login,
         profile=UserProfileResponse(**user.profile.__dict__) if user.profile else None,
         active_goal=UserGoalResponse(**active_goal.__dict__) if active_goal else None
     )

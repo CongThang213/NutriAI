@@ -70,7 +70,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: nutriai_backend
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend:/app
       - uploads:/app/uploads
@@ -80,7 +80,13 @@ services:
       - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
       - REDIS_URL=redis://redis:6379/0
       - QDRANT_URL=http://qdrant:6333
-      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      - REFRESH_TOKEN_EXPIRE_DAYS=${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      - BCRYPT_ROUNDS=${BCRYPT_ROUNDS:-12}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173}
+      - AI_SERVICE_URL=http://ai_service:8001
       - ENVIRONMENT=development
       - DEBUG=True
     depends_on:
@@ -93,66 +99,112 @@ services:
     restart: unless-stopped
 
   # ============================================
-  # CELERY WORKER
+  # AI SERVICE (Gemini Vision + AI Features) 🆕
   # ============================================
-  celery_worker:
+  ai_service:
     build:
-      context: ./backend
+      context: ./ai_services
       dockerfile: Dockerfile
-    container_name: nutriai_celery_worker
-    command: celery -A app.celery_app worker --loglevel=info
+    container_name: nutriai_ai_service
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
     volumes:
-      - ./backend:/app
-      - uploads:/app/uploads
+      - ./ai_services:/app
+      - ai_temp_uploads:/app/temp_uploads
+    ports:
+      - "8001:8001"
     environment:
-      - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
-      - REDIS_URL=redis://redis:6379/0
+      # AI Configuration
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GEMINI_MODEL=gemini-flash-latest
+      - GEMINI_VISION_MODEL=gemini-flash-latest
+      - GEMINI_MAX_TOKENS=2048
+      - GEMINI_TEMPERATURE=0.3
+      
+      # Backend Communication
+      - BACKEND_API_URL=http://backend:8000
+      
+      # Qdrant Vector Database (Module 6)
+      - QDRANT_URL=http://qdrant:6333
+      
+      # Redis Cache (shared with backend)
+      - REDIS_URL=redis://redis:6379/1
+      - CACHE_ENABLED=false
+      - CACHE_TTL=3600
+      
+      # Service Settings
+      - AI_SERVICE_HOST=0.0.0.0
+      - AI_SERVICE_PORT=8001
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+      
+      # Rate Limiting (Gemini Free Tier)
+      - RATE_LIMIT_PER_MINUTE=15
+      - RATE_LIMIT_PER_DAY=1500
+      
+      # Image Processing
+      - MAX_IMAGE_SIZE_MB=5
+      - ALLOWED_IMAGE_FORMATS=jpg,jpeg,png,webp
+      
+      # Feature Toggles
+      - FEATURE_VISION_ENABLED=true
+      - FEATURE_CHATBOT_ENABLED=true
+      - FEATURE_MEAL_PLANNER_ENABLED=true
+      - FEATURE_RECOMMENDATIONS_ENABLED=true
     depends_on:
-      - postgres
       - redis
-      - backend
+      - qdrant
     networks:
       - nutriai_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8001/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   # ============================================
-  # CELERY BEAT (SCHEDULER)
+  # CELERY WORKER (Disabled for now - implement later)
   # ============================================
-  celery_beat:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: nutriai_celery_beat
-    command: celery -A app.celery_app beat --loglevel=info
-    volumes:
-      - ./backend:/app
-    environment:
-      - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - redis
-      - celery_worker
-    networks:
-      - nutriai_network
-    restart: unless-stopped
-
-  # ============================================
-  # AI VISION SERVICE (Optional - for local development)
-  # ============================================
-  # ai_vision:
+  # celery_worker:
   #   build:
-  #     context: ./ai_services/vision
+  #     context: ./backend
   #     dockerfile: Dockerfile
-  #   container_name: nutriai_vision
-  #   command: python server.py
+  #   container_name: nutriai_celery_worker
+  #   command: celery -A app.celery_app worker --loglevel=info
   #   volumes:
-  #     - ./ai_services/vision:/app
-  #     - ./models:/models
-  #   ports:
-  #     - "8001:8001"
+  #     - ./backend:/app
+  #     - uploads:/app/uploads
   #   environment:
-  #     - MODEL_PATH=/models/yolov8_food_v1.pt
-  #     - DEVICE=cpu
+  #     - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
+  #     - REDIS_URL=redis://redis:6379/0
+  #     - AI_SERVICE_URL=http://ai_service:8001
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #     - backend
+  #     - ai_service
+  #   networks:
+  #     - nutriai_network
+  #   restart: unless-stopped
+
+  # ============================================
+  # CELERY BEAT (SCHEDULER - Disabled for now - implement later)
+  # ============================================
+  # celery_beat:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: nutriai_celery_beat
+  #   command: celery -A app.celery_app beat --loglevel=info
+  #   volumes:
+  #     - ./backend:/app
+  #   environment:
+  #     - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
+  #     - REDIS_URL=redis://redis:6379/0
+  #   depends_on:
+  #     - redis
+  #     - celery_worker
   #   networks:
   #     - nutriai_network
   #   restart: unless-stopped
@@ -213,4 +265,6 @@ volumes:
   pgadmin_data:
     driver: local
   uploads:
+    driver: local
+  ai_temp_uploads:  # 🆕 Volume for AI Service temp files
     driver: local
