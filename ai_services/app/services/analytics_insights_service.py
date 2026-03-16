@@ -43,8 +43,9 @@ class AnalyticsInsightsService:
         Args:
             backend_url: URL of backend API
         """
-        self.backend_url = backend_url
-        self.model = genai.GenerativeModel('gemini-2.0-flash-exp')
+        self.backend_url = backend_url.rstrip("/")
+        self.analytics_base_url = f"{self.backend_url}/api/v1/analytics"
+        self.model = genai.GenerativeModel(settings.GEMINI_MODEL)
         logger.info(f"✅ AnalyticsInsightsService initialized (backend: {backend_url})")
     
     
@@ -77,7 +78,7 @@ class AnalyticsInsightsService:
                 # Fetch multiple endpoints in parallel
                 tasks = [
                     client.get(
-                        f"{self.backend_url}/analytics/nutrition-trends",
+                        f"{self.analytics_base_url}/nutrition-trends",
                         params={
                             "start_date": start_date.isoformat(),
                             "end_date": today.isoformat(),
@@ -86,21 +87,21 @@ class AnalyticsInsightsService:
                         headers=headers
                     ),
                     client.get(
-                        f"{self.backend_url}/analytics/weight-progress",
+                        f"{self.analytics_base_url}/weight-progress",
                         params={"days": days},
                         headers=headers
                     ),
                     client.get(
-                        f"{self.backend_url}/analytics/goal-progress",
+                        f"{self.analytics_base_url}/goal-progress",
                         headers=headers
                     ),
                     client.get(
-                        f"{self.backend_url}/analytics/meal-patterns",
+                        f"{self.analytics_base_url}/meal-patterns",
                         params={"days": days},
                         headers=headers
                     ),
                     client.get(
-                        f"{self.backend_url}/analytics/calorie-comparison",
+                        f"{self.analytics_base_url}/calorie-comparison",
                         params={
                             "start_date": start_date.isoformat(),
                             "end_date": today.isoformat()
@@ -202,10 +203,25 @@ class AnalyticsInsightsService:
             try:
                 # Fetch goal progress
                 response = await client.get(
-                    f"{self.backend_url}/analytics/goal-progress",
+                    f"{self.analytics_base_url}/goal-progress",
                     headers=headers
                 )
-                
+
+                if response.status_code == 404:
+                    logger.info("ℹ️ Goal insights requested but user has no active goal")
+                    return {
+                        "status_message": "Bạn chưa có mục tiêu hoạt động",
+                        "progress_assessment": "Hiện chưa có dữ liệu mục tiêu để phân tích tiến độ. Hãy tạo goal trước để nhận đánh giá AI chính xác hơn.",
+                        "recommendations": [
+                            "Tạo mục tiêu cân nặng hoặc calories trong app backend",
+                            "Thiết lập mốc thời gian và chỉ số mục tiêu cụ thể",
+                            "Ghi log bữa ăn hằng ngày để hệ thống theo dõi tiến độ"
+                        ],
+                        "motivation": "Bắt đầu từ một mục tiêu nhỏ để dễ duy trì thói quen.",
+                        "data": {},
+                        "generated_at": datetime.now().isoformat()
+                    }
+
                 if response.status_code != 200:
                     raise ValueError(f"Failed to fetch goal progress: {response.status_code}")
                 
@@ -255,7 +271,7 @@ class AnalyticsInsightsService:
             try:
                 # Fetch nutrition trends
                 response = await client.get(
-                    f"{self.backend_url}/analytics/nutrition-trends",
+                    f"{self.analytics_base_url}/nutrition-trends",
                     params={
                         "start_date": start_date.isoformat(),
                         "end_date": today.isoformat(),

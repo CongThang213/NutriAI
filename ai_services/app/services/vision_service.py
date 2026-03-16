@@ -8,10 +8,12 @@ from PIL import Image
 import json
 import logging
 import time
+import asyncio
+import re
 import httpx
 import hashlib
 import redis
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from pathlib import Path
 
 from app.config import settings
@@ -59,9 +61,35 @@ VÍ DỤ OUTPUT:
 {"is_food": true, "food_name": "Phở bò", "food_type": "recipe", "components": ["bánh phở", "thịt bò", "hành", "ngò", "nước dùng"], "description": "Món phở truyền thống với thịt bò và nước dùng thơm"}
 
 BẮT ĐẦU PHÂN TÍCH:"""
+
+    MINIMAL_RECOVERY_PROMPT = """Bạn là API nhận diện món ăn từ ảnh.
+
+Chỉ trả về DUY NHẤT một JSON object hợp lệ 1 dòng, KHÔNG markdown, KHÔNG text thêm.
+
+Format bắt buộc:
+{"is_food": true, "food_name": "Tên món", "food_type": "recipe"}
+
+Quy tắc:
+- Chỉ dùng 3 key: is_food, food_name, food_type
+- food_type chỉ là recipe hoặc ingredient
+- Nếu không chắc ảnh là món ăn thì đặt is_food=false và food_name=""
+"""
+
+    PLAINTEXT_RECOVERY_PROMPT = """Nhìn ảnh món ăn và trả lời DUY NHẤT một dòng:
+- Nếu là món ăn: chỉ ghi tên món chính ngắn gọn (VD: Pho bo, Com tam, Banh mi thit)
+- Nếu không phải món ăn: ghi đúng từ NOT_FOOD
+Không thêm giải thích, không markdown, không JSON.
+"""
+
+    # Latency guardrails: prefer fast and stable responses over long multi-pass retries.
+    MAX_TOTAL_PROCESSING_SECONDS = 6.8
+    GEMINI_CALL_TIMEOUT_SECONDS = 5
+    PRIMARY_MAX_ATTEMPTS = 2
+    BACKEND_LOOKUP_TIMEOUT_SECONDS = 4.0
     
     def __init__(self):
         """Khởi tạo Gemini Vision + Redis Cache"""
+        self.active_model_name = ""
         
         # Validate API key
         if not settings.validate_api_key():
@@ -129,6 +157,7 @@ BẮT ĐẦU PHÂN TÍCH:"""
         """
         
         start_time = time.time()
+        deadline_ts = start_time + self.MAX_TOTAL_PROCESSING_SECONDS
         
         try:
             # === BƯỚC 0: Check cache ===
@@ -158,35 +187,178 @@ BẮT ĐẦU PHÂN TÍCH:"""
             
             # === BƯỚC 3: Gọi Gemini Vision API ===
             logger.info("📡 Đang gọi Gemini Vision API...")
-            
-            response = self.model.generate_content(
-                [prompt, image],
-                generation_config={
-                    "temperature": settings.GEMINI_TEMPERATURE,
-                    "max_output_tokens": 512
+
+            result = None
+            parse_error: Optional[Exception] = None
+            has_user_hint = bool(user_hint and user_hint.strip())
+            max_attempts = self.PRIMARY_MAX_ATTEMPTS if has_user_hint else 1
+            retry_temperatures = [settings.GEMINI_TEMPERATURE, 0.0]
+
+            for attempt in range(max_attempts):
+                if not self._has_time_budget(deadline_ts, reserve_seconds=0.8):
+                    logger.warning("⏱️ Time budget reached before primary attempt loop completed")
+                    break
+
+                if attempt > 0:
+                    logger.warning("🔁 Retrying Gemini Vision due to malformed JSON response...")
+                    await asyncio.sleep(0.35)
+
+                temperature = retry_temperatures[min(attempt, len(retry_temperatures) - 1)]
+
+                try:
+                    response = self.model.generate_content(
+                        [prompt, image],
+                        generation_config={
+                            "temperature": temperature,
+                            "max_output_tokens": 320
+                        },
+                        request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                    )
+                except Exception as model_error:
+                    parse_error = model_error
+                    if self._should_switch_to_fallback_model(model_error):
+                        switched = self._switch_to_fallback_model()
+                        if switched:
+                            logger.warning("⚠️ Vision model unavailable, switched to fallback model and retrying")
+                            continue
+                    continue
+
+                raw_text = (getattr(response, "text", "") or "").strip()
+                logger.info(f"📄 Raw Gemini response length: {len(raw_text)} chars")
+                logger.info(f"📄 Raw response: {raw_text[:500]}...")
+
+                if not raw_text:
+                    parse_error = ValueError("Empty response from Gemini")
+                    continue
+
+                try:
+                    result = json.loads(raw_text)
+                    break
+                except json.JSONDecodeError:
+                    logger.warning("⚠️ Response không phải pure JSON, đang extract...")
+                    try:
+                        result = self._extract_json_from_text(raw_text)
+                        break
+                    except ValueError as e:
+                        parse_error = e
+
+                    recovered_partial = self._recover_partial_result(raw_text, user_hint)
+                    if recovered_partial is not None:
+                        if recovered_partial.get("is_food") and recovered_partial.get("food_name"):
+                            logger.warning("⚠️ Recovered partial JSON fields from malformed response")
+                            result = recovered_partial
+                            break
+
+                        logger.warning("⚠️ Partial recovery thiếu dữ liệu, tiếp tục thử minimal recovery pass")
+
+            if result is None and has_user_hint and self._has_time_budget(deadline_ts, reserve_seconds=1.4):
+                recovered_result, recovery_error = self._attempt_minimal_recovery(image, user_hint)
+                if recovered_result is not None:
+                    logger.warning("⚠️ Using minimal recovery pass after repeated malformed JSON")
+                    result = recovered_result
+
+                if recovery_error is not None:
+                    parse_error = recovery_error
+
+            if result is None and self._has_time_budget(deadline_ts, reserve_seconds=0.8):
+                label_result, label_error = self._attempt_plaintext_recovery(image, user_hint)
+                if label_result is not None:
+                    logger.warning("⚠️ Using plaintext label recovery after JSON recovery failures")
+                    result = label_result
+
+                if label_error is not None:
+                    parse_error = label_error
+
+            if result is None:
+                processing_time_ms = int((time.time() - start_time) * 1000)
+                logger.warning(f"⚠️ Gemini trả JSON không hợp lệ sau {max_attempts} lần thử: {parse_error}")
+
+                if user_hint and user_hint.strip():
+                    hint_name = user_hint.strip()
+                    db_matches = await self._search_food_in_backend(hint_name, "recipe", top_k=3)
+                    inferred_food_type = "recipe"
+
+                    if not db_matches:
+                        db_matches = await self._search_food_in_backend(hint_name, "ingredient", top_k=3)
+                        inferred_food_type = "ingredient"
+
+                    primary_match = db_matches[0] if db_matches else None
+                    alternatives = db_matches[1:] if len(db_matches) > 1 else []
+                    portion_presets: List[Dict[str, Any]] = []
+
+                    if primary_match:
+                        inferred_food_type = "recipe" if primary_match.get("item_type") == "recipe" else "ingredient"
+                        portion_presets = await self._get_portion_presets(
+                            primary_match["item_type"],
+                            primary_match["item_id"]
+                        )
+
+                    return {
+                        "is_food": True,
+                        "food_name": hint_name,
+                        "food_type": inferred_food_type,
+                        "components": [],
+                        "description": "AI trả JSON không ổn định, đang dùng gợi ý người dùng để suy luận tạm.",
+                        "confidence": 0.45,
+                        "database_match": primary_match,
+                        "alternatives": alternatives,
+                        "portion_presets": portion_presets,
+                        "needs_retry": True,
+                        "retry_suggestions": [
+                            "📸 Chụp gần hơn để thấy rõ món ăn",
+                            "💡 Tăng ánh sáng hoặc bật đèn flash",
+                            "📐 Chụp từ trên xuống (góc bird's eye view)",
+                            "🎯 Điền user_hint cụ thể hơn (VD: banh mi thit, bun bo)"
+                        ],
+                        "processing_time_ms": processing_time_ms,
+                        "from_cache": False,
+                        "inferred_from_user_hint": True,
+                        "error": str(parse_error) if parse_error else "Invalid JSON response from Gemini"
+                    }
+
+                return {
+                    "is_food": False,
+                    "food_name": "",
+                    "food_type": "recipe",
+                    "components": [],
+                    "description": "Không thể phân tích ổn định từ AI. Vui lòng thử lại với ảnh rõ nét hơn.",
+                    "confidence": 0.0,
+                    "database_match": None,
+                    "alternatives": [],
+                    "portion_presets": [],
+                    "needs_retry": True,
+                    "retry_suggestions": [
+                        "📸 Chụp gần hơn để thấy rõ món ăn",
+                        "💡 Tăng ánh sáng hoặc bật đèn flash",
+                        "📐 Chụp từ trên xuống (góc bird's eye view)",
+                        "🎯 Thêm gợi ý tên món ở ô 'user_hint'"
+                    ],
+                    "processing_time_ms": processing_time_ms,
+                    "from_cache": False,
+                    "error": str(parse_error) if parse_error else "Invalid JSON response from Gemini"
                 }
-            )
-            
-            # === DEBUG: Log raw response ===
-            logger.info(f"📄 Raw Gemini response length: {len(response.text)} chars")
-            logger.info(f"📄 Raw response: {response.text[:500]}...")
-            
-            # === BƯỚC 4: Parse JSON response ===
-            try:
-                result = json.loads(response.text)
-            except json.JSONDecodeError:
-                # Fallback: Try extract JSON từ text
-                logger.warning("⚠️ Response không phải pure JSON, đang extract...")
-                result = self._extract_json_from_text(response.text)
             
             # === BƯỚC 5: Validate Gemini result ===
+            recovery_mode = result.get("_recovery_mode") if isinstance(result, dict) else None
             validated_result = self._validate_and_enhance_result(
                 result, 
                 user_hint
             )
+
+            # Initialize optional fields to keep response shape stable.
+            validated_result.setdefault("database_match", None)
+            validated_result.setdefault("alternatives", [])
+            validated_result.setdefault("portion_presets", [])
             
             # === BƯỚC 6: Search database + Fetch portion presets ===
-            if validated_result["is_food"]:
+            skip_db_enrichment = bool(
+                recovery_mode in {"plaintext", "partial", "minimal"} and not (user_hint and user_hint.strip())
+            )
+
+            if validated_result["is_food"] and skip_db_enrichment:
+                logger.info("⚡ Skipping DB enrichment for low-confidence no-hint recovery to reduce latency")
+
+            if validated_result["is_food"] and not skip_db_enrichment:
                 food_name = validated_result.get("food_name", "")
                 food_type = validated_result.get("food_type", "recipe")
                 
@@ -256,13 +428,204 @@ BẮT ĐẦU PHÂN TÍCH:"""
             logger.error(f"❌ Lỗi phân tích ảnh: {error_msg}", exc_info=True)
             raise ValueError(f"Gemini Vision error: {error_msg}")
 
+    def _attempt_minimal_recovery(
+        self,
+        image: Image.Image,
+        user_hint: Optional[str]
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[Exception]]:
+        """Second-pass recovery with minimal JSON schema to reduce malformed output risk."""
+        prompt = self.MINIMAL_RECOVERY_PROMPT
+        if user_hint and user_hint.strip():
+            prompt += f"\n\nGỢI Ý NGƯỜI DÙNG: {user_hint.strip()}"
+
+        try:
+            try:
+                response = self.model.generate_content(
+                    [prompt, image],
+                    generation_config={
+                        "temperature": 0.0,
+                        "max_output_tokens": 128
+                    },
+                    request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                )
+            except Exception as model_error:
+                if self._should_switch_to_fallback_model(model_error):
+                    switched = self._switch_to_fallback_model()
+                    if switched:
+                        response = self.model.generate_content(
+                            [prompt, image],
+                            generation_config={
+                                "temperature": 0.0,
+                                "max_output_tokens": 128
+                            },
+                            request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                        )
+                    else:
+                        return None, model_error
+                else:
+                    return None, model_error
+
+            raw_text = (getattr(response, "text", "") or "").strip()
+            logger.info(f"📄 Minimal recovery raw response length: {len(raw_text)} chars")
+            if not raw_text:
+                return None, ValueError("Empty response from minimal recovery pass")
+
+            try:
+                parsed = json.loads(raw_text)
+            except json.JSONDecodeError:
+                try:
+                    parsed = self._extract_json_from_text(raw_text)
+                except ValueError as e:
+                    partial = self._recover_partial_result(raw_text, user_hint)
+                    if partial is not None:
+                        return partial, None
+                    return None, e
+
+            food_type = parsed.get("food_type", "recipe")
+            if food_type not in ["recipe", "ingredient"]:
+                food_type = "recipe"
+
+            food_name = str(parsed.get("food_name", "")).strip()
+            is_food = bool(parsed.get("is_food", False))
+
+            if is_food and not food_name and user_hint and user_hint.strip():
+                food_name = user_hint.strip()
+
+            if is_food and not food_name:
+                is_food = False
+
+            return {
+                "is_food": is_food,
+                "food_name": food_name,
+                "food_type": food_type,
+                "components": [],
+                "description": "Kết quả được khôi phục bằng chế độ JSON tối giản.",
+                "_recovery_mode": "minimal"
+            }, None
+        except Exception as e:
+            return None, e
+
+    def _attempt_plaintext_recovery(
+        self,
+        image: Image.Image,
+        user_hint: Optional[str]
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[Exception]]:
+        """Last-pass recovery: request only a short dish label instead of JSON."""
+        prompt = self.PLAINTEXT_RECOVERY_PROMPT
+        if user_hint and user_hint.strip():
+            prompt += f"\nGợi ý người dùng: {user_hint.strip()}"
+
+        try:
+            response = self.model.generate_content(
+                [prompt, image],
+                generation_config={
+                    "temperature": 0.0,
+                    "max_output_tokens": 32
+                },
+                request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+            )
+            raw_text = (getattr(response, "text", "") or "").strip()
+            logger.info(f"📄 Plaintext recovery raw response: {raw_text[:120]}")
+
+            if not raw_text:
+                return None, ValueError("Empty response from plaintext recovery pass")
+
+            normalized = raw_text.replace("`", "").replace("\n", " ").strip()
+            upper = normalized.upper()
+            if "NOT_FOOD" in upper:
+                return None, ValueError("Plaintext recovery marked image as NOT_FOOD")
+
+            # Handle common prefixes like 'Food:' or 'Tên món:'
+            normalized = re.sub(r'^(food|dish|tên món|mon an)\s*[:\-]\s*', '', normalized, flags=re.IGNORECASE)
+            normalized = normalized.strip(" .,;:\"'")
+
+            if len(normalized) < 2:
+                return None, ValueError("Plaintext recovery returned insufficient label")
+
+            return {
+                "is_food": True,
+                "food_name": normalized,
+                "food_type": "recipe",
+                "components": [],
+                "description": "Kết quả được khôi phục từ chế độ nhãn văn bản.",
+                "_recovery_mode": "plaintext"
+            }, None
+        except Exception as e:
+            return None, e
+
+    def _recover_partial_result(
+        self,
+        raw_text: str,
+        user_hint: Optional[str]
+    ) -> Optional[Dict[str, Any]]:
+        """Best-effort recovery for truncated JSON that still contains key fields."""
+        if not raw_text:
+            return None
+
+        bool_match = re.search(r'"is_food"\s*:\s*(true|false)', raw_text, flags=re.IGNORECASE)
+        is_food: Optional[bool] = None
+        if bool_match:
+            is_food = bool_match.group(1).lower() == "true"
+
+        name_match = re.search(r'"food_name"\s*:\s*"([^"\n\r}]*)', raw_text, flags=re.IGNORECASE)
+        food_name = name_match.group(1).strip() if name_match else ""
+
+        type_match = re.search(r'"food_type"\s*:\s*"(recipe|ingredient)"', raw_text, flags=re.IGNORECASE)
+        food_type = type_match.group(1).lower() if type_match else "recipe"
+
+        if is_food is None:
+            is_food = bool(food_name)
+
+        if is_food and not food_name and user_hint and user_hint.strip():
+            food_name = user_hint.strip()
+
+        if not is_food:
+            return None
+
+        if not food_name:
+            return None
+
+        return {
+            "is_food": True,
+            "food_name": food_name,
+            "food_type": food_type,
+            "components": [],
+            "description": "Kết quả được suy luận từ phản hồi JSON chưa hoàn chỉnh.",
+            "_recovery_mode": "partial"
+        }
+
     def _initialize_model(self) -> None:
         """Initialize Gemini model if API key is configured"""
         genai.configure(api_key=settings.GOOGLE_API_KEY)
+        vision_model_name = settings.GEMINI_VISION_MODEL or settings.GEMINI_MODEL
         self.model = genai.GenerativeModel(
-            model_name=settings.GEMINI_MODEL
+            model_name=vision_model_name
         )
-        logger.info(f"✅ Gemini Vision initialized: {settings.GEMINI_MODEL}")
+        self.active_model_name = vision_model_name
+        logger.info(f"✅ Gemini Vision initialized: {vision_model_name}")
+
+    def _should_switch_to_fallback_model(self, error: Exception) -> bool:
+        """Detect unsupported model errors and decide whether fallback model should be used."""
+        error_text = str(error).lower()
+        if "not found" in error_text and "model" in error_text:
+            fallback = settings.GEMINI_MODEL
+            return bool(fallback and fallback != self.active_model_name)
+        return False
+
+    def _switch_to_fallback_model(self) -> bool:
+        """Switch Vision model to configured fallback model when current model is unavailable."""
+        fallback_model = settings.GEMINI_MODEL
+        if not fallback_model or fallback_model == self.active_model_name:
+            return False
+
+        try:
+            self.model = genai.GenerativeModel(model_name=fallback_model)
+            self.active_model_name = fallback_model
+            logger.info(f"✅ Switched Vision model to fallback: {fallback_model}")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to switch fallback model: {e}")
+            return False
     
     def _initialize_redis(self) -> None:
         """Initialize Redis client for caching"""
@@ -288,6 +651,10 @@ BẮT ĐẦU PHÂN TÍCH:"""
 
         if self.model is None:
             self._initialize_model()
+
+    def _has_time_budget(self, deadline_ts: float, reserve_seconds: float = 0.0) -> bool:
+        """Return True when there is enough remaining processing time for another expensive step."""
+        return (time.time() + reserve_seconds) < deadline_ts
     
     async def _search_food_in_backend(
         self, 
@@ -309,7 +676,7 @@ BẮT ĐẦU PHÂN TÍCH:"""
         results = []
         
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=self.BACKEND_LOOKUP_TIMEOUT_SECONDS) as client:
                 # Priority: Recipes (món ăn) > Foods (nguyên liệu)
                 if food_type == "recipe":
                     # Search recipes first
@@ -396,7 +763,7 @@ BẮT ĐẦU PHÂN TÍCH:"""
             List of portion presets (có thể empty nếu chưa có)
         """
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=self.BACKEND_LOOKUP_TIMEOUT_SECONDS) as client:
                 # Endpoint: GET /api/recipes/{id}/portions hoặc /api/foods/{id}/portions
                 if item_type == "recipe":
                     url = f"{settings.BACKEND_API_URL}/api/recipes/{item_id}/portions"
@@ -428,20 +795,33 @@ BẮT ĐẦU PHÂN TÍCH:"""
         Xử lý trường hợp Gemini trả về text kèm JSON
         """
         cleaned = text.strip()
-        
+
         # Remove markdown code blocks
         if "```json" in cleaned:
             cleaned = cleaned.split("```json")[1].split("```")[0]
         elif "```" in cleaned:
             cleaned = cleaned.split("```")[1].split("```")[0]
-        
+
         cleaned = cleaned.strip()
-        
+
+        # Try extracting the outermost JSON object
+        first_brace = cleaned.find("{")
+        last_brace = cleaned.rfind("}")
+        if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+            cleaned = cleaned[first_brace:last_brace + 1]
+        elif last_brace == -1:
+            raise ValueError("Invalid JSON response: missing closing brace")
+
         try:
             return json.loads(cleaned)
         except json.JSONDecodeError as e:
-            logger.error(f"❌ Không parse được JSON: {cleaned[:200]}...")
-            raise ValueError(f"Invalid JSON response: {str(e)}")
+            # Remove trailing commas before closing braces/brackets
+            repaired = re.sub(r",\s*([}\]])", r"\1", cleaned)
+            try:
+                return json.loads(repaired)
+            except json.JSONDecodeError:
+                logger.error(f"❌ Không parse được JSON: {cleaned[:200]}...")
+                raise ValueError(f"Invalid JSON response: {str(e)}")
     
     def _validate_and_enhance_result(
         self,
@@ -465,6 +845,7 @@ BẮT ĐẦU PHÂN TÍCH:"""
         
         # Nếu không phải món ăn, return luôn
         if not result["is_food"]:
+            result.pop("_recovery_mode", None)
             result["confidence"] = 0.0
             return result
         
@@ -500,6 +881,13 @@ BẮT ĐẦU PHÂN TÍCH:"""
         # Nếu food_type rõ ràng → confidence tăng
         if result.get("food_type") in ["recipe", "ingredient"]:
             confidence *= 1.05
+
+        # Recovery outputs are useful but should remain conservative.
+        if result.get("_recovery_mode"):
+            confidence = min(confidence, 0.55)
+
+        # Remove internal-only field from API response payload.
+        result.pop("_recovery_mode", None)
         
         result["confidence"] = round(min(confidence, 1.0), 2)  # Cap at 1.0
         

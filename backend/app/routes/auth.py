@@ -15,7 +15,7 @@ from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse,
 from app.services import create_user, authenticate_user, get_user_by_id
 from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
 from app.utils.dependencies import get_current_active_user
-from app.models.user import User, UserGoal
+from app.models.user import User
 from app.config import settings
 
 # Create router
@@ -189,19 +189,29 @@ async def get_me(
     
     user = db.query(User).options(
         joinedload(User.profile),
-        selectinload(User.goals).filter(UserGoal.is_active == True, UserGoal.is_deleted == False)
+        selectinload(User.goals)
     ).filter(User.user_id == current_user.user_id).first()
     
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    active_goal = user.goals[0] if user.goals else None
+    active_goal = next(
+        (goal for goal in user.goals if goal.is_active and not goal.is_deleted),
+        None
+    )
     
     # Build response
     from app.schemas.user import UserComplete, UserProfileResponse, UserGoalResponse
     
     response = UserComplete(
-        **user.__dict__,
+        user_id=user.user_id,
+        email=user.email,
+        full_name=user.full_name,
+        is_active=user.is_active,
+        is_admin=user.is_admin,
+        email_verified=user.email_verified,
+        created_at=user.created_at,
+        last_login=user.last_login,
         profile=UserProfileResponse(**user.profile.__dict__) if user.profile else None,
         active_goal=UserGoalResponse(**active_goal.__dict__) if active_goal else None
     )

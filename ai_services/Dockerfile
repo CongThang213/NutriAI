@@ -15,6 +15,7 @@ COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 && \
     pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
