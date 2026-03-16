@@ -1,6 +1,6 @@
-import 'package:demo/pages/DashBoard_pages.dart';
 import 'package:flutter/material.dart';
 import 'pages/welcome_page.dart';
+import 'pages/DashBoard_pages.dart';
 
 void main() {
   runApp(const NutriAIApp());

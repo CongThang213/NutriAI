@@ -3,6 +3,7 @@ import 'package:demo/pages/signup_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'DashBoard_pages.dart';
+import 'package:demo/services/api_service.dart';
 
 final Color gradientTop = Color(0xFF63E6D6);
 final Color gradientBottom = Color(0xFF4AA7F8);
@@ -17,6 +18,9 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  final ApiService _apiService = ApiService();
+  bool _isLoading = false;
 
   InputDecoration underlineInput(String hint, IconData icon) {
     return InputDecoration(
@@ -33,7 +37,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Future<bool> _login() async {
+  Future<void> _login() async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
 
@@ -41,21 +45,31 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Vui lòng nhập đầy đủ thông tin")),
       );
-      return false;
+      return;
     }
 
-    // ⚡ Giả lập đăng nhập tạm (sau này thay bằng API thật)
-    if (username == "admin" && password == "123456") {
+    setState(() {
+      _isLoading = true;
+    });
+
+    final result = await _apiService.login(username, password);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result['success']) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const DashboardPages()),
       );
-      return true;
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Sai tài khoản hoặc mật khẩu")),
+        SnackBar(
+          content: Text(result['message'] ?? "Đăng nhập thất bại"),
+          backgroundColor: Colors.red,
+        ),
       );
-      return false;
     }
   }
 
@@ -85,7 +99,6 @@ class _LoginPageState extends State<LoginPage> {
 
         const SizedBox(height: 40),
 
-        // 🔹 Username
         TextField(
           controller: _usernameController,
           style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -94,7 +107,6 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 20),
 
-        // 🔹 Password
         TextField(
           controller: _passwordController,
           style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -109,27 +121,8 @@ class _LoginPageState extends State<LoginPage> {
           child: SizedBox(
             width: 250,
             child: ElevatedButton(
-              onPressed: () async {
-                // 🟢 Gọi hàm xử lý đăng nhập
-                bool success = await _login();
+              onPressed: _isLoading ? null : _login,
 
-                if (success) {
-                  // ✅ Nếu đăng nhập thành công → chuyển sang HomePage
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const DashboardPages()),
-                    (route) => false, // Xóa toàn bộ stack, không Back được
-                  );
-                } else {
-                  // ❌ Nếu đăng nhập thất bại → hiển thị thông báo
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đăng nhập thất bại! Vui lòng thử lại.'),
-                      backgroundColor: Colors.redAccent,
-                    ),
-                  );
-                }
-              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black87,
@@ -140,14 +133,25 @@ class _LoginPageState extends State<LoginPage> {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              child: Text(
-                "Sign In",
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: gradientBottom,
-                ),
-              ),
+
+              child: _isLoading
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color:
+                            gradientBottom, 
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : Text(
+                      "Sign In",
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: gradientBottom,
+                      ),
+                    ),
             ),
           ),
         ),
