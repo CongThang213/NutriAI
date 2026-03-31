@@ -13,6 +13,7 @@ from app.database import get_db
 from app.models.user import User
 from app.models.meal_plan import MealPlan
 from app.schemas import meal_plan as schemas
+from app.schemas.meal_plan import MealPlanGenerateRequest
 from app.services import (
     generate_meal_plan,
     get_user_meal_plans,
@@ -40,11 +41,7 @@ router = APIRouter(
 
 @router.post("/generate", response_model=schemas.MealPlanWithItems, status_code=status.HTTP_201_CREATED)
 def generate_meal_plan(
-    plan_name: str = Query(..., min_length=1, max_length=255),
-    days: int = Query(7, ge=1, le=30),
-    categories: Optional[str] = Query(None, description="Comma-separated categories"),
-    tags: Optional[str] = Query(None, description="Comma-separated tags (e.g., vegetarian,low-carb)"),
-    max_cook_time: Optional[int] = Query(None, ge=0, description="Maximum cooking time in minutes"),
+    request: MealPlanGenerateRequest, # 👈 CẬP NHẬT QUAN TRỌNG: Nhận toàn bộ data qua JSON Body
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
@@ -80,23 +77,19 @@ def generate_meal_plan(
     """
     
     try:
-        preferences = {}
-        if categories:
-            preferences["categories"] = [c.strip() for c in categories.split(",")]
-        if tags:
-            preferences["tags"] = [t.strip() for t in tags.split(",")]
-        if max_cook_time:
-            preferences["max_cook_time"] = max_cook_time
-
+        # Gọi thẳng service với data lấy từ request body
         return generate_meal_plan_service(
             db=db,
             user_id=current_user.user_id,
-            plan_name=plan_name,
-            days=days,
-            preferences=preferences if preferences else None
+            plan_name=request.plan_name,
+            days=request.days,
+            preferences=request.preferences # Chuyển thẳng dictionary preferences xuống
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        print(f"Error generating plan: {e}") # Log lỗi để dev dễ fix
+        raise HTTPException(status_code=500, detail="Lỗi hệ thống khi tạo thực đơn")
 
 
 # ==========================================

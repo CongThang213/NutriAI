@@ -91,3 +91,24 @@ class MealPlanResponse(BaseModel):
 class MealPlanWithItems(MealPlanResponse):
     """Schema for meal plan with items"""
     items: List[MealPlanItemResponse] = []
+
+class MealPlanGenerateRequest(BaseModel):
+    """Schema dành riêng cho API gọi AI tạo thực đơn"""
+    plan_name: str = Field(..., min_length=1, max_length=255)
+    days: int = Field(default=7, ge=1, le=30) # Nhận tham số days từ Flutter
+    preferences: Optional[dict] = Field(default_factory=dict)
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "plan_name": "Kế hoạch 7 ngày của tôi",
+                "days": 7,
+                "preferences": {
+                    "tags": ["Việt Nam", "Dễ nấu"],
+                    "max_cook_time": 45,
+                    "budget": 150000,
+                    "use_available_ingredients": True
+                }
+            }
+        }
+    )

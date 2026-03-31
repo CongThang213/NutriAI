@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db, get_db_info
 from sqlalchemy.orm import Session
@@ -64,6 +65,13 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Trong thực tế nên thay "*" bằng URL cụ thể của Flutter
+    allow_credentials=False,  # Không cho phép gửi cookie (JWT sẽ được gửi qua header)
+    allow_methods=["*"],  # Cho phép GET, POST, PATCH, DELETE...
+    allow_headers=["*"],  # Cho phép mọi header (bao gồm Authorization)
+)
 
 # 1. Khởi tạo limiter dựa trên IP của người gọi
 limiter = Limiter(key_func=get_remote_address)
@@ -109,13 +117,13 @@ async def value_error_handler(request: Request, exc: ValueError):
     )
 
 # Setup CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS_LIST,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=settings.CORS_ORIGINS_LIST,
+#     allow_credentials=True,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
 
 # ==========================================
 # INCLUDE ROUTERS

@@ -30,7 +30,7 @@ router = APIRouter(
 # ==========================================
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/hour")
+@limiter.limit("100/hour")
 async def register(
     request: Request,
     user_data: UserCreate,
