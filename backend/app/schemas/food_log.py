@@ -19,7 +19,7 @@ class FoodLogCreate(BaseModel):
     """Schema for creating food log"""
     
     food_id: UUID
-    serving_id: UUID
+    serving_id: Optional[UUID] = None
     meal_type: str = Field(
         ...,
         pattern="^(breakfast|lunch|dinner|snack)$"

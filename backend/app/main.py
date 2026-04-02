@@ -135,10 +135,10 @@ app.include_router(auth.router)
 # Protected user routes
 app.include_router(user.router)      # User profile
 app.include_router(goal.router)      # User goals
-app.include_router(food.router)      # Food database
-app.include_router(food_log.router)  # Food & weight logging
+app.include_router(food.router, prefix="/api/v1")      # Food database
+app.include_router(food_log.router, prefix="/api/v1")  # Food & weight logging
 app.include_router(meal_plan.router, prefix="/api/v1") # Meal planning
-app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics"]) # Analytics
+app.include_router(analytics.router, prefix="/api/v1") # Analytics
 app.include_router(uploads.router, prefix="/api/v1") # File uploads
 
 # Admin routes

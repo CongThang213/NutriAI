@@ -1,5 +1,7 @@
+import 'dart:async'; // Cần thiết cho Timer (Debounce)
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:demo/services/api_service.dart'; // Nhớ import ApiService
 
 class AddFoodSearchPage extends StatefulWidget {
   const AddFoodSearchPage({super.key});
@@ -15,34 +17,69 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
     text: "phở",
   );
 
-  final List<Map<String, dynamic>> _searchResults = [
-    {
-      "name": "Phở bò",
-      "calories": 350,
-      "unit": "tô",
-      "desc": "Món ăn truyền thống của Việt Nam",
-      "image": "https://via.placeholder.com/150/e0e0e0/9e9e9e?text=Pho+Bo",
-    },
-    {
-      "name": "Phở gà",
-      "calories": 300,
-      "unit": "tô",
-      "desc": "Nước dùng gà trong veo, thanh ngọt",
-      "image": "https://via.placeholder.com/150/e0e0e0/9e9e9e?text=Pho+Ga",
-    },
-    {
-      "name": "Phở chay",
-      "calories": 250,
-      "unit": "tô",
-      "desc": "Rau củ và đậu hũ",
-      "image": "https://via.placeholder.com/150/e0e0e0/9e9e9e?text=Pho+Chay",
-    },
-  ];
+  final ApiService _apiService = ApiService();
+
+  // Biến lưu dữ liệu thật
+  List<dynamic> _searchResults = [];
+  bool _isLoading = false;
+  Timer? _debounce; // Chống spam gọi API liên tục khi đang gõ
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+
+    // Tự động tìm kiếm chữ "phở" ngay khi vừa mở màn hình
+    _performSearch(_searchController.text);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  // Hàm gọi API
+  Future<void> _performSearch(String query) async {
+    if (query.trim().isEmpty) {
+      setState(() => _searchResults = []);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _apiService.searchFoods(query);
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        if (result['success'] == true) {
+          _searchResults = result['data'];
+        } else {
+          _searchResults = [];
+
+          // 💡 ĐOẠN CODE THÊM MỚI: Báo lỗi đỏ lên màn hình nếu Backend lỗi
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text("Lỗi: ${result['message']}"),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      });
+    }
+  }
+
+  // Bắt sự kiện khi người dùng gõ phím
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+
+    // Đợi người dùng ngừng gõ 500ms thì mới gọi API
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      _performSearch(query);
+    });
   }
 
   @override
@@ -53,26 +90,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1C1C1C) : Colors.white,
         elevation: 0,
-        leadingWidth: 100,
-        leading: TextButton.icon(
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            }
-          },
-          icon: const Icon(
-            Icons.chevron_left,
-            size: 30,
-            color: Color(0xFF3B82F6),
-          ),
-          label: Text(
-            "Quay lại",
-            style: GoogleFonts.inter(
-              fontSize: 17,
-              color: const Color(0xFF3B82F6),
-            ),
-          ),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(
           "Thêm món ăn",
           style: GoogleFonts.inter(
@@ -100,6 +118,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                   ),
                   child: TextField(
                     controller: _searchController,
+                    onChanged: _onSearchChanged, // GẮN HÀM TÌM KIẾM VÀO ĐÂY
                     decoration: InputDecoration(
                       hintText: "Tìm kiếm món ăn",
                       prefixIcon: const Icon(Icons.search, color: Colors.grey),
@@ -109,7 +128,10 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                           color: Colors.grey,
                           size: 20,
                         ),
-                        onPressed: () => _searchController.clear(),
+                        onPressed: () {
+                          _searchController.clear();
+                          _onSearchChanged(""); // Clear list khi bấm X
+                        },
                       ),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -142,7 +164,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildSearchLsit(isDark),
+          _buildSearchList(isDark),
           const Center(child: Text("Gần đây")),
           const Center(child: Text("Yêu thích")),
           const Center(child: Text("Của tôi")),
@@ -152,7 +174,22 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
     );
   }
 
-  Widget _buildSearchLsit(bool isDark) {
+  Widget _buildSearchList(bool isDark) {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF3B82F6)),
+      );
+    }
+
+    if (_searchResults.isEmpty) {
+      return Center(
+        child: Text(
+          "Không tìm thấy món ăn nào",
+          style: TextStyle(color: Colors.grey.shade500),
+        ),
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -173,7 +210,15 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
     );
   }
 
-  Widget _buildFoodCard(Map<String, dynamic> item, bool isDark) {
+  Widget _buildFoodCard(dynamic item, bool isDark) {
+    // Ánh xạ dữ liệu từ Database Python
+    String name = item['name_vi'] ?? 'Không tên';
+    String category = item['category'] ?? 'Khác';
+    double cal = (item['calories_per_100g'] ?? 0).toDouble();
+    String image =
+        item['image_url'] ??
+        "https://via.placeholder.com/150/e0e0e0/9e9e9e?text=Food";
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -189,7 +234,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {},
+        onTap: () => _onFoodCardTapped(item),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -197,10 +242,16 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  item['image'],
+                  image,
                   width: 64,
                   height: 64,
                   fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 64,
+                    height: 64,
+                    color: Colors.grey.shade300,
+                    child: const Icon(Icons.fastfood, color: Colors.grey),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -211,11 +262,15 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          item['name'],
-                          style: GoogleFonts.inter(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: GoogleFonts.inter(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const Icon(
@@ -229,7 +284,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                       text: TextSpan(
                         children: [
                           TextSpan(
-                            text: "${item['calories']} kcal",
+                            text: "${cal.toStringAsFixed(0)} kcal",
                             style: GoogleFonts.inter(
                               color: const Color(0xFF3B82F6),
                               fontWeight: FontWeight.w600,
@@ -237,7 +292,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                             ),
                           ),
                           TextSpan(
-                            text: " / ${item['unit']}",
+                            text: " / 100g",
                             style: GoogleFonts.inter(
                               color: Colors.grey,
                               fontSize: 14,
@@ -248,7 +303,7 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      item['desc'],
+                      "Danh mục: ${category.toUpperCase()}",
                       style: GoogleFonts.inter(
                         color: Colors.grey,
                         fontSize: 12,
@@ -265,6 +320,267 @@ class _AddFoodSearchPageState extends State<AddFoodSearchPage>
     );
   }
 
+  // Xử lý khi bấm vào thẻ món ăn
+  // Xử lý khi bấm vào thẻ món ăn
+  Future<void> _onFoodCardTapped(dynamic item) async {
+    String foodId = item['food_id'];
+
+    // 1. Hiện loading mờ trên màn hình
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return const Center(
+          child: CircularProgressIndicator(color: Color(0xFF3B82F6)),
+        );
+      },
+    );
+
+    // 2. Gọi API lấy chi tiết món
+    final detailResult = await _apiService.getFoodDetail(foodId);
+
+    // 3. TẮT LOADING ĐÚNG CÁCH (Dùng rootNavigator)
+    if (mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    // 4. Mở BottomSheet hoặc báo lỗi
+    if (detailResult['success'] == true) {
+      final fullFoodData = detailResult['data'];
+      _showAddFoodBottomSheet(fullFoodData);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(detailResult['message'] ?? "Lỗi không xác định"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  // Hiển thị bảng chọn Số lượng & Bữa ăn
+  void _showAddFoodBottomSheet(dynamic foodDetail) {
+    // Lấy serving mặc định (hoặc serving đầu tiên)
+    List servings = foodDetail['servings'] ?? [];
+    // Nếu có serving thì lấy mã, không thì để null
+    String? servingId = servings.isNotEmpty ? servings[0]['serving_id'] : null;
+
+    double quantity = 1.0;
+    String selectedMeal = "lunch"; // Mặc định là bữa trưa
+    bool isSaving = false;
+
+    // Danh sách các bữa ăn khớp với Backend Python
+    final Map<String, String> mealTypes = {
+      "breakfast": "Bữa sáng",
+      "lunch": "Bữa trưa",
+      "dinner": "Bữa tối",
+      "snack": "Ăn vặt",
+    };
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Thanh ngang kéo xuống
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Tên món ăn
+                  Text(
+                    foodDetail['name_vi'] ?? "Món ăn",
+                    style: GoogleFonts.inter(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    "${foodDetail['calories_per_100g']} kcal / 100g",
+                    style: GoogleFonts.inter(fontSize: 16, color: Colors.grey),
+                  ),
+                  const Divider(height: 30),
+
+                  // Chọn loại bữa ăn
+                  Text(
+                    "Chọn bữa ăn",
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    children: mealTypes.entries.map((entry) {
+                      bool isSelected = selectedMeal == entry.key;
+                      return ChoiceChip(
+                        label: Text(entry.value),
+                        selected: isSelected,
+                        selectedColor: const Color(0xFF3B82F6).withOpacity(0.2),
+                        labelStyle: TextStyle(
+                          color: isSelected
+                              ? const Color(0xFF3B82F6)
+                              : Colors.black,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                        onSelected: (selected) {
+                          setModalState(() => selectedMeal = entry.key);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Tăng giảm số lượng
+                  Text(
+                    "Số lượng (phần)",
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          size: 32,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          if (quantity > 0.5)
+                            setModalState(() => quantity -= 0.5);
+                        },
+                      ),
+                      const SizedBox(width: 20),
+                      Text(
+                        quantity.toStringAsFixed(1),
+                        style: GoogleFonts.inter(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.add_circle_outline,
+                          size: 32,
+                          color: Color(0xFF3B82F6),
+                        ),
+                        onPressed: () => setModalState(() => quantity += 0.5),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+
+                  // Nút Lưu
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B82F6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              setModalState(() => isSaving = true);
+
+                              // Lấy ngày hôm nay định dạng YYYY-MM-DD
+                              String today = DateTime.now()
+                                  .toIso8601String()
+                                  .split('T')[0];
+
+                              // Gọi API
+                              final result = await _apiService.logFood(
+                                foodId: foodDetail['food_id'],
+                                servingId:
+                                    servingId, // Truyền thẳng biến này vào
+                                mealType: selectedMeal,
+                                quantity: quantity,
+                                mealDate: today,
+                              );
+
+                              setModalState(() => isSaving = false);
+
+                              if (result['success']) {
+                                if (mounted) {
+                                  Navigator.pop(context); // Đóng BottomSheet
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("Đã thêm vào nhật ký!"),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(result['message']),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                      child: isSaving
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text(
+                              "Lưu vào nhật ký",
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // --- Giữ nguyên _buildBottomAction và _actionButton ---
   Widget _buildBottomAction(bool isDark) {
     return Container(
       padding: EdgeInsets.fromLTRB(

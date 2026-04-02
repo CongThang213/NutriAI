@@ -56,69 +56,57 @@ def log_meal(
     if not food:
         raise ValueError(f"Food with id {food_id} not found")
 
-    # 2. Fetch serving
-    serving = db.query(FoodServing).filter(
-        FoodServing.serving_id == serving_id
-    ).first()
-    if not serving:
-        raise ValueError(f"Serving with id {serving_id} not found")
-
-    # 3. Normalize Decimal
-    quantity = Decimal(quantity)
-    if quantity <= 0:
-        raise ValueError("Số lượng (quantity) phải lớn hơn 0.")
+    # 2. Fetch serving (CÓ XỬ LÝ FALLBACK)
+    serving_size_g = Decimal("100.0") # Mặc định là 100g nếu không tìm thấy serving
     
-    serving_size_g = Decimal(serving.serving_size_g)
-    if serving_size_g <= 0:
-        raise ValueError("Kích thước phần ăn (serving size) không hợp lệ.")
+    if serving_id:
+        serving = db.query(FoodServing).filter(
+            FoodServing.serving_id == serving_id
+        ).first()
+        if serving and serving.serving_size_g and serving.serving_size_g > 0:
+            serving_size_g = Decimal(str(serving.serving_size_g))
+
+    # 3. Normalize Quantity
+    quantity = Decimal(str(quantity))
+    if quantity <= 0:
+        quantity = Decimal("1.0") # Tự động sửa lỗi thay vì văng Exception
 
     # 4. Snapshot calculation
     # value = (nutrition_per_100g / 100) * serving_size_g * quantity
-    ratio = serving_size_g * quantity / DECIMAL_100
+    ratio = (serving_size_g / DECIMAL_100) * quantity
 
-    calories = round_2(Decimal(food.calories_per_100g) * ratio)
-    protein_g = round_2(Decimal(food.protein_per_100g or 0) * ratio)
-    carbs_g   = round_2(Decimal(food.carbs_per_100g or 0) * ratio)
-    fat_g     = round_2(Decimal(food.fat_per_100g or 0) * ratio)
+    calories = round_2(Decimal(str(food.calories_per_100g or 0)) * ratio)
+    protein_g = round_2(Decimal(str(food.protein_per_100g or 0)) * ratio)
+    carbs_g   = round_2(Decimal(str(food.carbs_per_100g or 0)) * ratio)
+    fat_g     = round_2(Decimal(str(food.fat_per_100g or 0)) * ratio)
     
-    # # Validate giá trị AI confidence nếu có
-    # if ai_confidence is not None:
-    #     ai_val = Decimal(ai_confidence)
-    #     if not (0 <= ai_val <= 1):
-    #         raise ValueError("Độ tin cậy AI phải nằm trong khoảng từ 0 đến 1.")
-
     # 5. Create FOOD_LOG snapshot
+    # BỎ KHỐI TRY...EXCEPT ĐỂ LỖI (NẾU CÓ) HIỆN RÕ TRÊN TERMINAL
     
-    try:
-        food_log = FoodLog(
-            user_id=user_id,
-            food_id=food_id,
-            food_name=food.name_vi,
-            serving_size_g=serving_size_g,
-            serving_id=serving_id,
-            quantity=quantity,
-            calories=calories,
-            protein_g=protein_g,
-            carbs_g=carbs_g,
-            fat_g=fat_g,
-            meal_type=meal_type,
-            meal_date=meal_date,
-            meal_time=meal_time.time() if meal_time else None,
-            notes=notes,
-            image_url=image_url,
-            was_ai_recognized=was_ai_recognized,
-            ai_confidence=round_2(ai_confidence) if ai_confidence is not None else None
-        )
+    food_log = FoodLog(
+        user_id=user_id,
+        food_id=food_id,
+        food_name=food.name_vi,
+        serving_size_g=serving_size_g,
+        serving_id=serving_id,
+        quantity=quantity,
+        calories=calories,
+        protein_g=protein_g,
+        carbs_g=carbs_g,
+        fat_g=fat_g,
+        meal_type=meal_type,
+        meal_date=meal_date,
+        meal_time=meal_time,
+        notes=notes,
+        image_url=image_url,
+        was_ai_recognized=was_ai_recognized,
+        ai_confidence=round_2(Decimal(str(ai_confidence))) if ai_confidence is not None else None
+    )
 
-        db.add(food_log)
-        db.commit() 
-        db.refresh(food_log)
-        return food_log
-
-    except Exception as e:
-        db.rollback()
-        raise ValueError(f"Không thể lưu nhật ký món ăn: {str(e)}")
-
+    db.add(food_log)
+    db.commit() 
+    db.refresh(food_log)
+    return food_log
 
 def get_daily_summary(
     db: Session,

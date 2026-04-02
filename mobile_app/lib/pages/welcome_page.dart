@@ -2,15 +2,21 @@ import 'package:demo/pages/basic_info_pages.dart';
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  final VoidCallback onThemeToggle;
+
+  const WelcomePage({
+    super.key,
+    required this.onThemeToggle,
+  });
 
   @override
-  State<WelcomePage> createState() => _NutriAIAppState();
+  State<WelcomePage> createState() => _WelcomePageState();
 }
 
-class _NutriAIAppState extends State<WelcomePage> {
+class _WelcomePageState extends State<WelcomePage> {
   ThemeMode _themeMode = ThemeMode.light;
 
   void _toggleTheme() {
@@ -23,23 +29,7 @@ class _NutriAIAppState extends State<WelcomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      themeMode: _themeMode,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: Colors.white,
-        colorSchemeSeed: const Color(0xFF10B981),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0F172A),
-        colorSchemeSeed: const Color(0xFF10B981),
-      ),
-      home: OnboardingScreen(onThemeToggle: _toggleTheme),
-    );
+    return OnboardingScreen(onThemeToggle: _toggleTheme);
   }
 }
 
@@ -336,8 +326,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   Widget _buildPrimaryButton(Color color) {
     return InkWell(
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        final prefs = await SharedPreferences.getInstance();
+
+        // đánh dấu đã xem welcome
+        await prefs.setBool('first_launch', false);
+
+        Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const BasicInfoPages()),
         );

@@ -10,6 +10,7 @@ class UserDraft {
   double currentWeight = 65.0;
   String activityLevel = 'lightly_active';
   int age = 25;
+  int? dailyCalorieTarget;
 
   // Các thông tin mục tiêu
   String goalType = 'maintain';

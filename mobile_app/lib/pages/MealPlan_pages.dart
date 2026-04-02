@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:demo/services/api_service.dart'; // Import ApiService
+
 import 'login_page.dart';
 import 'analytics_pages.dart';
 import 'addFoods_pages.dart';
@@ -19,41 +21,138 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   int _selectedIndex = 0;
 
   // ==========================================
-  // 1. MOCK DATA (DỮ LIỆU GIẢ ĐỂ TEST UI)
+  // 1. BIẾN TRẠNG THÁI VÀ DỮ LIỆU THẬT
   // ==========================================
-  final int _targetCalories = 2000;
+  bool _isLoading = true;
+  final ApiService _apiService = ApiService();
 
-  // Macros Target
-  final double _targetProtein = 120;
-  final double _targetCarbs = 250;
-  final double _targetFat = 65;
+  int _targetCalories = 2000;
+  double _targetProtein = 120;
+  double _targetCarbs = 250;
+  double _targetFat = 65;
 
-  // Dữ liệu món ăn các bữa
-  final List<Map<String, dynamic>> _breakfastItems = [
-    {"name": "Phở bò", "amount": "1 tô", "cal": 450},
-    {"name": "Cà phê đen không đường", "amount": "1 ly", "cal": 15},
-  ];
+  double _consumedProtein = 0;
+  double _consumedCarbs = 0;
+  double _consumedFat = 0;
 
-  final List<Map<String, dynamic>> _lunchItems = [
-    {"name": "Cơm gạo lứt ức gà", "amount": "1 phần", "cal": 520},
-    {"name": "Canh rau ngót", "amount": "1 bát", "cal": 45},
-  ];
+  List<Map<String, dynamic>> _breakfastItems = [];
+  List<Map<String, dynamic>> _lunchItems = [];
+  List<Map<String, dynamic>> _dinnerItems = [];
+  List<Map<String, dynamic>> _snackItems = [];
 
-  final List<Map<String, dynamic>> _dinnerItems =
-      []; // Cố tình để trống để test UI
+  @override
+  void initState() {
+    super.initState();
+    _fetchDashboardData();
+  }
 
-  final List<Map<String, dynamic>> _snackItems = [
-    {"name": "Táo", "amount": "1 quả", "cal": 95},
-  ];
+  // ==========================================
+  // 2. GỌI API & XỬ LÝ LOGIC
+  // ==========================================
+  Future<void> _fetchDashboardData() async {
+    try {
+      final results = await Future.wait([
+        _apiService.getActiveGoal(),
+        _apiService.getActiveMealPlan(),
+      ]);
 
-  // Hàm tính tổng Calo từ List
+      final goalData = results[0];
+      final planData = results[1];
+
+      if (!mounted) return;
+
+      setState(() {
+        // 1. Cập nhật Mục tiêu Calo (Phần này đang chạy tốt)
+        if (goalData != null) {
+          _targetCalories = goalData['daily_calorie_target']?.toInt() ?? 2000;
+          _targetProtein = (_targetCalories * 0.3) / 4;
+          _targetCarbs = (_targetCalories * 0.45) / 4;
+          _targetFat = (_targetCalories * 0.25) / 9;
+        }
+
+        // Reset dữ liệu cũ
+        _breakfastItems.clear();
+        _lunchItems.clear();
+        _dinnerItems.clear();
+        _snackItems.clear();
+        _consumedProtein = 0;
+        _consumedCarbs = 0;
+        _consumedFat = 0;
+
+        // 2. Xử lý món ăn từ API
+        if (planData != null && planData['success'] == true) {
+          final plan = planData['data'];
+          final items = plan['items'] as List<dynamic>? ?? [];
+
+          if (items.isNotEmpty) {
+            String todayStr = DateTime.now().toIso8601String().split('T')[0];
+
+            // 💡 LOGIC THÔNG MINH:
+            // Ưu tiên ngày hôm nay. Nếu hôm nay không có món nào (do lệch múi giờ),
+            // thì tự động lấy ngày đầu tiên của Kế hoạch để hiển thị.
+            bool hasToday = items.any(
+              (item) =>
+                  (item['day_date'] ?? '').toString().split('T')[0] == todayStr,
+            );
+            String targetDate = hasToday
+                ? todayStr
+                : (items[0]['day_date'] ?? '').toString().split('T')[0];
+
+            for (var item in items) {
+              String itemDate = (item['day_date'] ?? '').toString().split(
+                'T',
+              )[0];
+
+              // Chỉ lấy món ăn của ngày mục tiêu
+              if (itemDate != targetDate) continue;
+
+              String rawNotes = item['notes'] ?? '';
+              String foodName = rawNotes.replaceAll('Recipe: ', '');
+              if (foodName.isEmpty) foodName = "Món ăn";
+
+              double qty = (item['quantity'] ?? 1.0).toDouble();
+              String unit = item['unit'] ?? 'phần';
+              int cal = (item['calories'] ?? 0).toInt();
+
+              // Cộng dồn Macro
+              _consumedProtein += (item['protein_g'] ?? 0).toDouble();
+              _consumedCarbs += (item['carbs_g'] ?? 0).toDouble();
+              _consumedFat += (item['fat_g'] ?? 0).toDouble();
+
+              Map<String, dynamic> parsedItem = {
+                "name": foodName,
+                "amount": "${qty.toStringAsFixed(1)} $unit",
+                "cal": cal,
+              };
+
+              switch (item['meal_type']) {
+                case 'breakfast':
+                  _breakfastItems.add(parsedItem);
+                  break;
+                case 'lunch':
+                  _lunchItems.add(parsedItem);
+                  break;
+                case 'dinner':
+                  _dinnerItems.add(parsedItem);
+                  break;
+                case 'snack':
+                  _snackItems.add(parsedItem);
+                  break;
+              }
+            }
+          }
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   int _calculateTotal(List<Map<String, dynamic>> items) {
     return items.fold(0, (sum, item) => sum + (item['cal'] as int));
   }
 
-  // ==========================================
-  // 2. CÁC HÀM XỬ LÝ (LOGIC)
-  // ==========================================
   void _handleLogout(BuildContext context) {
     showDialog(
       context: context,
@@ -116,7 +215,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: _buildDrawer(context), // (Giữ nguyên code Drawer cũ của bạn)
+      drawer: _buildDrawer(context),
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -142,7 +241,11 @@ class _MealPlanPagesState extends State<MealPlanPages> {
           SizedBox(width: 15),
         ],
       ),
-      body: _pages[_selectedIndex],
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF27AE60)),
+            )
+          : _pages[_selectedIndex],
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _selectedIndex == 0
           ? FloatingActionButton(
@@ -195,8 +298,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 15),
-
-          // Render các Meal Card với Mock Data
           _buildMealCard(
             title: "Bữa Sáng",
             items: _breakfastItems,
@@ -221,7 +322,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             color: Colors.pinkAccent,
             icon: Icons.icecream,
           ),
-
           const SizedBox(height: 20),
           const Text(
             "Chỉ số nhanh",
@@ -229,7 +329,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
           ),
           const SizedBox(height: 15),
           _buildQuickStatsSection(),
-          const SizedBox(height: 100), // Khoảng trống cho FAB
+          const SizedBox(height: 100),
         ],
       ),
     );
@@ -244,7 +344,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
       children: [
         IconButton(
           icon: const Icon(Icons.chevron_left, color: Colors.grey),
-          onPressed: () {}, // Nút lùi ngày
+          onPressed: () {},
         ),
         Column(
           children: [
@@ -268,14 +368,13 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         ),
         IconButton(
           icon: const Icon(Icons.chevron_right, color: Colors.grey),
-          onPressed: () {}, // Nút tiến ngày
+          onPressed: () {},
         ),
       ],
     );
   }
 
   Widget _buildCalorieCard() {
-    // Tự động tính tổng calo đã ăn từ Mock Data
     int consumedCalories =
         _calculateTotal(_breakfastItems) +
         _calculateTotal(_lunchItems) +
@@ -283,13 +382,13 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         _calculateTotal(_snackItems);
 
     int remaining = _targetCalories - consumedCalories;
-    double percent = consumedCalories / _targetCalories;
-    if (percent > 1.0) percent = 1.0;
 
-    // Giả lập Macros đã nạp
-    double consumedProtein = 65;
-    double consumedCarbs = 120;
-    double consumedFat = 30;
+    // Đảm bảo không bị sập app nếu _targetCalories = 0
+    double percent = _targetCalories > 0
+        ? (consumedCalories / _targetCalories)
+        : 0.0;
+    if (percent > 1.0) percent = 1.0;
+    if (percent < 0.0) percent = 0.0;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -310,7 +409,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             radius: 90.0,
             lineWidth: 15.0,
             percent: percent,
-            animation: true, // Thêm hiệu ứng animation cho mượt
+            animation: true,
             animationDuration: 1000,
             circularStrokeCap: CircularStrokeCap.round,
             backgroundColor: const Color(0xFFF0F0F0),
@@ -365,17 +464,17 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             children: [
               _buildMacroItem(
                 "Protein",
-                consumedProtein,
+                _consumedProtein,
                 _targetProtein,
                 Colors.blue,
               ),
               _buildMacroItem(
                 "Carbs",
-                consumedCarbs,
+                _consumedCarbs,
                 _targetCarbs,
                 Colors.orange,
               ),
-              _buildMacroItem("Fat", consumedFat, _targetFat, Colors.red),
+              _buildMacroItem("Fat", _consumedFat, _targetFat, Colors.red),
             ],
           ),
         ],
@@ -389,8 +488,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     double total,
     Color color,
   ) {
-    double progress = current / total;
+    // Tránh lỗi chia cho 0
+    double progress = total > 0 ? (current / total) : 0.0;
     if (progress > 1.0) progress = 1.0;
+    if (progress < 0.0) progress = 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,7 +535,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     required IconData icon,
   }) {
     int totalCalories = _calculateTotal(items);
-
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -469,8 +569,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-
-          // Danh sách món ăn
           if (items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -528,11 +626,8 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                 ),
               ),
             ),
-
-          // Nút Thêm Món
           InkWell(
             onTap: () {
-              // TODO: Chuyển hướng sang màn hình AddFoodSearchPage
               setState(() => _selectedIndex = 1);
             },
             child: Container(
@@ -606,7 +701,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     );
   }
 
-  // (Các hàm _buildStatTile, _buildSmallStatTile, _buildDrawer bạn giữ nguyên như code trước nhé)
   Widget _buildStatTile(
     IconData icon,
     String title,
@@ -696,7 +790,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     );
   }
 
-  // Bạn copy lại hàm _buildDrawer() từ block code trước dán vào đây để đủ file nhé.
   // ==========================================
   // 5. GIAO DIỆN SIDEBAR (DRAWER)
   // ==========================================
@@ -712,13 +805,11 @@ class _MealPlanPagesState extends State<MealPlanPages> {
       child: SafeArea(
         child: Column(
           children: [
-            // --- HEADER: Profile & Nút Đóng ---
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Avatar & PRO Badge
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -734,10 +825,12 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                               color: Colors.black.withOpacity(0.1),
                               blurRadius: 5,
                               offset: const Offset(0, 2),
-                            )
+                            ),
                           ],
                           image: const DecorationImage(
-                            image: NetworkImage('https://i.pravatar.cc/150?img=11'), // Ảnh mẫu
+                            image: NetworkImage(
+                              'https://i.pravatar.cc/150?img=11',
+                            ),
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -746,7 +839,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                         bottom: -4,
                         right: -4,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFF27AE60),
                             borderRadius: BorderRadius.circular(10),
@@ -765,7 +861,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                     ],
                   ),
                   const SizedBox(width: 16),
-                  // Thông tin User
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -781,7 +876,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                         ),
                         InkWell(
                           onTap: () {
-                            setState(() => _selectedIndex = 5); // Chuyển sang Profile
+                            setState(() => _selectedIndex = 5);
                             Navigator.pop(context);
                           },
                           child: Text(
@@ -795,7 +890,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                       ],
                     ),
                   ),
-                  // Nút Đóng Sidebar
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.grey),
                     onPressed: () => Navigator.pop(context),
@@ -803,10 +897,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                 ],
               ),
             ),
-            
             Divider(color: Colors.grey.shade100, height: 1, thickness: 1),
-
-            // --- DANH SÁCH MENU ---
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -835,15 +926,16 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                     index: 4,
                     title: "AI Chef",
                     icon: Icons.smart_toy_outlined,
-                    isNew: true, // Hiển thị badge NEW
+                    isNew: true,
                   ),
-                  
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Divider(color: Colors.grey.shade100, height: 1, thickness: 1),
+                    child: Divider(
+                      color: Colors.grey.shade100,
+                      height: 1,
+                      thickness: 1,
+                    ),
                   ),
-                  
-                  // Secondary Nav
                   _buildDrawerItem(
                     index: 5,
                     title: "Settings",
@@ -851,18 +943,22 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                   ),
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-                    leading: Icon(Icons.help_outline, color: Colors.grey.shade500),
+                    leading: Icon(
+                      Icons.help_outline,
+                      color: Colors.grey.shade500,
+                    ),
                     title: Text(
                       "Help & Support",
-                      style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                    onTap: () {}, // Tính năng chưa code
+                    onTap: () {},
                   ),
                 ],
               ),
             ),
-
-            // --- NÚT ĐĂNG XUẤT ---
             Divider(color: Colors.grey.shade100, height: 1, thickness: 1),
             Padding(
               padding: const EdgeInsets.all(16),
@@ -870,7 +966,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => _handleLogout(context),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
                   child: Row(
                     children: [
                       Icon(Icons.logout, color: Colors.red.shade400),
@@ -894,7 +993,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     );
   }
 
-  // Hàm hỗ trợ build các mục Menu trong Sidebar
   Widget _buildDrawerItem({
     required int index,
     required String title,
@@ -906,8 +1004,8 @@ class _MealPlanPagesState extends State<MealPlanPages> {
 
     return InkWell(
       onTap: () {
-        setState(() => _selectedIndex = index); // Đổi màn hình
-        Navigator.pop(context); // Đóng Sidebar
+        setState(() => _selectedIndex = index);
+        Navigator.pop(context);
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -919,7 +1017,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             : null,
         child: Stack(
           children: [
-            // Thanh gạch dọc bên trái khi được chọn
             if (isSelected)
               Positioned(
                 left: 0,
@@ -950,15 +1047,21 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                       title,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isSelected ? Colors.green.shade900 : Colors.grey.shade700,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: isSelected
+                            ? Colors.green.shade900
+                            : Colors.grey.shade700,
                       ),
                     ),
                   ),
-                  // Tag "NEW" gradient cho tính năng mới
                   if (isNew)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFF6EE7B7), Color(0xFF27AE60)],

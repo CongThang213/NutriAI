@@ -54,6 +54,7 @@ class _SummaryPagesState extends State<SummaryPages> {
     } else if (draft.goalType == 'weight_gain' || draft.goalType == 'gain') {
       dailyCalories += 300; // Thặng dư
     }
+    draft.dailyCalorieTarget = dailyCalories.round();
 
     // 4. Tính Macros (Protein: 30%, Carbs: 45%, Fats: 25%)
     double pRatio, cRatio, fRatio;
@@ -443,7 +444,6 @@ class _SummaryPagesState extends State<SummaryPages> {
       ),
     );
   }
-  
 
   Widget _buildFooterButtons(BuildContext context) {
     return Positioned(

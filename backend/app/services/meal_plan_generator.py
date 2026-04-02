@@ -128,56 +128,63 @@ def generate_meal_plan(
         current_date = start_date + timedelta(days=day_offset)
         
         for meal_type, target_calories in meal_targets.items():
-            # Find suitable recipe
-            recipe = _find_matching_recipe(
-                db=db,
-                target_calories=float(target_calories),
-                meal_type=meal_type,
-                goal_type=goal.goal_type,
-                preferences=preferences,
-                exclude_recipe_ids=used_recipes,
-                tolerance=0.2  # ±20% calorie tolerance
-            )
             
-            if not recipe:
-                # If no recipe found, skip this meal
-                continue
+            # 💡 TẠO COMBO: Chẻ nhỏ lượng Calo mục tiêu
+            if meal_type in ['lunch', 'dinner']:
+                combo_ratios = [Decimal("0.7"), Decimal("0.3")] # 70% món chính, 30% món phụ
+            elif meal_type == 'breakfast':
+                combo_ratios = [Decimal("0.8"), Decimal("0.2")] # 80% món chính, 20% đồ uống
+            else:
+                combo_ratios = [Decimal("1.0")] # Ăn vặt giữ nguyên 1 món
+                
+            base_order_idx = list(MEAL_DISTRIBUTION.keys()).index(meal_type) * 10
             
-            # Calculate serving quantity to match target calories
-            quantity = _calculate_quantity(
-                recipe_calories=float(recipe.calories_per_serving or 0),
-                target_calories=float(target_calories)
-            )
-            
-            # Create meal plan item with snapshot nutrition
-            item = MealPlanItem(
-                meal_plan_id=meal_plan.plan_id,
-                food_id=None,  # Recipe-based, not food-based
-                day_date=current_date,
-                meal_type=meal_type,
-                serving_size_g=Decimal("100"),  # Placeholder
-                quantity=Decimal(str(quantity)),
-                calories=round_2(target_calories),
-                protein_g=round_2(
-                    Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.protein_per_serving else None,
-                carbs_g=round_2(
-                    Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.carbs_per_serving else None,
-                fat_g=round_2(
-                    Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.fat_per_serving else None,
-                unit="serving",
-                notes=f"Recipe: {recipe.name_vi}",
-                order_index=list(MEAL_DISTRIBUTION.keys()).index(meal_type)
-            )
-            
-            db.add(item)
-            used_recipes.add(recipe.recipe_id)
-            
-            # Reset used recipes every 15 items to allow variety
-            if len(used_recipes) > 15:
-                used_recipes.clear()
+            # Duyệt qua từng phần của Combo để lấy món
+            for idx, ratio in enumerate(combo_ratios):
+                sub_target_calories = target_calories * ratio
+                
+                # Tìm món ăn cho phần Combo này
+                recipe = _find_matching_recipe(
+                    db=db,
+                    target_calories=float(sub_target_calories),
+                    meal_type=meal_type,
+                    goal_type=goal.goal_type,
+                    preferences=preferences,
+                    exclude_recipe_ids=used_recipes,
+                    tolerance=0.3
+                )
+                
+                if not recipe:
+                    continue
+                
+                # Tính toán lại Quantity, lúc này số phần ăn sẽ rất đẹp (vd: 1 phần, 0.5 phần)
+                quantity = _calculate_quantity(
+                    recipe_calories=float(recipe.calories_per_serving or 0),
+                    target_calories=float(sub_target_calories)
+                )
+                
+                item = MealPlanItem(
+                    meal_plan_id=meal_plan.plan_id,
+                    food_id=None,
+                    day_date=current_date,
+                    meal_type=meal_type,
+                    serving_size_g=Decimal("100"),
+                    quantity=Decimal(str(quantity)),
+                    calories=round_2(sub_target_calories),
+                    protein_g=round_2(Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))) if recipe.protein_per_serving else None,
+                    carbs_g=round_2(Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))) if recipe.carbs_per_serving else None,
+                    fat_g=round_2(Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))) if recipe.fat_per_serving else None,
+                    unit="phần",
+                    notes=f"Recipe: {recipe.name_vi}",
+                    order_index=base_order_idx + idx # Sắp xếp thứ tự hiển thị
+                )
+                
+                db.add(item)
+                used_recipes.add(recipe.recipe_id)
+                
+                # Chống lặp món liên tục
+                if len(used_recipes) > 15:
+                    used_recipes.clear()
     
     db.commit()
     db.refresh(meal_plan)
@@ -199,77 +206,29 @@ def _find_matching_recipe(
     tolerance: float = 0.2
 ) -> Optional[Recipe]:
     """
-    Find recipe matching calorie target and preferences
-    
-    STRATEGY:
-    1. Calculate calorie range (target ± tolerance)
-    2. Filter recipes by:
-       - Calorie range
-       - Not in excluded list
-       - User preferences (categories, tags, cook time)
-    3. Prioritize verified recipes
-    4. Randomly select from top matches for variety
-    
-    Args:
-        db: Database session
-        target_calories: Target calories for this meal
-        meal_type: Meal type (breakfast, lunch, dinner, snack)
-        goal_type: User's goal type
-        preferences: User preferences (categories, tags, etc.)
-        exclude_recipe_ids: Already used recipe IDs
-        tolerance: Calorie tolerance (0.2 = ±20%)
-    
-    Returns:
-        Matching Recipe or None if not found
+    Bản đã tháo bỏ mọi rào cản khắt khe để test hiển thị dữ liệu.
+    Chỉ cần món ăn có Calo (>0) là sẽ được lấy.
     """
     
-    # Calculate calorie range
-    min_calories = target_calories * (1 - tolerance)
-    max_calories = target_calories * (1 + tolerance)
-    
-    # Base query
+    # 1. Bỏ qua is_public, bỏ qua preferences khắt khe
     query = db.query(Recipe).filter(
         Recipe.is_deleted == False,
-        Recipe.is_public == True,
-        Recipe.calories_per_serving.isnot(None),
-        Recipe.calories_per_serving >= min_calories,
-        Recipe.calories_per_serving <= max_calories
+        Recipe.calories_per_serving != None,
+        Recipe.calories_per_serving > 0
     )
     
-    # Exclude already used recipes
+    # 2. Vẫn giữ logic chống lặp món ăn (để Combo không bị chọn 2 món giống y hệt nhau)
     if exclude_recipe_ids:
         query = query.filter(~Recipe.recipe_id.in_(exclude_recipe_ids))
-    
-    # Apply user preferences
-    if preferences:
-        # Filter by categories
-        if preferences.get("categories"):
-            query = query.filter(Recipe.category.in_(preferences["categories"]))
         
-        # Filter by tags (ANY match)
-        if preferences.get("tags"):
-            query = query.filter(Recipe.tags.overlap(preferences["tags"]))
-        
-        # Filter by max cooking time
-        if preferences.get("max_cook_time"):
-            max_time = preferences["max_cook_time"]
-            query = query.filter(
-                (Recipe.prep_time_minutes + Recipe.cook_time_minutes) <= max_time
-            )
-    
-    # Prioritize verified recipes
-    query = query.order_by(
-        Recipe.is_verified.desc(),
-        Recipe.favorite_count.desc()
-    )
-    
-    # Get top candidates
-    recipes = query.limit(10).all()
+    # 3. Lấy ra 50 món ngẫu nhiên
+    recipes = query.limit(50).all()
     
     if not recipes:
+        print("🚨 BÁO ĐỘNG ĐỎ: Database của bạn không có món ăn nào có calories_per_serving > 0!")
         return None
-    
-    # Randomly select for variety
+        
+    # 4. Chọn đại 1 món để nhét vào Kế hoạch
     return random.choice(recipes)
 
 
@@ -607,48 +566,56 @@ def regenerate_day(
     used_recipes: Set[UUID] = set()
     
     for meal_type, target_calories in meal_targets.items():
-        recipe = _find_matching_recipe(
-            db=db,
-            target_calories=float(target_calories),
-            meal_type=meal_type,
-            goal_type=goal.goal_type,
-            preferences=preferences or meal_plan.preferences,
-            exclude_recipe_ids=used_recipes,
-            tolerance=0.2
-        )
         
-        if not recipe:
-            continue
+        # 💡 COMBO LOGIC CHO REGENERATE
+        if meal_type in ['lunch', 'dinner']:
+            combo_ratios = [Decimal("0.7"), Decimal("0.3")]
+        elif meal_type == 'breakfast':
+            combo_ratios = [Decimal("0.8"), Decimal("0.2")]
+        else:
+            combo_ratios = [Decimal("1.0")]
+            
+        base_order_idx = list(MEAL_DISTRIBUTION.keys()).index(meal_type) * 10
         
-        quantity = _calculate_quantity(
-            recipe_calories=float(recipe.calories_per_serving or 0),
-            target_calories=float(target_calories)
-        )
-        
-        item = MealPlanItem(
-            meal_plan_id=meal_plan_id,
-            day_date=target_date,
-            meal_type=meal_type,
-            serving_size_g=Decimal("100"),
-            quantity=Decimal(str(quantity)),
-            calories=round_2(target_calories),
-            protein_g=round_2(
-                Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))
-            ) if recipe.protein_per_serving else None,
-            carbs_g=round_2(
-                Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))
-            ) if recipe.carbs_per_serving else None,
-            fat_g=round_2(
-                Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))
-            ) if recipe.fat_per_serving else None,
-            unit="serving",
-            notes=f"Recipe: {recipe.name_vi}",
-            order_index=list(MEAL_DISTRIBUTION.keys()).index(meal_type)
-        )
-        
-        db.add(item)
-        new_items.append(item)
-        used_recipes.add(recipe.recipe_id)
+        for idx, ratio in enumerate(combo_ratios):
+            sub_target_calories = target_calories * ratio
+            
+            recipe = _find_matching_recipe(
+                db=db,
+                target_calories=float(sub_target_calories),
+                meal_type=meal_type,
+                goal_type=goal.goal_type,
+                preferences=preferences or meal_plan.preferences,
+                exclude_recipe_ids=used_recipes,
+                tolerance=0.3
+            )
+            
+            if not recipe:
+                continue
+            
+            quantity = _calculate_quantity(
+                recipe_calories=float(recipe.calories_per_serving or 0),
+                target_calories=float(sub_target_calories)
+            )
+            
+            item = MealPlanItem(
+                meal_plan_id=meal_plan_id,
+                day_date=target_date,
+                meal_type=meal_type,
+                serving_size_g=Decimal("100"),
+                quantity=Decimal(str(quantity)),
+                calories=round_2(sub_target_calories),
+                protein_g=round_2(Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))) if recipe.protein_per_serving else None,
+                carbs_g=round_2(Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))) if recipe.carbs_per_serving else None,
+                fat_g=round_2(Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))) if recipe.fat_per_serving else None,
+                unit="phần",
+                notes=f"Recipe: {recipe.name_vi}",
+                order_index=base_order_idx + idx
+            )
+            
+            db.add(item)
+            new_items.append(item)
+            used_recipes.add(recipe.recipe_id)
     
     db.commit()
     

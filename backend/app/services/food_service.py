@@ -60,35 +60,21 @@ def search_foods(
     limit: int = 20
 ) -> tuple[List[Food], int]:
     """
-    Search foods by name (full-text search)
-    
-    Args:
-        db: Database session
-        query: Search query
-        skip: Offset
-        limit: Limit
-    
-    Returns:
-        Tuple of (foods list, total count)
+    Bản tìm kiếm tối giản dùng ilike, không cần cài đặt thêm extension PostgreSQL
     """
+    search_term = f"%{query}%"
     
-    # Full-text search using PostgreSQL GIN index
     search_query = db.query(Food).filter(
         or_(
-            Food.name_vi.ilike(f'%{query}%'),
-            Food.name_en.ilike(f'%{query}%') if Food.name_en else False,
-            func.to_tsvector('simple', Food.name_vi).match(query)
+            Food.name_vi.ilike(search_term),
+            Food.name_en.ilike(search_term)
         )
-    ).filter(Food.is_verified == True)
+    )
     
-    # Get total
     total = search_query.count()
     
-    # Apply pagination
-    foods = search_query.order_by(
-        # Prioritize exact matches
-        func.similarity(Food.name_vi, query).desc()
-    ).offset(skip).limit(limit).all()
+    # Không dùng func.similarity nữa để tránh lỗi DB
+    foods = search_query.offset(skip).limit(limit).all()
     
     return foods, total
 

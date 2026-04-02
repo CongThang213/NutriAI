@@ -3,21 +3,26 @@ import 'package:flutter/material.dart';
 class PantryPage extends StatelessWidget {
   const PantryPage({super.key});
 
-  final Color primaryColor = const Color(0xFFF97316); 
+  final Color primaryColor = const Color(0xFFF97316);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF111827) : const Color(0xFFF3F4F6);
     final surfaceColor = isDark ? const Color(0xFF1F2937) : Colors.white;
-    final textColor = isDark ? const Color(0xFFF9FAFB) : const Color(0xFF1F2937);
-    final subTextColor = isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+    final textColor = isDark
+        ? const Color(0xFFF9FAFB)
+        : const Color(0xFF1F2937);
+    final subTextColor = isDark
+        ? const Color(0xFF9CA3AF)
+        : const Color(0xFF6B7280);
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: bgColor,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: Text(
           "Tủ lạnh của tôi",
           style: TextStyle(
@@ -46,25 +51,32 @@ class PantryPage extends StatelessWidget {
                 child: Icon(Icons.add, color: primaryColor),
               ),
             ),
-          )
+          ),
         ],
       ),
       body: Stack(
         children: [
           // Nội dung cuộn chính
           ListView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 120), // Padding bottom lớn để không bị nút che
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              10,
+              20,
+              120,
+            ), // Padding bottom lớn để không bị nút che
             children: [
               _buildSearchBar(isDark, surfaceColor, textColor, subTextColor),
               const SizedBox(height: 24),
-              
+
               // Nhóm: Rau củ
               _buildCategoryHeader("Rau củ", "🥬", "2", isDark, textColor),
               _buildFoodItem(
                 title: "Cà chua",
                 subtitle: "500g",
                 emoji: "🍅",
-                emojiBgColor: isDark ? Colors.green[900]!.withOpacity(0.3) : Colors.green[100]!,
+                emojiBgColor: isDark
+                    ? Colors.green[900]!.withOpacity(0.3)
+                    : Colors.green[100]!,
                 surfaceColor: surfaceColor,
                 textColor: textColor,
                 subTextColor: subTextColor,
@@ -75,7 +87,9 @@ class PantryPage extends StatelessWidget {
                 title: "Bông cải xanh",
                 subtitle: "300g",
                 emoji: "🥦",
-                emojiBgColor: isDark ? Colors.green[900]!.withOpacity(0.3) : Colors.green[100]!,
+                emojiBgColor: isDark
+                    ? Colors.green[900]!.withOpacity(0.3)
+                    : Colors.green[100]!,
                 surfaceColor: surfaceColor,
                 textColor: textColor,
                 subTextColor: subTextColor,
@@ -90,7 +104,9 @@ class PantryPage extends StatelessWidget {
                 title: "Thịt gà",
                 subtitle: "1kg",
                 emoji: "🍗",
-                emojiBgColor: isDark ? Colors.red[900]!.withOpacity(0.3) : Colors.red[100]!,
+                emojiBgColor: isDark
+                    ? Colors.red[900]!.withOpacity(0.3)
+                    : Colors.red[100]!,
                 surfaceColor: surfaceColor,
                 textColor: textColor,
                 subTextColor: subTextColor,
@@ -107,7 +123,9 @@ class PantryPage extends StatelessWidget {
                 title: "Nước mắm",
                 subtitle: "500ml",
                 emoji: "🐟",
-                emojiBgColor: isDark ? Colors.amber[900]!.withOpacity(0.3) : Colors.amber[100]!,
+                emojiBgColor: isDark
+                    ? Colors.amber[900]!.withOpacity(0.3)
+                    : Colors.amber[100]!,
                 surfaceColor: surfaceColor,
                 textColor: textColor,
                 subTextColor: subTextColor,
@@ -117,7 +135,9 @@ class PantryPage extends StatelessWidget {
                 title: "Dầu ăn",
                 subtitle: "1L",
                 emoji: "🌻",
-                emojiBgColor: isDark ? Colors.amber[900]!.withOpacity(0.3) : Colors.amber[100]!,
+                emojiBgColor: isDark
+                    ? Colors.amber[900]!.withOpacity(0.3)
+                    : Colors.amber[100]!,
                 surfaceColor: surfaceColor,
                 textColor: textColor,
                 subTextColor: subTextColor,
@@ -137,11 +157,7 @@ class PantryPage extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    bgColor.withOpacity(0.0),
-                    bgColor,
-                    bgColor,
-                  ],
+                  colors: [bgColor.withOpacity(0.0), bgColor, bgColor],
                   stops: const [0.0, 0.4, 1.0],
                 ),
               ),
@@ -164,7 +180,10 @@ class PantryPage extends StatelessWidget {
                     SizedBox(width: 8),
                     Text(
                       "Tôi có thể nấu gì?",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -177,7 +196,12 @@ class PantryPage extends StatelessWidget {
   }
 
   // Widget: Thanh tìm kiếm
-  Widget _buildSearchBar(bool isDark, Color surfaceColor, Color textColor, Color subTextColor) {
+  Widget _buildSearchBar(
+    bool isDark,
+    Color surfaceColor,
+    Color textColor,
+    Color subTextColor,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: surfaceColor,
@@ -197,14 +221,23 @@ class PantryPage extends StatelessWidget {
           hintStyle: TextStyle(color: subTextColor),
           prefixIcon: Icon(Icons.search, color: subTextColor),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
         ),
       ),
     );
   }
 
   // Widget: Tiêu đề danh mục
-  Widget _buildCategoryHeader(String title, String emoji, String count, bool isDark, Color textColor) {
+  Widget _buildCategoryHeader(
+    String title,
+    String emoji,
+    String count,
+    bool isDark,
+    Color textColor,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -213,7 +246,11 @@ class PantryPage extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             title,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
           if (count.isNotEmpty) ...[
             const SizedBox(width: 8),
@@ -232,7 +269,7 @@ class PantryPage extends StatelessWidget {
                 ),
               ),
             ),
-          ]
+          ],
         ],
       ),
     );
@@ -258,7 +295,7 @@ class PantryPage extends StatelessWidget {
         color: surfaceColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isWarning 
+          color: isWarning
               ? (isDark ? Colors.orange[800]! : Colors.orange[100]!)
               : (isDark ? Colors.grey[800]! : Colors.grey[100]!),
         ),
@@ -267,7 +304,7 @@ class PantryPage extends StatelessWidget {
             color: Colors.black.withOpacity(0.02),
             blurRadius: 5,
             offset: const Offset(0, 2),
-          )
+          ),
         ],
       ),
       child: Row(
@@ -287,9 +324,19 @@ class PantryPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: textColor)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: textColor,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: subTextColor, fontSize: 14)),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: subTextColor, fontSize: 14),
+                ),
               ],
             ),
           ),
@@ -300,20 +347,38 @@ class PantryPage extends StatelessWidget {
                 if (isWarning)
                   Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, size: 14, color: isDark ? Colors.orange[400] : Colors.orange[500]),
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 14,
+                        color: isDark ? Colors.orange[400] : Colors.orange[500],
+                      ),
                       const SizedBox(width: 4),
-                      Text("Sắp hết hạn", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? Colors.orange[400] : Colors.orange[500])),
+                      Text(
+                        "Sắp hết hạn",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? Colors.orange[400]
+                              : Colors.orange[500],
+                        ),
+                      ),
                     ],
                   )
                 else
-                  Text("Hết hạn", style: TextStyle(fontSize: 12, color: subTextColor)),
+                  Text(
+                    "Hết hạn",
+                    style: TextStyle(fontSize: 12, color: subTextColor),
+                  ),
                 const SizedBox(height: 2),
                 Text(
                   expiryDate,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: isWarning ? (isDark ? Colors.orange[300] : Colors.orange[600]) : textColor,
+                    color: isWarning
+                        ? (isDark ? Colors.orange[300] : Colors.orange[600])
+                        : textColor,
                   ),
                 ),
               ],

@@ -91,6 +91,7 @@ class ApiService {
               goalType: draft.goalType,
               targetWeight: draft.targetWeight,
               currentWeight: draft.currentWeight,
+              dailyCalorieTarget: draft.dailyCalorieTarget ?? 2000,
             ),
           ]);
           return {"success": true, "message": "Thành công"};
@@ -172,6 +173,7 @@ class ApiService {
     required String goalType,
     required double targetWeight,
     required double currentWeight,
+    required int dailyCalorieTarget,
   }) async {
     try {
       final response = await _dio.post(
@@ -180,6 +182,7 @@ class ApiService {
           'goal_type': goalType,
           'target_weight_kg': targetWeight.round(),
           'current_weight_kg': currentWeight.round(),
+          'daily_calorie_target': dailyCalorieTarget,
         },
       );
       return response.statusCode == 201;
@@ -251,7 +254,18 @@ class ApiService {
       if (response.statusCode == 201 || response.statusCode == 200) {
         return {"success": true, "data": response.data};
       }
-      return {"success": false, "message": "Lỗi không xác định"};
+
+      // 💡 CODE MỚI: Ép API khai ra lỗi thực sự
+      String serverError = "Lỗi không xác định";
+      if (response.data != null && response.data is Map) {
+        serverError =
+            response.data['detail']?.toString() ?? response.data.toString();
+      }
+
+      return {
+        "success": false,
+        "message": "Lỗi API (${response.statusCode}): $serverError",
+      };
     } catch (e) {
       String errorMessage = "Lỗi kết nối";
       if (e is DioException && e.response?.data != null) {
@@ -269,20 +283,140 @@ class ApiService {
   }
 
   // Hàm mới để lấy kế hoạch hiện tại của người dùng
+  // Hàm mới để lấy kế hoạch hiện tại của người dùng
   Future<Map<String, dynamic>> getActiveMealPlan() async {
     try {
-      // Gọi route GET /meal-plans?active_only=true
+      debugPrint("=== 1. ĐANG GỌI API LẤY DANH SÁCH KẾ HOẠCH ===");
       final response = await _dio.get(
-        '/meal-plans',
+        '/api/v1/meal-plans',
         queryParameters: {'active_only': true},
       );
-      if (response.data is List && (response.data as List).isNotEmpty) {
-        // Lấy cái đầu tiên làm kế hoạch hiện tại
-        return {"success": true, "data": response.data[0]};
+
+      // Xử lý linh hoạt: Backend trả về List hay Map đều đọc được
+      List planList = [];
+      if (response.data is List) {
+        planList = response.data;
+      } else if (response.data is Map && response.data.containsKey('items')) {
+        planList = response.data['items'];
+      } else if (response.data is Map && response.data.containsKey('data')) {
+        planList = response.data['data'];
       }
-      return {"success": false, "message": "Chưa có kế hoạch nào"};
+
+      if (planList.isNotEmpty) {
+        String planId = planList[0]['plan_id'];
+        debugPrint("=== 2. TÌM THẤY PLAN ID: $planId. ĐANG LẤY CHI TIẾT ===");
+
+        final detailResponse = await _dio.get('/api/v1/meal-plans/$planId');
+        return {"success": true, "data": detailResponse.data};
+      }
+
+      return {
+        "success": false,
+        "message":
+            "Không tìm thấy kế hoạch nào. Server trả về: ${response.data}",
+      };
     } catch (e) {
+      debugPrint("=== LỖI GET ACTIVE MEAL PLAN: $e ===");
+      if (e is DioException) {
+        return {
+          "success": false,
+          "message": "Lỗi API: ${e.response?.statusCode} - ${e.response?.data}",
+        };
+      }
       return {"success": false, "message": e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> searchFoods(String query) async {
+    try {
+      final resposne = await _dio.get(
+        '/api/v1/foods/search',
+        queryParameters: {'q': query, 'limit': 20},
+      );
+      if (resposne.statusCode == 200) {
+        return {"success": true, "data": resposne.data['foods']};
+      }
+      return {"success": false, "message": "Lỗi API: ${resposne.statusCode}"};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi kết nối: ${e.toString()}"};
+    }
+  }
+
+  // ================= ANALYTICS =================
+  Future<Map<String, dynamic>> getWeeklySummary() async {
+    try {
+      final response = await _dio.get('/api/v1/analytics/weekly-summary');
+      if (response.statusCode == 200) {
+        return {"success": true, "data": response.data};
+      }
+      return {"success": false, "message": "Lỗi lấy dữ liệu thống kê"};
+    } on DioException catch (e) {
+      String errorMsg = "Lỗi kết nối mạng";
+      if (e.response != null) {
+        errorMsg =
+            "Lỗi Server (${e.response?.statusCode}): ${e.response?.data}";
+        print("🚨 LỖI ANALYTICS: $errorMsg");
+      }
+      return {"success": false, "message": errorMsg};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi ứng dụng: $e"};
+    }
+  }
+
+  // ================= LẤY CHI TIẾT MÓN ĂN =================
+  Future<Map<String, dynamic>> getFoodDetail(String foodId) async {
+    try {
+      final response = await _dio.get('/api/v1/foods/$foodId');
+      if (response.statusCode == 200) {
+        return {"success": true, "data": response.data};
+      }
+      return {"success": false, "message": "Không thể lấy chi tiết món ăn"};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi kết nối: $e"};
+    }
+  }
+
+  // ================= THÊM MÓN VÀO NHẬT KÝ =================
+  // ================= THÊM MÓN VÀO NHẬT KÝ =================
+  Future<Map<String, dynamic>> logFood({
+    required String foodId,
+    String? servingId,
+    required String mealType,
+    required double quantity,
+    required String mealDate,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/api/v1/food-logs/', // Đảm bảo có dấu '/' ở cuối
+        data: {
+          "food_id": foodId,
+          "serving_id": servingId, // Có thể truyền null
+          "meal_type": mealType,
+          "meal_date": mealDate,
+          "quantity": quantity,
+          "was_ai_recognized": false,
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {"success": true, "data": response.data};
+      }
+      return {
+        "success": false,
+        "message": "Lỗi không xác định: ${response.statusCode}",
+      };
+    } on DioException catch (e) {
+      // 💡 ĐÂY LÀ ĐOẠN QUAN TRỌNG NHẤT: Ép Flutter in ra lỗi thật của Backend
+      String errorMsg = "Lỗi kết nối mạng";
+      if (e.response != null) {
+        // Trích xuất lỗi chi tiết từ FastAPI (Thường là lỗi 422)
+        errorMsg =
+            "Lỗi Server (${e.response?.statusCode}): ${e.response?.data}";
+        print("🚨 CHI TIẾT LỖI TỪ BACKEND: $errorMsg");
+      }
+      return {"success": false, "message": errorMsg};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi ứng dụng: $e"};
     }
   }
 

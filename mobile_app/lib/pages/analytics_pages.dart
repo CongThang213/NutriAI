@@ -1,16 +1,110 @@
 import "package:flutter/material.dart";
 import 'package:fl_chart/fl_chart.dart';
+import 'package:demo/services/api_service.dart'; // Đảm bảo đường dẫn đúng
 
-class AnalyticsPages extends StatelessWidget {
+class AnalyticsPages extends StatefulWidget {
   const AnalyticsPages({super.key});
 
+  @override
+  State<AnalyticsPages> createState() => _AnalyticsPagesState();
+}
+
+class _AnalyticsPagesState extends State<AnalyticsPages> {
   static const Color primary = Color(0xFF10B981);
   static const Color backgroundLight = Color(0xFFF3F4F6);
-  static const Color cardLight = Colors.white;
+  static const Color textGray = Color(0xFF6B7280);
   static const Color accentBlue = Color(0xFF3B82F6);
   static const Color accentYellow = Color(0xFFF59E0B);
   static const Color accentRed = Color(0xFFEF4444);
-  static const Color textGray = Color(0xFF6B7280);
+
+  bool _isLoading = true;
+  int _streakDays = 0;
+
+  // Averages
+  double _avgCalories = 0;
+  double _avgProtein = 0;
+  double _avgCarbs = 0;
+  double _avgFat = 0;
+
+  // Chart Data
+  List<FlSpot> _chartSpots = [];
+
+  // Target (Giả sử mặc định là 2000, sau này lấy từ UserGoal)
+  final double _targetCalories = 2000;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAnalyticsData();
+  }
+
+  Future<void> _loadAnalyticsData() async {
+    final api = ApiService();
+    final result = await api.getWeeklySummary();
+
+    if (result['success'] == true && mounted) {
+      final data = result['data'];
+      final summary = data['summary'];
+      final List dailyNutrition = data['daily_nutrition'] ?? [];
+
+      double totalCal = 0, totalP = 0, totalC = 0, totalF = 0;
+      List<FlSpot> spots = [];
+
+      // 1. Tạo bản đồ dữ liệu để tra cứu nhanh theo ngày (định dạng YYYY-MM-DD)
+      Map<String, dynamic> dataMap = {};
+      for (var day in dailyNutrition) {
+        dataMap[day['date']] = day;
+      }
+
+      // 2. Chạy vòng lặp CỐ ĐỊNH 7 ngày (từ 6 ngày trước -> Hôm nay)
+      DateTime today = DateTime.now();
+      for (int i = 0; i < 7; i++) {
+        // Lùi dần về quá khứ để lấy ngày
+        DateTime currentDay = today.subtract(Duration(days: 6 - i));
+        String dateString =
+            "${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}";
+
+        if (dataMap.containsKey(dateString)) {
+          // Nếu ngày đó có ăn -> Lấy calo thực tế
+          final dayData = dataMap[dateString];
+          final cal = (dayData['total_calories'] ?? 0).toDouble();
+
+          totalCal += cal;
+          totalP += (dayData['total_protein_g'] ?? 0).toDouble();
+          totalC += (dayData['total_carbs_g'] ?? 0).toDouble();
+          totalF += (dayData['total_fat_g'] ?? 0).toDouble();
+
+          spots.add(FlSpot(i.toDouble(), cal));
+        } else {
+          // Ngày nào chưa dùng app thì mặc định 0 kcal
+          spots.add(FlSpot(i.toDouble(), 0));
+        }
+      }
+
+      // Tính trung bình (chỉ chia cho những ngày THỰC TẾ có log đồ ăn để không bị hạ thấp trung bình)
+      int daysCount = dailyNutrition.isNotEmpty ? dailyNutrition.length : 1;
+
+      setState(() {
+        _streakDays = summary['days_logged'] ?? 0;
+        _avgCalories = totalCal / daysCount;
+        _avgProtein = totalP / daysCount;
+        _avgCarbs = totalC / daysCount;
+        _avgFat = totalF / daysCount;
+        _chartSpots = spots;
+        _isLoading = false;
+      });
+    } else {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Lỗi tải Thống kê: ${result['message']}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +122,7 @@ class AnalyticsPages extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.grey,
+              color: Colors.grey.shade200,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Row(
@@ -37,42 +131,42 @@ class AnalyticsPages extends StatelessWidget {
                 SizedBox(width: 6),
                 Text(
                   "Tuần này",
-                  style: TextStyle(color: Colors.grey, fontSize: 16),
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
                 ),
-                Icon(Icons.arrow_drop_down, color: Colors.grey, size: 13),
               ],
             ),
           ),
         ],
       ),
-
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 100),
-            child: Column(
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: primary))
+          : Stack(
               children: [
-                _buildTabs(),
-                Padding(
-                  padding: const EdgeInsets.all(16),
+                SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 100),
                   child: Column(
                     children: [
-                      _buildAverageCard(),
-                      const SizedBox(height: 16),
-                      _buildTrendChartCard(),
-                      const SizedBox(height: 16),
-                      _buildMacroPieChartCard(),
-                      const SizedBox(height: 16),
-                      _buildStreakCard(),
+                      _buildTabs(),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            _buildAverageCard(),
+                            const SizedBox(height: 16),
+                            _buildTrendChartCard(),
+                            const SizedBox(height: 16),
+                            _buildMacroPieChartCard(),
+                            const SizedBox(height: 16),
+                            _buildStreakCard(),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
+                _buildBottomButton(),
               ],
             ),
-          ),
-          _buildBottomButton(),
-        ],
-      ),
     );
   }
 
@@ -112,6 +206,13 @@ class AnalyticsPages extends StatelessWidget {
   }
 
   Widget _buildAverageCard() {
+    // Tính % hoàn thành (tối đa 1.0)
+    double calPercent = (_avgCalories / _targetCalories).clamp(0.0, 1.0);
+    // Giả sử Target Protein là 120g, Carbs 250g, Fat 65g
+    double proPercent = (_avgProtein / 120).clamp(0.0, 1.0);
+    double carPercent = (_avgCarbs / 250).clamp(0.0, 1.0);
+    double fatPercent = (_avgFat / 65).clamp(0.0, 1.0);
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: _cardDecoration(),
@@ -129,13 +230,41 @@ class AnalyticsPages extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _buildProgressRow('Calories', '1850', '2000', 'kcal', 0.92, primary),
+          _buildProgressRow(
+            'Calories',
+            _avgCalories.toStringAsFixed(0),
+            _targetCalories.toStringAsFixed(0),
+            'kcal',
+            calPercent,
+            primary,
+          ),
           const SizedBox(height: 16),
-          _buildMiniProgress('Protein', '85', '120', 'g', 0.71, accentBlue),
+          _buildMiniProgress(
+            'Protein',
+            _avgProtein.toStringAsFixed(0),
+            '120',
+            'g',
+            proPercent,
+            accentBlue,
+          ),
           const SizedBox(height: 12),
-          _buildMiniProgress('Carbs', '220', '250', 'g', 0.88, accentYellow),
+          _buildMiniProgress(
+            'Carbs',
+            _avgCarbs.toStringAsFixed(0),
+            '250',
+            'g',
+            carPercent,
+            accentYellow,
+          ),
           const SizedBox(height: 12),
-          _buildMiniProgress('Fat', '58', '67', 'g', 0.87, accentRed),
+          _buildMiniProgress(
+            'Fat',
+            _avgFat.toStringAsFixed(0),
+            '65',
+            'g',
+            fatPercent,
+            accentRed,
+          ),
         ],
       ),
     );
@@ -155,6 +284,7 @@ class AnalyticsPages extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(label, style: const TextStyle(color: textGray, fontSize: 14)),
+            const SizedBox(width: 8),
             RichText(
               text: TextSpan(
                 style: const TextStyle(
@@ -203,6 +333,7 @@ class AnalyticsPages extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(label, style: const TextStyle(color: textGray, fontSize: 12)),
+            const SizedBox(width: 4),
             Text(
               '$cur/${total}g',
               style: TextStyle(
@@ -249,6 +380,9 @@ class AnalyticsPages extends StatelessWidget {
             height: 180,
             child: LineChart(
               LineChartData(
+                minX: 0,
+                maxX: 6, // Luôn luôn là 7 ngày (từ 0 đến 6)
+                minY: 0, // Đáy biểu đồ luôn bắt đầu từ 0
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
@@ -256,30 +390,29 @@ class AnalyticsPages extends StatelessWidget {
                       FlLine(color: Colors.grey[200], dashArray: [5, 5]),
                 ),
                 titlesData: FlTitlesData(
-                  leftTitles: AxisTitles(
+                  leftTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
-                  rightTitles: AxisTitles(
+                  rightTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
-                  topTitles: AxisTitles(
+                  topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
-                        const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-                        if (value >= 0 && value < days.length) {
-                          return Text(
-                            days[value.toInt()],
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            'N${value.toInt() + 1}',
                             style: const TextStyle(
                               color: textGray,
                               fontSize: 12,
                             ),
-                          );
-                        }
-                        return const SizedBox();
+                          ),
+                        );
                       },
                     ),
                   ),
@@ -287,39 +420,16 @@ class AnalyticsPages extends StatelessWidget {
                 borderData: FlBorderData(show: false),
                 lineBarsData: [
                   LineChartBarData(
-                    spots: const [
-                      FlSpot(0, 1750),
-                      FlSpot(1, 1920),
-                      FlSpot(2, 1800),
-                      FlSpot(3, 2100),
-                      FlSpot(4, 1650),
-                      FlSpot(5, 1850),
-                      FlSpot(6, 1900),
-                    ],
+                    spots: _chartSpots, // 💡 Gắn dữ liệu thật vào đây
                     isCurved: true,
                     color: primary,
                     barWidth: 3,
                     isStrokeCapRound: true,
-                    dotData: FlDotData(show: true),
+                    dotData: const FlDotData(show: true),
                     belowBarData: BarAreaData(
                       show: true,
                       color: primary.withOpacity(0.1),
                     ),
-                  ),
-                  LineChartBarData(
-                    spots: const [
-                      FlSpot(0, 2000),
-                      FlSpot(1, 2000),
-                      FlSpot(2, 2000),
-                      FlSpot(3, 2000),
-                      FlSpot(4, 2000),
-                      FlSpot(5, 2000),
-                      FlSpot(6, 2000),
-                    ],
-                    dashArray: [5, 5],
-                    color: Colors.grey[400],
-                    barWidth: 1.5,
-                    dotData: FlDotData(show: false),
                   ),
                 ],
               ),
@@ -331,6 +441,17 @@ class AnalyticsPages extends StatelessWidget {
   }
 
   Widget _buildMacroPieChartCard() {
+    // Tính calo từ các macro (Protein: 4 cal/g, Carbs: 4 cal/g, Fat: 9 cal/g)
+    double pCal = _avgProtein * 4;
+    double cCal = _avgCarbs * 4;
+    double fCal = _avgFat * 9;
+    double totalMacroCal = pCal + cCal + fCal;
+
+    // Tính % an toàn để tránh lỗi chia cho 0
+    double pPercent = totalMacroCal > 0 ? (pCal / totalMacroCal) * 100 : 0;
+    double cPercent = totalMacroCal > 0 ? (cCal / totalMacroCal) * 100 : 0;
+    double fPercent = totalMacroCal > 0 ? (fCal / totalMacroCal) * 100 : 0;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: _cardDecoration(),
@@ -360,24 +481,34 @@ class AnalyticsPages extends StatelessWidget {
                         sectionsSpace: 0,
                         centerSpaceRadius: 40,
                         sections: [
-                          PieChartSectionData(
-                            color: accentBlue,
-                            value: 30,
-                            radius: 15,
-                            showTitle: false,
-                          ),
-                          PieChartSectionData(
-                            color: accentYellow,
-                            value: 45,
-                            radius: 15,
-                            showTitle: false,
-                          ),
-                          PieChartSectionData(
-                            color: accentRed,
-                            value: 25,
-                            radius: 15,
-                            showTitle: false,
-                          ),
+                          if (pPercent > 0)
+                            PieChartSectionData(
+                              color: accentBlue,
+                              value: pPercent,
+                              radius: 15,
+                              showTitle: false,
+                            ),
+                          if (cPercent > 0)
+                            PieChartSectionData(
+                              color: accentYellow,
+                              value: cPercent,
+                              radius: 15,
+                              showTitle: false,
+                            ),
+                          if (fPercent > 0)
+                            PieChartSectionData(
+                              color: accentRed,
+                              value: fPercent,
+                              radius: 15,
+                              showTitle: false,
+                            ),
+                          if (totalMacroCal == 0)
+                            PieChartSectionData(
+                              color: Colors.grey.shade300,
+                              value: 100,
+                              radius: 15,
+                              showTitle: false,
+                            ),
                         ],
                       ),
                     ),
@@ -406,11 +537,23 @@ class AnalyticsPages extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _macroLegend('Protein', '30%', accentBlue),
+                    _macroLegend(
+                      'Protein',
+                      '${pPercent.toStringAsFixed(1)}%',
+                      accentBlue,
+                    ),
                     const SizedBox(height: 8),
-                    _macroLegend('Carbs', '45%', accentYellow),
+                    _macroLegend(
+                      'Carbs',
+                      '${cPercent.toStringAsFixed(1)}%',
+                      accentYellow,
+                    ),
                     const SizedBox(height: 8),
-                    _macroLegend('Fat', '25%', accentRed),
+                    _macroLegend(
+                      'Fat',
+                      '${fPercent.toStringAsFixed(1)}%',
+                      accentRed,
+                    ),
                   ],
                 ),
               ),
@@ -423,7 +566,7 @@ class AnalyticsPages extends StatelessWidget {
 
   Widget _macroLegend(String label, String value, Color color) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Row(
           children: [
@@ -468,19 +611,19 @@ class AnalyticsPages extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Streak: 12 ngày',
-                style: TextStyle(
+                'Streak: $_streakDays ngày',
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF9A3412),
                 ),
               ),
               Text(
-                'Bạn đã log liên tục 12 ngày!',
-                style: TextStyle(fontSize: 12, color: Color(0xFFC2410C)),
+                'Bạn đã log liên tục $_streakDays ngày!',
+                style: const TextStyle(fontSize: 12, color: Color(0xFFC2410C)),
               ),
             ],
           ),
@@ -508,14 +651,14 @@ class AnalyticsPages extends StatelessWidget {
           ],
         ),
         child: InkWell(
-          onTap: () {},
+          onTap: () => _loadAnalyticsData(), // Bấm vào để refresh dữ liệu
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.description, color: Colors.white),
+              Icon(Icons.refresh, color: Colors.white),
               SizedBox(width: 8),
               Text(
-                'Xem báo cáo tuần',
+                'Làm mới dữ liệu',
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
