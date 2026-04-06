@@ -447,3 +447,135 @@ def get_food_frequency(
         })
     
     return frequency
+
+
+# ==========================================
+# DAILY REMAINING NUTRIENTS (NEW - for Module 3)
+# ==========================================
+
+def get_daily_remaining_nutrients(
+    db: Session,
+    user_id: UUID,
+    target_date: Optional[date] = None
+) -> Dict:
+    """
+    Get remaining nutrients for a specific date
+    
+    This function wraps NutritionCalculatorCore for analytics/reporting purposes.
+    For Module 3 (Recommendations), use NutritionCalculatorCore directly.
+    
+    Args:
+        db: Database session
+        user_id: User UUID
+        target_date: Date to calculate for (default: today)
+    
+    Returns:
+        {
+            "date": "2026-02-22",
+            "goal": {
+                "daily_calorie_target": 2000,
+                "target_protein": 120,
+                "target_carbs": 225,
+                "target_fat": 67
+            },
+            "consumed": {
+                "calories": 1200,
+                "protein": 65,
+                "carbs": 140,
+                "fat": 38
+            },
+            "remaining": {
+                "calories": 800,
+                "protein": 55,
+                "carbs": 85,
+                "fat": 29
+            },
+            "progress_percent": {
+                "calories": 60.0,
+                "protein": 54.2,
+                "carbs": 62.2,
+                "fat": 56.7
+            }
+        }
+    
+    Raises:
+        ValueError: If user has no active goal
+    
+    Example:
+        >>> remaining = get_daily_remaining_nutrients(db, user_id)
+        >>> print(f"Còn thiếu {remaining['remaining']['calories']} calories")
+    """
+    
+    from app.services.nutrition_calculator import NutritionCalculatorCore
+    
+    target_date = target_date or datetime.now().date()
+    
+    # Get user's active goal
+    goal = db.query(UserGoal).filter(
+        UserGoal.user_id == user_id,
+        UserGoal.is_active == True,
+        UserGoal.is_deleted == False
+    ).first()
+    
+    if not goal:
+        raise ValueError("User must have an active goal to calculate remaining nutrients")
+    
+    if not goal.daily_calorie_target:
+        raise ValueError("Goal must have daily_calorie_target set")
+    
+    # Get consumed nutrients
+    consumed = db.query(
+        func.coalesce(func.sum(FoodLog.calories), 0).label('calories'),
+        func.coalesce(func.sum(FoodLog.protein_g), 0).label('protein'),
+        func.coalesce(func.sum(FoodLog.carbs_g), 0).label('carbs'),
+        func.coalesce(func.sum(FoodLog.fat_g), 0).label('fat')
+    ).filter(
+        FoodLog.user_id == user_id,
+        FoodLog.meal_date == target_date,
+        FoodLog.is_deleted == False
+    ).first()
+    
+    # Calculate remaining
+    calculator = NutritionCalculatorCore(db)
+    remaining = calculator.calculate_daily_remaining(user_id, target_date)
+    
+    # Calculate progress percentages
+    goal_cal = float(goal.daily_calorie_target)
+    goal_protein = float(goal.protein_target_g or 0)
+    goal_carbs = float(goal.carbs_target_g or 0)
+    goal_fat = float(goal.fat_target_g or 0)
+    
+    consumed_cal = float(consumed.calories or 0)
+    consumed_protein = float(consumed.protein or 0)
+    consumed_carbs = float(consumed.carbs or 0)
+    consumed_fat = float(consumed.fat or 0)
+    
+    progress = {
+        "calories": round((consumed_cal / goal_cal * 100), 1) if goal_cal > 0 else 0,
+        "protein": round((consumed_protein / goal_protein * 100), 1) if goal_protein > 0 else 0,
+        "carbs": round((consumed_carbs / goal_carbs * 100), 1) if goal_carbs > 0 else 0,
+        "fat": round((consumed_fat / goal_fat * 100), 1) if goal_fat > 0 else 0,
+    }
+    
+    return {
+        "date": target_date.strftime('%Y-%m-%d'),
+        "goal": {
+            "daily_calorie_target": goal_cal,
+            "target_protein": goal_protein,
+            "target_carbs": goal_carbs,
+            "target_fat": goal_fat
+        },
+        "consumed": {
+            "calories": round(consumed_cal, 1),
+            "protein": round(consumed_protein, 1),
+            "carbs": round(consumed_carbs, 1),
+            "fat": round(consumed_fat, 1)
+        },
+        "remaining": {
+            "calories": round(remaining["calories"], 1),
+            "protein": round(remaining["protein"], 1),
+            "carbs": round(remaining["carbs"], 1),
+            "fat": round(remaining["fat"], 1)
+        },
+        "progress_percent": progress
+    }

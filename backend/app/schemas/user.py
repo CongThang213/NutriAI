@@ -118,6 +118,20 @@ class TokenResponse(BaseModel):
     )
 
 
+class RefreshTokenRequest(BaseModel):
+    """Schema for refresh token request"""
+    
+    refresh_token: str = Field(..., description="Refresh token from login")
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+        }
+    )
+
+
 # ==========================================
 # USER PROFILE SCHEMAS
 # ==========================================

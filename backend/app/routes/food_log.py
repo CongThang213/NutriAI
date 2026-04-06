@@ -39,13 +39,57 @@ def log_food(
 
     - Nutrition values are calculated at log time
     - Uses Decimal-safe service logic
+    - If serving_id not provided, uses serving_size_g or default serving
     """
     try:
+        # Determine serving_id if not provided
+        serving_id = log_data.serving_id
+        serving_size_g = log_data.serving_size_g
+        
+        if not serving_id:
+            # If no serving_id, try to find or create one
+            from app.models.food import FoodServing
+            
+            if serving_size_g:
+                # Find serving with matching size, or use closest one
+                servings = db.query(FoodServing).filter(
+                    FoodServing.food_id == log_data.food_id
+                ).all()
+                
+                if servings:
+                    # Find exact match or closest
+                    exact_match = next((s for s in servings if abs(float(s.serving_size_g) - float(serving_size_g)) < 0.1), None)
+                    if exact_match:
+                        serving_id = exact_match.serving_id
+                    else:
+                        # Use first serving and adjust quantity proportionally
+                        first_serving = servings[0]
+                        serving_id = first_serving.serving_id
+                        log_data.quantity = log_data.quantity * (serving_size_g / first_serving.serving_size_g)
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"No servings found for food {log_data.food_id}"
+                    )
+            else:
+                # Use default serving (usually 100g or first available)
+                from app.models.food import FoodServing
+                default_serving = db.query(FoodServing).filter(
+                    FoodServing.food_id == log_data.food_id
+                ).first()
+                
+                if not default_serving:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"No servings found for food {log_data.food_id}"
+                    )
+                serving_id = default_serving.serving_id
+        
         food_log = service.log_meal(
             db=db,
             user_id=current_user.user_id,
             food_id=log_data.food_id,
-            serving_id=log_data.serving_id,
+            serving_id=serving_id,
             meal_type=log_data.meal_type,
             meal_date=log_data.meal_date,
             quantity=log_data.quantity,

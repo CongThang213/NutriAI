@@ -58,7 +58,9 @@ FOODS_DATA = [
     
     # ===== Proteins - Meat =====
     
-    # Thịt bò
+    # Thịt bò (Generic Beef for common searches)
+    F("Thịt bò", "Beef", "protein", 250, 26.0, 0, 15.0, desc="Thịt bò tổng quát, giá trị trung bình cho tra cứu nhanh."),
+    # Thịt bò - Specific cuts
     F("Thăn nội", "Beef Tenderloin", "protein", 255, 26.0, 0, 15.0, desc="Phần thịt mềm nhất của con bò, nằm ở phía trong xương sống."),
     F("Thăn ngoại", "Beef Sirloin", "protein", 244, 27.0, 0, 14.0, desc="Thịt thăn phía ngoài, có kết cấu chắc và thơm nhờ lớp mỡ mỏng."),
     F("Thăn lưng", "Beef Ribeye", "protein", 291, 24.0, 0, 22.0, desc="Phần thịt giữa xương sườn, có nhiều vân mỡ xen kẽ giúp thịt rất mềm."),
@@ -70,7 +72,9 @@ FOODS_DATA = [
     F("Ba chỉ bò", "Beef Short Plate", "protein", 330, 14.0, 0, 30.0, desc="Phần bụng dưới, các dải thịt và mỡ xen kẽ nhau."),
     F("Đuôi bò", "Beef Tail", "protein", 262, 19.0, 0, 20.0, desc="Gồm xương và lớp thịt bao quanh, dùng để nấu các món súp bổ dưỡng."),
 
-    # Thịt heo
+    # Thịt heo (Generic Pork for common searches)
+    F("Thịt heo", "Pork", "protein", 242, 17.0, 0, 19.0, desc="Thịt heo tổng quát, giá trị trung bình cho tra cứu nhanh."),
+    # Thịt heo - Specific cuts
     F("Thăn nội heo", "Pork Tenderloin", "protein", 143, 26.0, 0, 3.5, desc="Phần thịt nạc nhất của con heo, ít mỡ, mềm, phù hợp cho chế độ ăn kiêng."),
     F("Thăn ngoại heo", "Pork Loin", "protein", 190, 24.0, 0, 10.0, desc="Phần thịt lưng, thớ thịt dày, thường có một lớp mỡ mỏng bao quanh."),
     F("Thịt ba chỉ", "Pork Belly", "protein", 518, 9.0, 0, 53.0, desc="Phần thịt ở bụng heo với các lớp nạc và mỡ xen kẽ, rất béo và thơm."),
@@ -458,6 +462,10 @@ FOODS_DATA = [
     
     # Gạo Trắng (White Rice/Jasmine)
     F("Gạo trắng (Jasmine)", "White Rice", "carbs", 365, 7.1, 80.0, 0.6, desc="Đã xay xát bỏ lớp cám, dễ tiêu hóa, chỉ số GI cao, cung cấp năng lượng nhanh."),
+    # Cơm (Cooked Rice) - Món ăn chính tại Việt Nam
+    F("Cơm trắng", "Cooked White Rice", "carbs", 130, 2.7, 28.2, 0.3, desc="Cơm trắng nấu chín từ gạo Jasmine, món chính của người Việt.", servings=S_BOWL),
+    F("Cơm lứt", "Cooked Brown Rice", "carbs", 112, 2.3, 23.5, 0.9, desc="Cơm lứt nấu chín, giữ nguyên lớp cám, giàu chất xơ.", servings=S_BOWL),
+    F("Cơm gạo nếp", "Cooked Sticky Rice", "carbs", 116, 2.0, 25.8, 0.2, desc="Cơm nếp nấu chín, dẻo và no lâu.", servings=S_BOWL),
     # Gạo Lứt (Brown Rice) - Gạo nguyên cám
     F("Gạo lứt", "Brown Rice", "carbs", 360, 7.5, 76.0, 2.7, desc="Giữ nguyên lớp cám và mầm, giàu chất xơ, Magie và Vitamin B1. Chỉ số GI trung bình."),
     # Gạo Nếp (Sticky Rice)
@@ -1557,3 +1565,6 @@ if __name__ == "__main__":
     else:
         seed_foods()
     db.close()
+    
+    
+    

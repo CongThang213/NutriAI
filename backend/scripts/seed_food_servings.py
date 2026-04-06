@@ -20,54 +20,104 @@ db = SessionLocal()
 # SERVING CONFIG THEO CATEGORY
 # ==========================================
 
+# Thịt, gia cầm và protein
+PROTEIN_SERVINGS = [
+    {"description": "100g", "size_g": 100, "is_default": True},
+    {"description": "1 phần (150g)", "size_g": 150, "is_default": False},
+    {"description": "1 lạng", "size_g": 100, "is_default": False},
+]
+
+# Ngũ cốc, tinh bột, carbs
+CARBS_SERVINGS = [
+    {"description": "100g", "size_g": 100, "is_default": True},
+    {"description": "1 bát/chén (vơi)", "size_g": 150, "is_default": False},
+    {"description": "1 bát/chén (đầy)", "size_g": 200, "is_default": False},
+    {"description": "1 lát (bánh mì)", "size_g": 30, "is_default": False},
+]
+
+# Rau củ, chất xơ, vitamin
+VEGETABLE_SERVINGS = [
+    {"description": "100g", "size_g": 100, "is_default": True},
+    {"description": "1 đĩa nhỏ", "size_g": 150, "is_default": False},
+    {"description": "1 bát rau", "size_g": 100, "is_default": False},
+]
+
+# Trái cây
+FRUIT_SERVINGS = [
+    {"description": "100g", "size_g": 100, "is_default": True},
+    {"description": "1 quả trung bình", "size_g": 150, "is_default": False},
+    {"description": "1 miếng", "size_g": 50, "is_default": False},
+]
+
+# Dầu ăn, chất béo, gia vị
+FAT_SERVINGS = [
+    {"description": "1 muỗng cà phê (tsp)", "size_g": 5, "is_default": True},
+    {"description": "1 muỗng canh (tbsp)", "size_g": 15, "is_default": False},
+    {"description": "100g", "size_g": 100, "is_default": False},
+]
+
+# Đồ uống
+BEVERAGE_SERVINGS = [
+    {"description": "1 ly/cốc", "size_g": 200, "is_default": True},
+    {"description": "1 lon/chai nhỏ", "size_g": 330, "is_default": False},
+    {"description": "100ml", "size_g": 100, "is_default": False},
+]
+
+# Món ăn hỗn hợp/dishes
+MIXED_SERVINGS = [
+    {"description": "100g", "size_g": 100, "is_default": True},
+    {"description": "1 bát/chén (vơi)", "size_g": 150, "is_default": False},
+    {"description": "1 đĩa (phần ăn)", "size_g": 200, "is_default": False},
+]
+
+# Map categories to servings
 SERVINGS_BY_CATEGORY = {
-    "Nhóm 1": [ # Thịt và Gia cầm
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 phần (150g)", "size_g": 150, "is_default": False},
-        {"description": "1 lạng", "size_g": 100, "is_default": False},
-    ],
-    "Nhóm 2": [ # Thủy hải sản
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 con trung bình", "size_g": 150, "is_default": False},
-        {"description": "1 phi lê", "size_g": 120, "is_default": False},
-    ],
-    "Nhóm 3": [ # Ngũ cốc và Tinh bột
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 bát/chén (vơi)", "size_g": 150, "is_default": False},
-        {"description": "1 bát/chén (đầy)", "size_g": 200, "is_default": False},
-        {"description": "1 lát (bánh mì)", "size_g": 30, "is_default": False},
-    ],
-    "Nhóm 4": [ # Rau củ quả
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 đĩa nhỏ", "size_g": 150, "is_default": False},
-        {"description": "1 bát rau", "size_g": 100, "is_default": False},
-    ],
-    "Nhóm 5": [ # Trái cây
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 quả trung bình", "size_g": 150, "is_default": False},
-        {"description": "1 miếng", "size_g": 50, "is_default": False},
-    ],
-    "Nhóm 6": [ # Sữa và sản phẩm từ sữa
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 hộp/hũ", "size_g": 110, "is_default": False},
-        {"description": "1 ly/cốc", "size_g": 200, "is_default": False},
-        {"description": "1 muỗng (thìa)", "size_g": 15, "is_default": False},
-    ],
-    "Nhóm 7": [ # Trứng và Các loại hạt
-        {"description": "100g", "size_g": 100, "is_default": True},
-        {"description": "1 quả", "size_g": 55, "is_default": False},
-        {"description": "1 nắm tay (hạt)", "size_g": 30, "is_default": False},
-    ],
-    "Nhóm 8": [ # Gia vị và Dầu ăn
-        {"description": "1 muỗng cà phê (tsp)", "size_g": 5, "is_default": True},
-        {"description": "1 muỗng canh (tbsp)", "size_g": 15, "is_default": False},
-        {"description": "100g", "size_g": 100, "is_default": False},
-    ],
-    "Nhóm 9": [ # Đồ uống
-        {"description": "1 ly/cốc", "size_g": 200, "is_default": True},
-        {"description": "1 lon/chai nhỏ", "size_g": 330, "is_default": False},
-        {"description": "100ml", "size_g": 100, "is_default": False},
-    ],
+    # Protein group
+    "protein": PROTEIN_SERVINGS,
+    "plant-protein": PROTEIN_SERVINGS,
+    "protein-fat": PROTEIN_SERVINGS,
+    "fat-protein": PROTEIN_SERVINGS,
+    
+    # Carbs group
+    "carbs": CARBS_SERVINGS,
+    "smart-carbs": CARBS_SERVINGS,
+    "pantry": CARBS_SERVINGS,
+    
+    # Vegetables group
+    "fiber": VEGETABLE_SERVINGS,
+    "digestive": VEGETABLE_SERVINGS,
+    "probiotics": VEGETABLE_SERVINGS,
+    "vitamin": VEGETABLE_SERVINGS,
+    "minerals": VEGETABLE_SERVINGS,
+    "herb": VEGETABLE_SERVINGS,
+    "medicinal-herb": VEGETABLE_SERVINGS,
+    "antioxidant": VEGETABLE_SERVINGS,
+    "anti-inflammatory": VEGETABLE_SERVINGS,
+    "detox": VEGETABLE_SERVINGS,
+    "folate": VEGETABLE_SERVINGS,
+    
+    # Fruits
+    "fruit": FRUIT_SERVINGS,
+    
+    # Fats
+    "fat": FAT_SERVINGS,
+    "fat-mcts": FAT_SERVINGS,
+    "sodium": FAT_SERVINGS,
+    "sugar": FAT_SERVINGS,
+    
+    # Beverages
+    "hydration": BEVERAGE_SERVINGS,
+    "alcohol": BEVERAGE_SERVINGS,
+    "electrolytes": BEVERAGE_SERVINGS,
+    
+    # Mixed dishes
+    "mixed": MIXED_SERVINGS,
+    
+    # Special categories
+    "collagen": VEGETABLE_SERVINGS,
+    "metabolism": VEGETABLE_SERVINGS,
+    "wellness": VEGETABLE_SERVINGS,
+    "pH": VEGETABLE_SERVINGS,
 }
 
 # Fallback nếu category không xác định

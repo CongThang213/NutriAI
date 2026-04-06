@@ -1,8 +1,17 @@
 from pydantic import BaseModel, Field, HttpUrl, validator
-from typing import List, Optional
+from typing import List, Optional, Union, Dict, Any
 from uuid import UUID
 from datetime import datetime
 from decimal import Decimal
+
+# ==========================================
+# INSTRUCTION STEP SCHEMA
+# ==========================================
+
+class InstructionStep(BaseModel):
+    """Structured instruction step"""
+    step: int
+    text: str
 
 # ==========================================
 # INGREDIENT SCHEMAS
@@ -39,7 +48,7 @@ class RecipeBase(BaseModel):
     servings: int = Field(..., gt=0)
     difficulty_level: Optional[str] = Field(None, pattern="^(easy|medium|hard)$")
     instructions: Optional[str] = None
-    instructions_steps: Optional[List[str]] = None
+    instructions_steps: Optional[Union[List[str], List[InstructionStep], List[Dict[str, Any]]]] = None
     image_url: Optional[str] = None
     video_url: Optional[str] = None
     is_public: bool = True
@@ -92,3 +101,71 @@ class RecipeFavoriteResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+# ==========================================
+# RECIPE MATCHER SCHEMAS
+# ==========================================
+
+class MatchIngredientsRequest(BaseModel):
+    ingredient_ids: List[UUID] = Field(..., min_items=1, description="List of ingredient food IDs user has")
+    min_match_score: float = Field(0.5, ge=0.0, le=1.0, description="Minimum match score (0.0-1.0)")
+    limit: int = Field(20, ge=1, le=100, description="Maximum number of recipes to return")
+    category: Optional[str] = Field(None, description="Filter by recipe category")
+
+class MissingIngredient(BaseModel):
+    ingredient_name: str
+    quantity: Decimal
+    unit: str
+    food_id: Optional[UUID] = None
+
+class RecipeMatch(BaseModel):
+    recipe_id: UUID
+    name_vi: str
+    name_en: Optional[str]
+    category: str
+    match_score: float = Field(..., ge=0.0, le=1.0, description="How well ingredients match (0.0-1.0)")
+    match_level: str = Field(..., pattern="^(excellent|good|partial)$")
+    matched_count: int = Field(..., ge=0, description="Number of ingredients user has")
+    total_count: int = Field(..., gt=0, description="Total ingredients required")
+    missing_count: int = Field(..., ge=0, description="Number of missing ingredients")
+    missing_ingredients: List[MissingIngredient]
+    image_url: Optional[str]
+    prep_time_minutes: Optional[int]
+    cook_time_minutes: Optional[int]
+    difficulty_level: Optional[str]
+
+class MatchIngredientsResponse(BaseModel):
+    matches: List[RecipeMatch]
+    total_count: int
+    user_ingredient_count: int
+
+class ShoppingListRequest(BaseModel):
+    recipe_ids: List[UUID] = Field(..., min_items=1, description="List of recipe IDs to shop for")
+    available_ingredient_ids: List[UUID] = Field(default_factory=list, description="Ingredients user already has")
+
+class ShoppingListItem(BaseModel):
+    ingredient_name: str
+    total_quantity: Decimal
+    unit: str
+    food_id: Optional[UUID] = None
+    recipe_names: List[str] = Field(..., description="Recipes requiring this ingredient")
+
+class ShoppingListResponse(BaseModel):
+    shopping_list: List[ShoppingListItem]
+    total_items: int
+    recipes_count: int
+
+class SubstitutionOption(BaseModel):
+    food_id: UUID
+    name_vi: str
+    name_en: Optional[str]
+    reason: str = Field(..., description="Why this is a good substitute")
+
+class IngredientSubstitution(BaseModel):
+    original_ingredient: str
+    substitution_options: List[SubstitutionOption]
+
+class RecipeSubstitutionsResponse(BaseModel):
+    recipe_id: UUID
+    recipe_name: str
+    substitutions: List[IngredientSubstitution]

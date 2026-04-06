@@ -26,13 +26,13 @@ class FoodLogCreate(BaseModel):
     )
     meal_date: date
     quantity: Decimal = Field(default=1.0, gt=0)
+    serving_size_g: Optional[Decimal] = Field(None, gt=0, description="Manual serving size in grams (alternative to serving_id)")
     meal_time: Optional[time] = None
     notes: Optional[str] = None
     image_url: Optional[str] = None
     ai_confidence: Optional[Decimal] = Field(None, ge=0, le=1)
     ai_prediction_correct: Optional[bool] = None
     was_ai_recognized: bool = Field(default=False)
-    notes: Optional[str] = None
     
     model_config = {
         "json_schema_extra": {
@@ -118,8 +118,6 @@ class DailySummaryResponse(BaseModel):
 class WeightLogCreate(BaseModel):
     """Schema for creating weight log"""
     
-    weight_log_id: UUID
-    user_id: UUID
     weight_kg: Decimal = Field(..., gt=0, le=300)
     measured_date: date
     notes: Optional[str] = None
