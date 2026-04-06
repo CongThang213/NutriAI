@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     # AI Services (Microservices URLs)
     # ==========================================
     AI_VISION_SERVICE_URL: str = "http://localhost:8001"
-    AI_CHATBOT_SERVICE_URL: str = "http://localhost:8002"
+    AI_CHATBOT_SERVICE_URL: str = "http://localhost:8001"
     AI_MEAL_PLANNER_SERVICE_URL: str = "http://localhost:8003"
     
     # ==========================================

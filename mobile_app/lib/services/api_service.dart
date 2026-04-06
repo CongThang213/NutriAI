@@ -10,12 +10,22 @@ class ApiService {
     _initDio();
   }
 
-  String get baseUrl {
+  String? _chatSessionId;
+
+  String get mainBackendUrl {
     if (kIsWeb) return 'http://localhost:8000';
     if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8000';
     }
     return 'http://localhost:8000';
+  }
+
+  String get aiBackendUrl {
+    if (kIsWeb) return 'http://localhost:8001';
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8001';
+    }
+    return 'http://localhost:8001';
   }
 
   late final Dio _dio;
@@ -24,7 +34,7 @@ class ApiService {
   void _initDio() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: baseUrl,
+        baseUrl: mainBackendUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
         validateStatus: (status) => status! < 500,
@@ -213,7 +223,7 @@ class ApiService {
     if (refreshToken == null) return null;
     try {
       final response = await Dio(
-        BaseOptions(baseUrl: baseUrl),
+        BaseOptions(baseUrl: mainBackendUrl),
       ).post('/auth/refresh', queryParameters: {'refresh_token': refreshToken});
       if (response.statusCode == 200) {
         final newAccess = response.data['access_token'];
@@ -449,6 +459,29 @@ class ApiService {
     } catch (e) {
       debugPrint("=== ERROR GET USER PROFILE: $e ===");
       return {"success": false, "message": "Lỗi kết nối: $e"};
+    }
+  }
+
+  Future<Map<String, dynamic>> askNutriAI(String question) async {
+    try {
+
+      final response = await _dio.post(
+        '${aiBackendUrl}/api/v1/chat/ask',
+        data: {
+          'question': question,
+          'session_id': _chatSessionId,
+          'top_k': 3,
+          'score_threshold': 0.35,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        _chatSessionId = response.data['session_id'];
+        return {"success": true, "answer": response.data['answer']};
+      }
+      return {"success": false, "message": "AI đang bận, vui lòng thử lại!"};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi kết nối AI: $e"};
     }
   }
 

@@ -9,6 +9,7 @@ from typing import Optional, Dict, List
 import logging
 import os
 
+from app.config import settings
 from app.services.chat_service import ChatService, get_chat_service
 from app.services.retrieval_service import RetrievalService, get_retrieval_service
 from app.services.local_embedding_service import get_local_embedding_service
@@ -58,12 +59,15 @@ def initialize_chat_services():
     try:
         logger.info("🚀 Initializing chat services...")
         
-        # Get config from env
-        api_key = os.getenv("GOOGLE_AI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        qdrant_url = os.getenv("QDRANT_URL", "http://qdrant:6333")
+        # Get API key from Pydantic settings (which loads from .env)
+        api_key = settings.GOOGLE_AI_API_KEY or settings.GOOGLE_API_KEY
+        qdrant_url = settings.QDRANT_URL
         
         if not api_key:
-            raise ValueError("GOOGLE_AI_API_KEY or GOOGLE_API_KEY not set")
+            raise ValueError("GOOGLE_AI_API_KEY or GOOGLE_API_KEY not set in .env")
+        
+        logger.info(f"✅ Using Qdrant at: {qdrant_url}")
+        logger.info(f"✅ API key configured: {api_key[:10]}...")
         
         # Initialize services with local embeddings
         embedding_service = get_local_embedding_service()
