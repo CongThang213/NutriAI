@@ -40,6 +40,9 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   List<Map<String, dynamic>> _dinnerItems = [];
   List<Map<String, dynamic>> _snackItems = [];
 
+  Map<String, dynamic> _userInfo = {};
+  Map<String, dynamic> _userProfile = {};
+
   @override
   void initState() {
     super.initState();
@@ -54,14 +57,23 @@ class _MealPlanPagesState extends State<MealPlanPages> {
       final results = await Future.wait([
         _apiService.getActiveGoal(),
         _apiService.getActiveMealPlan(),
+        _apiService.getUserInfo(),
+        _apiService.getUserProfile(),
       ]);
 
       final goalData = results[0];
       final planData = results[1];
-
+      final infoData = results[2];
+      final profileData = results[3];
       if (!mounted) return;
 
       setState(() {
+        if (infoData != null && infoData['success'] == true) {
+          _userInfo = infoData['data'] ?? {};
+        }
+        if (profileData != null && profileData['success'] == true) {
+          _userProfile = profileData['data'] ?? {};
+        }
         // 1. Cập nhật Mục tiêu Calo (Phần này đang chạy tốt)
         if (goalData != null) {
           _targetCalories = goalData['daily_calorie_target']?.toInt() ?? 2000;
@@ -794,6 +806,8 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   // 5. GIAO DIỆN SIDEBAR (DRAWER)
   // ==========================================
   Widget _buildDrawer(BuildContext context) {
+    String fullName = _userInfo['full_name'] ?? "Người dùng NutriAI";
+    String? avatarUrl = _userProfile['profile_image_url'];
     return Drawer(
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -813,6 +827,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
+                      // 💡 2. Cập nhật Ảnh đại diện (Avatar)
                       Container(
                         width: 56,
                         height: 56,
@@ -827,12 +842,25 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                               offset: const Offset(0, 2),
                             ),
                           ],
-                          image: const DecorationImage(
-                            image: NetworkImage(
-                              'https://i.pravatar.cc/150?img=11',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                        ),
+                        child: ClipOval(
+                          child: (avatarUrl != null && avatarUrl.isNotEmpty)
+                              ? Image.network(
+                                  avatarUrl,
+                                  fit: BoxFit.cover,
+                                  // Hiển thị icon mặc định nếu link ảnh bị lỗi
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Icon(
+                                        Icons.person,
+                                        size: 30,
+                                        color: Colors.grey.shade400,
+                                      ),
+                                )
+                              : Icon(
+                                  Icons.person,
+                                  size: 30,
+                                  color: Colors.grey.shade400,
+                                ),
                         ),
                       ),
                       Positioned(
@@ -866,13 +894,16 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 4),
-                        const Text(
-                          "Alex Doe",
-                          style: TextStyle(
+                        // 💡 3. Hiển thị Tên người dùng
+                        Text(
+                          fullName,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Colors.black87,
                           ),
+                          maxLines: 1, // Tránh tên quá dài bị rớt dòng
+                          overflow: TextOverflow.ellipsis,
                         ),
                         InkWell(
                           onTap: () {
@@ -898,6 +929,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
               ),
             ),
             Divider(color: Colors.grey.shade100, height: 1, thickness: 1),
+            const SizedBox(width: 16),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 16),

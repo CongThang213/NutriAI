@@ -9,13 +9,19 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserProfileResponse, UserProfileUpdate
+from app.schemas.user import UserProfileResponse, UserProfileUpdate, UserResponse
 from app.services import user_service
 from app.utils.dependencies import get_current_active_user
 from app.utils.profile_helpers import enrich_profile_response
 
 router = APIRouter(prefix="/users/me", tags=["User Profile"])
 
+@router.get("", response_model=UserResponse)
+def get_my_info(current_user: User = Depends(get_current_active_user)):
+    """
+    Lấy thông tin cơ bản của User (email, full_name, is_active...)
+    """
+    return current_user
 
 # ==========================================
 # HELPER FUNCTION (TRÁNH LẶP CODE)
@@ -93,10 +99,11 @@ def get_my_profile(
     
 
     if not profile:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profile not found"
-        )
+        from app.models.user import UserProfile
+        profile = UserProfile(user_id=current_user.user_id)
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
     
     return enrich_profile_response(db, profile, current_user.user_id)
 

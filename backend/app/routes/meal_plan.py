@@ -88,8 +88,12 @@ def generate_meal_plan(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        print(f"Error generating plan: {e}") # Log lỗi để dev dễ fix
-        raise HTTPException(status_code=500, detail="Lỗi hệ thống khi tạo thực đơn")
+        import traceback
+        error_details = traceback.format_exc()
+        print(error_details) # In ra Terminal
+        
+        # 💡 CHIÊU CUỐI: Ném thẳng cái lỗi thực sự (str(e)) về cho Flutter hiển thị!
+        raise HTTPException(status_code=500, detail=f"LỖI GỐC CỦA PYTHON: {str(e)}")
 
 
 # ==========================================

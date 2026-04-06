@@ -494,8 +494,9 @@ class _GenerateMealPlanScreenState extends State<GenerateMealPlanScreen> {
       }
 
       // 3. Gọi API Service với đầy đủ tham số
+      String timestamp = DateFormat('HH:mm:ss').format(DateTime.now());
       final result = await ApiService().generateSmartMealPlan(
-        planName: "Kế hoạch $_selectedDuration ngày của tôi",
+        planName: "Kế hoạch $_selectedDuration ngày ($timestamp)",
         days: _selectedDuration,
         tags: tagsList, // Đã đổi thành List
         budget: _budget,

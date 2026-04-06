@@ -111,6 +111,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     return Scaffold(
       backgroundColor: backgroundLight,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.white.withOpacity(0.8),
         elevation: 0,
         title: const Text(
@@ -381,8 +382,8 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
             child: LineChart(
               LineChartData(
                 minX: 0,
-                maxX: 6, // Luôn luôn là 7 ngày (từ 0 đến 6)
-                minY: 0, // Đáy biểu đồ luôn bắt đầu từ 0
+                maxX: 6,
+                minY: 0,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
@@ -402,7 +403,13 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
+                      interval:
+                          1, // 💡 FIX 1: Ép khoảng cách các trục luôn là 1 (0, 1, 2, 3...) để không bị lặp N1 N1
                       getTitlesWidget: (value, meta) {
+                        // Đảm bảo giá trị value không vượt quá giới hạn (0 đến 6)
+                        if (value < 0 || value > 6)
+                          return const SizedBox.shrink();
+
                         return Padding(
                           padding: const EdgeInsets.only(top: 8.0),
                           child: Text(
@@ -420,8 +427,10 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                 borderData: FlBorderData(show: false),
                 lineBarsData: [
                   LineChartBarData(
-                    spots: _chartSpots, // 💡 Gắn dữ liệu thật vào đây
+                    spots: _chartSpots,
                     isCurved: true,
+                    preventCurveOverShooting:
+                        true, 
                     color: primary,
                     barWidth: 3,
                     isStrokeCapRound: true,

@@ -133,8 +133,8 @@ async def value_error_handler(request: Request, exc: ValueError):
 app.include_router(auth.router)
 
 # Protected user routes
-app.include_router(user.router)      # User profile
-app.include_router(goal.router)      # User goals
+app.include_router(user.router, prefix="/api/v1")      # User profile
+app.include_router(goal.router, prefix="/api/v1")      # User goals
 app.include_router(food.router, prefix="/api/v1")      # Food database
 app.include_router(food_log.router, prefix="/api/v1")  # Food & weight logging
 app.include_router(meal_plan.router, prefix="/api/v1") # Meal planning

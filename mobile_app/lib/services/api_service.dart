@@ -155,7 +155,7 @@ class ApiService {
     try {
       final String formattedDate = dob.toIso8601String().split('T')[0];
       final response = await _dio.patch(
-        '/users/me/profile',
+        '/api/v1/users/me/profile',
         data: {
           'date_of_birth': formattedDate,
           'gender': gender,
@@ -177,7 +177,7 @@ class ApiService {
   }) async {
     try {
       final response = await _dio.post(
-        '/users/me/goals',
+        '/api/v1/users/me/goals',
         data: {
           'goal_type': goalType,
           'target_weight_kg': targetWeight.round(),
@@ -194,7 +194,7 @@ class ApiService {
   // Hàm quan trọng để các màn hình sau lấy dữ liệu
   Future<Map<String, dynamic>?> getActiveGoal() async {
     try {
-      final response = await _dio.get('/users/me/goals/active');
+      final response = await _dio.get('/api/v1/users/me/goals/active');
       if (response.statusCode == 200) return response.data;
       return null;
     } catch (e) {
@@ -224,7 +224,6 @@ class ApiService {
     return null;
   }
 
-  // ================= MEAL PLAN GENERATION =================
   // ================= MEAL PLAN GENERATION =================
   Future<Map<String, dynamic>> generateSmartMealPlan({
     required String planName,
@@ -377,7 +376,6 @@ class ApiService {
   }
 
   // ================= THÊM MÓN VÀO NHẬT KÝ =================
-  // ================= THÊM MÓN VÀO NHẬT KÝ =================
   Future<Map<String, dynamic>> logFood({
     required String foodId,
     String? servingId,
@@ -417,6 +415,40 @@ class ApiService {
       return {"success": false, "message": errorMsg};
     } catch (e) {
       return {"success": false, "message": "Lỗi ứng dụng: $e"};
+    }
+  }
+
+  Future<Map<String, dynamic>> getUserInfo() async {
+    try {
+      final response = await _dio.get('/api/v1/users/me');
+      debugPrint("=== GET USER INFO RESPONSE: ${response.statusCode} ===");
+      debugPrint("Data: ${response.data}");
+      if (response.statusCode == 200)
+        return {"success": true, "data": response.data};
+      return {
+        "success": false,
+        "message": "Không thể lấy thông tin người dùng",
+      };
+    } catch (e) {
+      debugPrint("=== ERROR GET USER INFO: $e ===");
+      return {"success": false, "message": "Lỗi kết nối: $e"};
+    }
+  }
+
+  Future<Map<String, dynamic>> getUserProfile() async {
+    try {
+      final response = await _dio.get('/api/v1/users/me/profile');
+      debugPrint("=== GET USER PROFILE RESPONSE: ${response.statusCode} ===");
+      debugPrint("Profile Data: ${response.data}");
+      if (response.statusCode == 200)
+        return {"success": true, "data": response.data};
+      return {
+        "success": false,
+        "message": "Không thể lấy thông tin hồ sơ người dùng",
+      };
+    } catch (e) {
+      debugPrint("=== ERROR GET USER PROFILE: $e ===");
+      return {"success": false, "message": "Lỗi kết nối: $e"};
     }
   }
 

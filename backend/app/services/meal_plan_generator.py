@@ -161,7 +161,7 @@ def generate_meal_plan(
                 quantity = _calculate_quantity(
                     recipe_calories=float(recipe.calories_per_serving or 0),
                     target_calories=float(sub_target_calories)
-                )
+                ) 
                 
                 item = MealPlanItem(
                     meal_plan_id=meal_plan.plan_id,
@@ -260,8 +260,12 @@ def _calculate_quantity(
     quantity = target_calories / recipe_calories
     
     # Round to nearest 0.5
-    return round(quantity * 2) / 2
-
+    result = round(quantity * 2) / 2
+    
+    if result <= 0.0:
+        return 0.5
+        
+    return result
 
 # ==========================================
 # SHOPPING LIST GENERATION

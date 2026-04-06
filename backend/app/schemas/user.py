@@ -162,6 +162,13 @@ class UserProfileResponse(BaseModel):
     profile_image_url: Optional[str]
     timezone: Optional[str]
     language: Optional[str]
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+    
+    # Calculated fields (from profile + weight data)
+    age: Optional[int] = None
+    bmi: Optional[float] = None
+    bmi_category: Optional[str] = None
 
     @field_serializer('height_cm')
     def serialize_decimal(self, value: Optional[Decimal]) -> Optional[float]:

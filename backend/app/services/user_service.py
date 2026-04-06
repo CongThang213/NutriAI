@@ -27,7 +27,9 @@ def update_user_profile(
     profile = get_user_profile(db, user_id)
     
     if not profile:
-        raise ValueError("Profile not found")
+        profile = UserProfile(user_id=user_id)
+        db.add(profile)
+        db.flush()
     
     # Update only provided fields
     update_data = profile_data.model_dump(exclude_unset=True)
