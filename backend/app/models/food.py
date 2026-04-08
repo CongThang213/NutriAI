@@ -98,32 +98,7 @@ class Food(Base, TimestampMixin, SoftDeleteMixin):
         comment="Fat in grams per 100g"
     )
     
-    fiber_per_100g = Column(
-        DECIMAL(6, 2),
-        default=0,
-        comment="Fiber in grams per 100g"
-    )
-    
-    sugar_per_100g = Column(
-        DECIMAL(6, 2),
-        default=0,
-        comment="Sugar in grams per 100g"
-    )
-    
-    sodium_per_100g = Column(
-        DECIMAL(8, 2),
-        default=0,
-        comment="Sodium in mg per 100g"
-    )
-    
     # ============ ADDITIONAL INFO ============
-    barcode = Column(
-        String(50),
-        unique=True,
-        nullable=True,
-        index=True,
-        comment="Barcode for scanning"
-    )
     
     image_url = Column(
         Text,
@@ -469,6 +444,32 @@ class PortionPreset(Base, TimestampMixin):
         item_id = self.recipe_id if self.recipe_id else self.food_id
         item_type = "recipe" if self.recipe_id else "food"
         return f"<PortionPreset({item_type}_id={item_id}, display={self.display_name_vi}, grams={self.grams})>"
+
+    def _get_recipe_reference_grams(self) -> float:
+        """Resolve the recipe's canonical serving grams for nutrition scaling."""
+        recipe = self.recipe
+        if not recipe:
+            return float(self.grams)
+
+        default_preset = next(
+            (preset for preset in recipe.portion_presets if preset.is_default),
+            None
+        )
+        if default_preset and default_preset.grams:
+            return float(default_preset.grams)
+
+        if self.is_default and self.grams:
+            return float(self.grams)
+
+        if recipe.portion_presets:
+            fallback = sorted(
+                recipe.portion_presets,
+                key=lambda preset: (preset.sort_order, preset.grams)
+            )[0]
+            if fallback.grams:
+                return float(fallback.grams)
+
+        return 400.0
     
     def calculate_nutrition(self):
         """Calculate nutrition for this portion size
@@ -477,10 +478,9 @@ class PortionPreset(Base, TimestampMixin):
         """
         # Determine if this is a recipe or food
         if self.recipe_id:
-            # Recipe: nutrition is per serving, calculate for this portion
             recipe = self.recipe
-            # Assume recipe serving size is similar to medium portion (~400g)
-            # User can adjust as needed
+            reference_grams = self._get_recipe_reference_grams()
+            multiplier = float(self.grams) / reference_grams if reference_grams > 0 else 1.0
             return {
                 "preset_id": str(self.preset_id),
                 "display_name": self.display_name_vi,
@@ -489,11 +489,11 @@ class PortionPreset(Base, TimestampMixin):
                 "item_type": "recipe",
                 "item_id": str(self.recipe_id),
                 "item_name": recipe.name_vi,
-                "calories": round(float(recipe.calories_per_serving or 0), 1),
-                "protein_g": round(float(recipe.protein_per_serving or 0), 1),
-                "carbs_g": round(float(recipe.carbs_per_serving or 0), 1),
-                "fat_g": round(float(recipe.fat_per_serving or 0), 1),
-                "fiber_g": round(float(recipe.fiber_per_serving or 0), 1),
+                "reference_portion_grams": round(reference_grams, 1),
+                "calories": round(float(recipe.calories_per_serving or 0) * multiplier, 1),
+                "protein_g": round(float(recipe.protein_per_serving or 0) * multiplier, 1),
+                "carbs_g": round(float(recipe.carbs_per_serving or 0) * multiplier, 1),
+                "fat_g": round(float(recipe.fat_per_serving or 0) * multiplier, 1),
             }
         else:
             # Food: nutrition is per 100g, calculate multiplier
@@ -511,7 +511,6 @@ class PortionPreset(Base, TimestampMixin):
                 "protein_g": round(float(food.protein_per_100g or 0) * multiplier, 1),
                 "carbs_g": round(float(food.carbs_per_100g or 0) * multiplier, 1),
                 "fat_g": round(float(food.fat_per_100g or 0) * multiplier, 1),
-                "fiber_g": round(float(food.fiber_per_100g or 0) * multiplier, 1),
             }
     
     def to_dict(self):

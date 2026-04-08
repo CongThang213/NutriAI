@@ -1,6 +1,8 @@
 """
-Fuzzy Matching Service - Vietnamese Food Name Matching
-FIXED VERSION với caching, type hints, và expand_query
+Legacy fuzzy matching utilities.
+
+This module is no longer on the active request path for `/nutrition/*`.
+Backend is now the source of truth for nutrition lookup.
 """
 
 from rapidfuzz import fuzz, process

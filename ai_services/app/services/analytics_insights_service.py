@@ -73,7 +73,7 @@ class AnalyticsInsightsService:
         
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch multiple endpoints in parallel
                 tasks = [
@@ -113,13 +113,35 @@ class AnalyticsInsightsService:
                 responses = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 # Parse responses
-                data = {
-                    "nutrition_trends": responses[0].json() if not isinstance(responses[0], Exception) else None,
-                    "weight_progress": responses[1].json() if not isinstance(responses[1], Exception) else None,
-                    "goal_progress": responses[2].json() if not isinstance(responses[2], Exception) else None,
-                    "meal_patterns": responses[3].json() if not isinstance(responses[3], Exception) else None,
-                    "calorie_comparison": responses[4].json() if not isinstance(responses[4], Exception) else None
-                }
+                endpoint_names = [
+                    "nutrition_trends",
+                    "weight_progress",
+                    "goal_progress",
+                    "meal_patterns",
+                    "calorie_comparison",
+                ]
+                data: Dict[str, Any] = {}
+                for idx, endpoint in enumerate(endpoint_names):
+                    response = responses[idx]
+                    if isinstance(response, Exception):
+                        logger.warning("⚠️ Analytics fetch failed for %s: %s", endpoint, response)
+                        data[endpoint] = None
+                        continue
+
+                    if response.status_code >= 400:
+                        logger.warning(
+                            "⚠️ Analytics endpoint %s returned status %s",
+                            endpoint,
+                            response.status_code,
+                        )
+                        data[endpoint] = None
+                        continue
+
+                    try:
+                        data[endpoint] = response.json()
+                    except Exception:
+                        logger.warning("⚠️ Analytics endpoint %s returned invalid JSON", endpoint)
+                        data[endpoint] = None
                 
                 logger.info(f"📊 Fetched analytics data for {days} days")
                 return data
@@ -199,7 +221,7 @@ class AnalyticsInsightsService:
         """
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch goal progress
                 response = await client.get(
@@ -267,7 +289,7 @@ class AnalyticsInsightsService:
         
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch nutrition trends
                 response = await client.get(
@@ -331,8 +353,10 @@ class AnalyticsInsightsService:
         if nutrition:
             avg_calories = sum(d.get("total_calories", 0) for d in nutrition) / len(nutrition)
             avg_protein = sum(d.get("total_protein_g", 0) for d in nutrition) / len(nutrition)
+            avg_carbs = sum(d.get("total_carbs_g", 0) for d in nutrition) / len(nutrition)
+            avg_fat = sum(d.get("total_fat_g", 0) for d in nutrition) / len(nutrition)
         else:
-            avg_calories = avg_protein = 0
+            avg_calories = avg_protein = avg_carbs = avg_fat = 0
         
         prompt = f"""
 Bạn là chuyên gia dinh dưỡng AI của NutriAI. Phân tích dữ liệu dinh dưỡng 7 ngày qua và tạo insights.
@@ -342,7 +366,7 @@ Bạn là chuyên gia dinh dưỡng AI của NutriAI. Phân tích dữ liệu di
 **DỮ LIỆU PHÂN TÍCH (7 ngày qua):**
 
 **1. Nutrition Overview:**
-- Trung bình mỗi ngày: {avg_calories:.0f} calories, {avg_protein:.0f}g protein
+- Trung bình mỗi ngày: {avg_calories:.0f} calories, {avg_protein:.0f}g protein, {avg_carbs:.0f}g carbs, {avg_fat:.0f}g fat
 - Số ngày ghi nhận: {len(nutrition)} ngày
 - Số bữa ăn: {patterns.get('total_meals', 0)} bữa
 
@@ -389,6 +413,7 @@ Trả lời theo cấu trúc JSON này (KHÔNG thêm markdown, KHÔNG thêm ```j
 
 **LƯU Ý:**
 - Phân tích dựa trên dữ liệu thực tế
+- Chỉ tập trung vào 4 chỉ số: calories, protein, carbs, fat
 - Highlights: Thành tựu, điểm mạnh (nếu có tiến bộ)
 - Concerns: Vấn đề cần cải thiện (nếu có)
 - Recommendations: Cụ thể, thực tế, có thể thực hiện ngay
@@ -461,6 +486,8 @@ Bạn là chuyên gia dinh dưỡng AI. Phân tích xu hướng dinh dưỡng.
 - Xu hướng calories: {analysis.get('calorie_trend', 'stable')}
 - Protein trung bình: {analysis.get('avg_protein', 0):.0f}g/ngày
 - Xu hướng protein: {analysis.get('protein_trend', 'stable')}
+- Carbs trung bình: {analysis.get('avg_carbs', 0):.0f}g/ngày
+- Fat trung bình: {analysis.get('avg_fat', 0):.0f}g/ngày
 - Ngày ghi nhận đầy đủ: {analysis.get('consistent_days', 0)}/{len(trends_data.get('trends', []))}
 
 **YÊU CẦU:**
@@ -471,6 +498,7 @@ Tạo phân tích tự nhiên (2-4 đoạn văn) về:
 3. Đánh giá tính consistency
 4. Khuyến nghị cải thiện
 
+Chỉ tập trung vào 4 chỉ số: calories, protein, carbs, fat.
 Trả lời trực tiếp bằng tự nhiên (KHÔNG dùng JSON, KHÔNG dùng markdown format).
 """
         

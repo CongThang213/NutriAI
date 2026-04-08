@@ -1,14 +1,4 @@
-"""API routes package for ai_services."""
+"""Route package for ai_services.
+
+Keep router imports explicit in app.main to avoid hidden side effects.
 """
-NutriAI AI Service
-Main package initialization
-"""
-
-__version__ = "1.0.0"
-__author__ = "NutriAI Team"
-
-# File này giúp Python nhận diện app/ là một package
-
-# === app/routes/__init__.py ===
-# Import routers để dễ sử dụng
-from app.routes import vision, nutrition

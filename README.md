@@ -293,15 +293,40 @@ docker exec -it nutriai_backend python scripts/seed_foods.py
 docker exec -it nutriai_backend python scripts/seed_recipe.py
 ```
 
+### 4.1 (Optional) Import More Foods from CSV
+
+When you need to quickly expand food data for demos/reports, use:
+
+```bash
+# Recommended: run inside backend container (avoids local DB hostname mismatch)
+docker compose exec -T backend python -m scripts.import_foods_from_csv --csv /app/scripts/data/extra_foods_vi_en.csv --dry-run
+docker compose exec -T backend python -m scripts.import_foods_from_csv --csv /app/scripts/data/extra_foods_vi_en.csv
+
+# Alternative (host Python): only when DATABASE_URL points to a reachable Postgres host
+# cd backend
+# python -m scripts.import_foods_from_csv --csv scripts/data/extra_foods_vi_en.csv --dry-run
+# python -m scripts.import_foods_from_csv --csv scripts/data/extra_foods_vi_en.csv
+```
+
+Sample CSV is included at:
+
+`backend/scripts/data/extra_foods_vi_en.csv`
+
+Required columns:
+
+- `name_vi`
+- `category`
+- `calories_per_100g`
+
 ### 5. Test API Endpoints
 
 **Backend API Test:**
 ```bash
 # Search foods
-curl "http://localhost:8000/foods/search?q=phở&limit=5"
+curl "http://localhost:8000/api/v1/foods/search?q=phở&limit=5"
 
 # Register user
-curl -X POST "http://localhost:8000/auth/register" \
+curl -X POST "http://localhost:8000/api/v1/auth/register" \
   -H "Content-Type: application/json" \
   -d '{"email": "test@example.com", "password": "Test123!@#", "full_name": "Test User"}'
 ```
@@ -316,7 +341,7 @@ curl -X POST "http://localhost:8001/chat/function-calling" \
 # Nutrition Search
 curl -X POST "http://localhost:8001/nutrition/search" \
   -H "Content-Type: application/json" \
-  -d '{"food_name": "phở bò", "threshold": 70}'
+  -d '{"query": "phở bò", "item_types": ["food", "recipe"]}'
 ```
 
 ---
@@ -328,74 +353,76 @@ curl -X POST "http://localhost:8001/nutrition/search" \
 #### Authentication
 
 ```http
-POST   /auth/register          # Register new user
-POST   /auth/login             # Login (get JWT token)
-POST   /auth/refresh           # Refresh access token
-GET    /auth/me                # Get current user info
+POST   /api/v1/auth/register          # Register new user
+POST   /api/v1/auth/login             # Login (get JWT token)
+POST   /api/v1/auth/refresh           # Refresh access token
+GET    /api/v1/auth/me                # Get current user info
 ```
 
 #### Foods
 
 ```http
-GET    /foods/search           # Search foods (query param: ?q=phở)
-GET    /foods/{food_id}        # Get food details
-GET    /foods/categories       # List all categories
-GET    /foods/barcode/{code}   # Search by barcode
-POST   /foods                  # Create food (admin)
+GET    /api/v1/foods                  # List or search foods (query params: ?q=phở&limit=5)
+GET    /api/v1/foods/search           # Dedicated food search endpoint
+GET    /api/v1/foods/{food_id}        # Get food details
+GET    /api/v1/foods/{food_id}/portions # Portion presets for a raw ingredient
+GET    /api/v1/foods/categories       # List all categories
+POST   /api/v1/foods                  # Create food (admin)
 ```
 
 #### Recipes
 
 ```http
-GET    /recipes                # List recipes
-GET    /recipes/search         # Search recipes
-GET    /recipes/{id}           # Recipe details
-GET    /recipes/popular        # Popular recipes
-GET    /recipes/recommendations # Personalized recommendations
-POST   /recipes/{id}/favorite  # Add to favorites
-DELETE /recipes/{id}/favorite  # Remove from favorites
-GET    /recipes/favorites/my   # My favorite recipes
+GET    /api/v1/recipes                   # List recipes
+GET    /api/v1/recipes/search            # Search recipes
+GET    /api/v1/recipes/{id}              # Recipe details
+GET    /api/v1/recipes/{id}/portions     # Portion presets for a cooked dish
+GET    /api/v1/recipes/popular           # Popular recipes
+GET    /api/v1/recipes/recommendations   # Personalized recommendations
+POST   /api/v1/recipes/{id}/favorite     # Add to favorites
+DELETE /api/v1/recipes/{id}/favorite     # Remove from favorites
+GET    /api/v1/recipes/favorites/my      # My favorite recipes
 ```
 
 #### Food Logs
 
 ```http
-POST   /food-logs              # Log food intake
-GET    /food-logs              # Get food logs (query: ?start_date=...&end_date=...)
-GET    /food-logs/summary      # Daily summary
-DELETE /food-logs/{id}         # Delete food log
-POST   /food-logs/weight       # Log weight
-GET    /food-logs/weight       # Get weight logs
+POST   /api/v1/food-logs/            # Log food or recipe intake
+GET    /api/v1/food-logs/            # Get food logs (query: ?start_date=...&end_date=...)
+GET    /api/v1/food-logs/summary     # Daily summary
+DELETE /api/v1/food-logs/{id}        # Delete food log
+POST   /api/v1/food-logs/weight      # Log weight
+GET    /api/v1/food-logs/weight      # Get weight logs
 ```
 
 #### Meal Plans
 
 ```http
-POST   /meal-plans/generate    # Generate meal plan
-GET    /meal-plans             # List user's meal plans
-GET    /meal-plans/{id}        # Meal plan details
-POST   /meal-plans/{id}/regenerate-day  # Regenerate specific day
-GET    /meal-plans/{id}/shopping-list   # Generate shopping list
-DELETE /meal-plans/{id}        # Delete meal plan
+POST   /api/v1/meal-plans/generate             # Generate meal plan
+GET    /api/v1/meal-plans                      # List user's meal plans
+GET    /api/v1/meal-plans/{id}                 # Meal plan details
+POST   /api/v1/meal-plans/{id}/regenerate-day  # Regenerate specific day
+GET    /api/v1/meal-plans/{id}/shopping-list   # Generate shopping list
+DELETE /api/v1/meal-plans/{id}                 # Delete meal plan
 ```
 
 #### Goals
 
 ```http
-POST   /goals                  # Create nutrition goal
-GET    /goals                  # List user goals
-GET    /goals/active           # Get active goal
-DELETE /goals/{id}             # Delete goal
+POST   /api/v1/users/me/goals          # Create nutrition goal
+GET    /api/v1/users/me/goals          # List user goals
+GET    /api/v1/users/me/goals/active   # Get active goal
+DELETE /api/v1/users/me/goals/{id}     # Delete goal
 ```
 
 #### Analytics
 
 ```http
-GET    /analytics/nutrition-trends      # Nutrition trends (query: ?days=30)
-GET    /analytics/weight-progress       # Weight progress
-GET    /analytics/macro-distribution    # Macro breakdown
-GET    /analytics/goal-progress         # Goal achievement
-GET    /analytics/weekly-summary        # Weekly summary
+GET    /api/v1/analytics/nutrition-trends      # Nutrition trends (query: ?days=30)
+GET    /api/v1/analytics/weight-progress       # Weight progress
+GET    /api/v1/analytics/macro-distribution    # Macro breakdown
+GET    /api/v1/analytics/goal-progress         # Goal achievement
+GET    /api/v1/analytics/weekly-summary        # Weekly summary
 ```
 
 ### AI Services Endpoints (Port 8001)
@@ -403,9 +430,9 @@ GET    /analytics/weekly-summary        # Weekly summary
 #### Vision Analysis
 
 ```http
-POST   /vision/analyze                    # Analyze food image
-POST   /vision/analyze-with-nutrition     # Vision + nutrition lookup
-POST   /vision/batch-analyze              # Batch image analysis
+POST   /vision/analyze                    # Analyze food image and match backend catalog
+POST   /vision/calculate-nutrition        # Convert selected vision portion into calories/macros
+POST   /vision/log-meal                   # Log the selected vision result into backend
 ```
 
 **Example:**
@@ -418,16 +445,15 @@ curl -X POST "http://localhost:8001/vision/analyze" \
 #### Nutrition Intelligence
 
 ```http
-POST   /nutrition/search                  # Fuzzy search foods
-POST   /nutrition/calculate-nutrition     # Calculate nutrition
-GET    /nutrition/recommend               # Get recommendations
+POST   /nutrition/search                  # Unified search for foods and recipes
+POST   /nutrition/calculate-nutrition     # Calculate nutrition by query or item id
 ```
 
 **Example:**
 ```bash
 curl -X POST "http://localhost:8001/nutrition/search" \
   -H "Content-Type: application/json" \
-  -d '{"food_name": "com chien", "threshold": 70, "return_top_k": false}'
+  -d '{"query": "com tam", "return_top_k": true, "item_types": ["food", "recipe"]}'
 ```
 
 #### RAG Chatbot

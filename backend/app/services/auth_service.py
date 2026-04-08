@@ -9,10 +9,14 @@ from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
 from datetime import datetime, timezone
 from uuid import UUID
+import logging
 
 from app.models.user import User, UserProfile
 from app.schemas.user import UserCreate, UserLogin
 from app.utils.security import verify_password, get_password_hash
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_user(db: Session, user_data: UserCreate) -> User:
@@ -114,8 +118,9 @@ def authenticate_user(db: Session, login_data: UserLogin) -> User:
     try:
         user.last_login = datetime.now(timezone.utc)
         db.commit() # Lưu timestamp đăng nhập
-    except:
+    except Exception as e:
         db.rollback() # Không để lỗi update timestamp làm gián đoạn đăng nhập
+        logger.warning("Failed to update last_login for user %s: %s", user.user_id, str(e))
         
     return user
 

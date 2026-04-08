@@ -14,7 +14,7 @@ from app.schemas.food import (
     FoodResponse, FoodWithServings, FoodSearchResponse, FoodCreate
 )
 from app.services.food_service import (
-    get_foods, search_foods, get_food_by_id, get_food_by_barcode,
+    get_foods, search_foods, get_food_by_id,
     create_food, get_categories
 )
 from app.utils.dependencies import get_current_active_user, require_admin
@@ -93,26 +93,6 @@ async def list_categories(db: Session = Depends(get_db)):
     return get_categories(db)
 
 
-@router.get("/barcode/{barcode}", response_model=FoodWithServings)
-async def lookup_barcode(
-    barcode: str,
-    db: Session = Depends(get_db)
-):
-    """
-    Lookup food by barcode
-    
-    - Used for barcode scanner feature
-    - Returns food with all servings
-    """
-    food = get_food_by_barcode(db, barcode)
-    
-    if not food:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Food not found for this barcode"
-        )
-    
-    return food
 
 
 @router.get("/{food_id}", response_model=FoodWithServings)

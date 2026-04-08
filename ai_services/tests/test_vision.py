@@ -80,6 +80,10 @@ def test_validate_image_too_large():
 async def test_vision_service_initialization():
     """Test khởi tạo vision service"""
     from app.services.vision_service import vision_service
+    from app.config import settings
+
+    if not settings.validate_api_key():
+        pytest.skip("GOOGLE_API_KEY not configured")
     
     assert vision_service is not None
     assert vision_service.model is not None
@@ -111,12 +115,19 @@ async def test_analyze_food_image_mock():
         assert "is_food" in result
         assert "confidence" in result
         assert "processing_time_ms" in result
+        assert "database_match" in result
+        assert "alternatives" in result
+        assert "portion_presets" in result
+        assert "needs_retry" in result
+        assert "retry_suggestions" in result
+        assert "from_cache" in result
         
         # Nếu is_food=true, check các field khác
         if result["is_food"]:
             assert "food_name" in result
+            assert "food_type" in result
             assert "components" in result
-            assert "portion_estimate" in result
+            assert isinstance(result["portion_presets"], list)
     
     finally:
         # Cleanup
@@ -184,6 +195,14 @@ def test_analyze_endpoint_with_mock_file():
     
     # Should process (might fail if no API key, but shouldn't crash)
     assert response.status_code in [200, 422, 500, 503]
+    if response.status_code == 200:
+        data = response.json()
+        assert "is_food" in data
+        assert "food_name" in data
+        assert "food_type" in data
+        assert "portion_presets" in data
+        assert "needs_retry" in data
+        assert "from_cache" in data
 
 
 # === RUN TESTS ===

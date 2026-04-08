@@ -1,16 +1,18 @@
 """
 NutriAI - AI Service
-FastAPI Application - Vision Analysis Module
+FastAPI application for vision, nutrition proxy, chat, and analytics insights.
 """
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 import logging
 import time
 
 from app.config import settings
 from app.routes import vision, nutrition, chat, analytics
+from app.utils.error_response import error_json_response
 
 # === LOGGING CONFIGURATION ===
 logging.basicConfig(
@@ -22,7 +24,7 @@ logger = logging.getLogger(__name__)
 # === CREATE FASTAPI APP ===
 app = FastAPI(
     title="NutriAI - AI Service",
-    description="AI-powered food recognition và nutrition analysis",
+    description="AI-powered vision, chat, analytics insights, and backend nutrition proxy",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc"
@@ -31,7 +33,7 @@ app = FastAPI(
 # === CORS MIDDLEWARE ===
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Production: specify exact origins
+    allow_origins=settings.CORS_ORIGINS_LIST,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -78,7 +80,7 @@ async def root():
         "service": "NutriAI AI Service",
         "version": "1.0.0",
         "status": "operational",
-        "modules": ["vision", "nutrition", "chatbot", "analytics"],  # Added analytics
+        "modules": ["vision", "nutrition_proxy", "chatbot", "analytics"],
         "documentation": "/docs"
     }
 
@@ -119,16 +121,43 @@ async def global_exception_handler(request: Request, exc: Exception):
     Xử lý tất cả unhandled exceptions
     """
     logger.error(f"❌ Unhandled exception: {str(exc)}", exc_info=True)
-    
-    # Chỉ show detail nếu development
-    detail = str(exc) if not settings.is_production else "Internal server error"
-    
-    return JSONResponse(
-        status_code=500,
-        content={
-            "error": "Internal server error",
-            "detail": detail
-        }
+
+    return error_json_response(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        message="Internal server error",
+        request=request,
+        error_code="INTERNAL_ERROR",
+    )
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    message = "Request failed"
+    details = None
+
+    if isinstance(exc.detail, dict):
+        details = exc.detail
+        message = str(exc.detail.get("message") or exc.detail.get("detail") or message)
+    elif exc.detail:
+        message = str(exc.detail)
+
+    return error_json_response(
+        status_code=exc.status_code,
+        message=message,
+        request=request,
+        error_code=f"HTTP_{exc.status_code}",
+        details=details,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
+    return error_json_response(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        message="Invalid request payload or query parameters",
+        request=request,
+        error_code="REQUEST_VALIDATION_ERROR",
+        details=exc.errors(),
     )
 
 
@@ -159,12 +188,12 @@ async def startup_event():
     else:
         logger.info("✅ Gemini API key configured")
     
-    # Check database connection (Module 2)
+    # Optional DB check kept for legacy tooling / direct data tasks
     from app.database import check_database_connection
     if check_database_connection():
         logger.info("✅ Database connection successful")
     else:
-        logger.warning("⚠️  Database connection failed - Nutrition search unavailable")
+        logger.warning("⚠️  Database connection failed - some legacy AI data tools may be unavailable")
     
     # Initialize chat services (Module 6)
     try:

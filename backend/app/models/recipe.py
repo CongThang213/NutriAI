@@ -114,32 +114,22 @@ class Recipe(Base, TimestampMixin, SoftDeleteMixin):
         nullable=True,
         comment="Calories per serving"
     )
-    
+
     protein_per_serving = Column(
         DECIMAL(6, 2),
         nullable=True,
-        comment="Protein in grams per serving"
+        comment="Protein per serving (g)"
     )
-    
     carbs_per_serving = Column(
         DECIMAL(6, 2),
         nullable=True,
-        comment="Carbs in grams per serving"
+        comment="Carbs per serving (g)"
     )
-    
     fat_per_serving = Column(
         DECIMAL(6, 2),
         nullable=True,
-        comment="Fat in grams per serving"
+        comment="Fat per serving (g)"
     )
-    
-    fiber_per_serving = Column(
-        DECIMAL(6, 2),
-        nullable=True,
-        comment="Fiber in grams per serving"
-    )
-    
-    # ============ MEDIA ============
     image_url = Column(
         Text,
         nullable=True,

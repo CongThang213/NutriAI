@@ -3,11 +3,15 @@ Configuration Module - NutriAI AI Service
 Load và validate environment variables
 """
 
+
 from pydantic_settings import BaseSettings
 from typing import Literal
+from pydantic import ConfigDict
 
 
 class Settings(BaseSettings):
+    
+
     """
     Application settings từ environment variables
     """
@@ -26,13 +30,16 @@ class Settings(BaseSettings):
     # === Service Configuration ===
     ENVIRONMENT: Literal["development", "production"] = "development"
     LOG_LEVEL: str = "INFO"
+    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
+    
+    model_config = ConfigDict(extra="allow")
     
     # === Backend API ===
     BACKEND_API_URL: str = "http://backend:8000"
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    # Pydantic v2: dùng model_config thay cho class Config
+    # env_file và case_sensitive có thể truyền qua model_config nếu cần
+    # model_config = ConfigDict(extra="allow", env_file=".env", case_sensitive=True)
     
     @property
     def max_image_size_bytes(self) -> int:
@@ -43,6 +50,11 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Check môi trường production"""
         return self.ENVIRONMENT == "production"
+
+    @property
+    def CORS_ORIGINS_LIST(self) -> list[str]:
+        """Convert comma-separated origins string to a clean list."""
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
     
     def validate_api_key(self) -> bool:
         """

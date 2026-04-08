@@ -9,7 +9,7 @@ Pydantic Settings tự động:
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator, validator
+from pydantic import Field, field_validator
 from typing import List
 import secrets
 
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     # ==========================================
     # CORS (Cross-Origin Resource Sharing)
     # ==========================================
-    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
+    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     
     @property
     def CORS_ORIGINS_LIST(self) -> List[str]:
@@ -149,16 +149,18 @@ class Settings(BaseSettings):
     # ==========================================
     # Validators (Optional - Advanced)
     # ==========================================
-    @validator("ENVIRONMENT")
-    def validate_environment(cls, v):
+    @field_validator("ENVIRONMENT")
+    @classmethod
+    def validate_environment(cls, v: str) -> str:
         """Đảm bảo ENVIRONMENT chỉ có 3 giá trị hợp lệ"""
         allowed = ["development", "staging", "production"]
         if v not in allowed:
             raise ValueError(f"ENVIRONMENT must be one of {allowed}")
         return v
     
-    @validator("DATABASE_URL")
-    def validate_database_url(cls, v):
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, v: str) -> str:
         """Đảm bảo DATABASE_URL đúng format"""
         if not v.startswith("postgresql://"):
             raise ValueError("DATABASE_URL must start with 'postgresql://'")

@@ -1,0 +1,28 @@
+[
+  {
+    "image": "ai_services/tests/test_images/test2.jpg",
+    "user_hint": "com tam",
+    "expected_food_name": "Cơm tấm",
+    "expected_db_match": "Cơm tấm",
+    "expected_needs_retry": false
+  },
+  {
+    "image": "ai_services/tests/test_images/test3.jpg",
+    "user_hint": "pho bo",
+    "expected_food_name": "Phở bò",
+    "expected_db_match": "Phở bò",
+    "expected_needs_retry": false
+  },
+  {
+    "image": "ai_services/tests/test_images/test1.jpg",
+    "user_hint": "",
+    "expected_needs_retry": true
+  },
+  {
+    "image": "ai_services/tests/test_images/test4.jpg",
+    "user_hint": "",
+    "expected_food_name": "Bún bò Huế",
+    "expected_db_match": "Bún bò Huế",
+    "expected_needs_retry": false
+  }
+]

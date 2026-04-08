@@ -1,0 +1,21 @@
+name_vi,name_en,category,description,cuisine_type,calories_per_100g,protein_per_100g,carbs_per_100g,fat_per_100g,source,is_verified,default_serving_label,default_serving_grams
+Cải thìa,Bok Choy,vegetables,Rau cải thìa tươi,asian,13,1.5,2.2,0.2,admin,true,1 phần (100g),100
+Nấm đông cô tươi,Fresh Shiitake Mushroom,vegetables,Nấm đông cô tươi giàu umami,asian,34,2.2,6.8,0.5,admin,true,1 phần (100g),100
+Ức gà luộc,Boiled Chicken Breast,protein,Ức gà luộc chín không da,vietnamese,165,31.0,0.0,3.6,admin,true,1 phần (120g),120
+Cơm gạo lứt chín,Cooked Brown Rice,carbs,Cơm gạo lứt đã nấu chín,vietnamese,111,2.6,23.0,0.9,admin,true,1 chén (150g),150
+Đậu que,Green Beans,vegetables,Đậu que tươi,global,31,1.8,7.0,0.2,admin,true,1 phần (100g),100
+Cá hồi phi lê,Salmon Fillet,protein,Cá hồi phi lê tươi,global,208,20.4,0.0,13.4,admin,true,1 phần (120g),120
+Khoai tây luộc,Boiled Potato,carbs,Khoai tây luộc chín,global,87,1.9,20.1,0.1,admin,true,1 củ vừa (150g),150
+Tôm bóc vỏ,Shelled Shrimp,protein,Tôm tươi bóc vỏ,seafood,99,24.0,0.2,0.3,admin,true,1 phần (120g),120
+Bí đỏ hấp,Steamed Pumpkin,carbs,Bí đỏ hấp mềm,vietnamese,34,1.0,8.0,0.1,admin,true,1 bát (150g),150
+Cá ngừ ngâm nước,Tuna in Water,protein,Cá ngừ đóng hộp ngâm nước,global,116,25.5,0.0,0.8,admin,true,1 hộp (100g),100
+Sữa tươi không đường,Unsweetened Milk,dairy,Sữa tươi không đường,global,61,3.2,4.8,3.3,admin,true,1 ly (200ml),200
+Đậu đỏ nấu chín,Cooked Red Beans,carbs,Đậu đỏ đã nấu chín,vietnamese,127,8.7,22.8,0.5,admin,true,1 bát (150g),150
+Rau dền,Amaranth Leaves,vegetables,Rau dền tươi,vegetarian,23,2.5,4.0,0.3,admin,true,1 phần (100g),100
+Thịt bò nạc luộc,Boiled Lean Beef,protein,Thịt bò nạc luộc chín,vietnamese,217,26.0,0.0,12.0,admin,true,1 phần (120g),120
+Bún gạo lứt chín,Cooked Brown Rice Noodles,carbs,Bún gạo lứt đã nấu chín,vietnamese,109,2.2,23.0,0.4,admin,true,1 tô (180g),180
+Trứng gà chiên ít dầu,Light Fried Egg,protein,Trứng gà chiên ít dầu,vietnamese,180,12.5,1.1,13.5,admin,true,1 quả (55g),55
+Sữa chua không đường,Plain Yogurt,dairy,Sữa chua thường không đường,global,63,5.3,7.0,1.5,admin,true,1 hũ (100g),100
+Táo xanh,Green Apple,fruits,Táo xanh tươi,global,52,0.3,13.8,0.2,admin,true,1 quả vừa (180g),180
+Dưa leo,Cucumber,vegetables,Dưa leo tươi,global,15,0.7,3.6,0.1,admin,true,1 quả vừa (200g),200
+Cá rô phi phi lê,Tilapia Fillet,protein,Cá rô phi phi lê tươi,seafood,128,26.2,0.0,2.7,admin,true,1 phần (120g),120

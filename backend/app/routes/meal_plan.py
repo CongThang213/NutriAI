@@ -114,7 +114,7 @@ def api_get_shopping_list(
     if not plan:
         raise HTTPException(status_code=404, detail="Meal plan not found")
         
-    shopping_data = generate_shopping_list(db, plan_id)
+    shopping_data = generate_shopping_list(db, plan_id, current_user.user_id)
     return {
         "plan_name": plan.plan_name,
         "start_date": plan.start_date,
@@ -129,7 +129,7 @@ def api_analyze_meal_plan(
     db: Session = Depends(get_db)
 ):
     try:
-        return analyze_meal_plan(db, plan_id)
+        return analyze_meal_plan(db, plan_id, current_user.user_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -141,7 +141,7 @@ def api_regenerate_day(
     db: Session = Depends(get_db)
 ):
     try:
-        return regenerate_day(db, plan_id, target_date)
+        return regenerate_day(db, plan_id, current_user.user_id, target_date)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

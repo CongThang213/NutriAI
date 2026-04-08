@@ -56,6 +56,47 @@ class ChatService:
         processed = ' '.join(processed.split())
         
         return processed.strip()
+
+    @staticmethod
+    def _is_direct_nutrition_question(question: str) -> bool:
+        lowered = (question or "").lower()
+        nutrition_keywords = [
+            "calo", "kcal", "calorie", "calories",
+            "protein", "đạm", "dam",
+            "carb", "carbs", "tinh bột", "tinh bot",
+            "fat", "chất béo", "chat beo", "béo",
+            "bao nhiêu", "bao nhieu", "macros"
+        ]
+        return any(keyword in lowered for keyword in nutrition_keywords)
+
+    @staticmethod
+    def _build_function_calling_prompt(
+        query: str,
+        user_context: Optional[Dict],
+        has_auth_token: bool,
+    ) -> str:
+        context_parts = []
+        if user_context:
+            goal = user_context.get("goal_type")
+            daily_target = user_context.get("daily_target")
+            consumed_today = user_context.get("consumed_today")
+            if goal:
+                context_parts.append(f"goal={goal}")
+            if daily_target is not None:
+                context_parts.append(f"daily_target={daily_target}")
+            if consumed_today is not None:
+                context_parts.append(f"consumed_today={consumed_today}")
+
+        auth_hint = "authenticated" if has_auth_token else "anonymous"
+        context_line = ", ".join(context_parts) if context_parts else "none"
+
+        return (
+            "You are NutriAI assistant. Use tools when actions or data retrieval are needed. "
+            "If user asks to log food/update goals/meal plans/progress, call tool first.\n"
+            f"User auth state: {auth_hint}.\n"
+            f"User context: {context_line}.\n"
+            f"User query: {query}"
+        )
     
     def __init__(self, api_key: str, retrieval_service: RetrievalService):
         """
@@ -191,7 +232,7 @@ class ChatService:
             
             # Graceful fallback
             return {
-                "answer": f"Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Lỗi: {str(e)}",
+                    "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
                 "sources": [],
                 "processing_time_ms": processing_time,
                 "retrieved_docs": 0,
@@ -279,7 +320,7 @@ class ChatService:
             logger.error(f"❌ Failed to answer question: {str(e)}")
             
             return {
-                "answer": f"Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Lỗi: {str(e)}",
+                "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
                 "sources": [],
                 "processing_time_ms": processing_time,
                 "retrieved_docs": 0,
@@ -290,7 +331,8 @@ class ChatService:
         self,
         query: str,
         user_context: Optional[Dict] = None,
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
+        user_token: Optional[str] = None,
     ) -> Dict:
         """
         Answer question with Function Calling capabilities
@@ -305,6 +347,7 @@ class ChatService:
             query: User's question or command
             user_context: Optional user info (weight, goals, etc.)
             user_id: User ID for backend API calls
+            user_token: JWT token for authenticated backend operations
         
         Returns:
             Dict with keys:
@@ -333,9 +376,15 @@ class ChatService:
         logger.info(f"🤖 Function Calling Query: {query[:100]}...")
         
         try:
+            planning_prompt = self._build_function_calling_prompt(
+                query=query,
+                user_context=user_context,
+                has_auth_token=bool(user_token),
+            )
+
             # Step 1: Send query to Gemini with tools
             response = self.model_with_tools.generate_content(
-                query,
+                planning_prompt,
                 generation_config={
                     "temperature": 0.7,
                     "max_output_tokens": 1000,
@@ -367,6 +416,8 @@ class ChatService:
                         sig = inspect.signature(func)
                         if 'user_id' in sig.parameters:
                             fn_args['user_id'] = user_id
+                        if 'user_token' in sig.parameters:
+                            fn_args['user_token'] = user_token
                         
                         # Call async or sync function
                         if inspect.iscoroutinefunction(func):
@@ -379,7 +430,7 @@ class ChatService:
                         # Step 4: Send results back to Gemini for final answer
                         response = self.model_with_tools.generate_content(
                             [
-                                {"role": "user", "parts": [{"text": query}]},
+                                {"role": "user", "parts": [{"text": planning_prompt}]},
                                 {
                                     "role": "model",
                                     "parts": [{"function_call": fn_call}]
@@ -442,7 +493,7 @@ class ChatService:
             logger.error(f"❌ Failed to process with functions: {str(e)}")
             
             return {
-                "answer": f"Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Lỗi: {str(e)}",
+                "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
                 "function_called": None,
                 "function_result": None,
                 "processing_time_ms": processing_time,
@@ -502,11 +553,16 @@ class ChatService:
         try:
             # Step 1: Get food name from vision for additional RAG search
             food_name = vision_context.get('food_name', '')
+            db_match = vision_context.get('database_match') or {}
+            has_structured_nutrition = bool(db_match.get('nutrition'))
+            skip_supplementary_retrieval = (
+                has_structured_nutrition and self._is_direct_nutrition_question(question)
+            )
             
             # Step 2: Retrieve additional documents (optional, lower priority)
             # Vision already provides main info, RAG supplements with details
             docs = []
-            if food_name:
+            if food_name and not skip_supplementary_retrieval:
                 processed_query = self.preprocess_query(f"{food_name} {question}")
                 logger.debug(f"📚 Retrieving additional context for: {processed_query}")
                 
@@ -517,6 +573,8 @@ class ChatService:
                 )
                 
                 logger.info(f"   Retrieved {len(docs)} supplementary documents")
+            elif skip_supplementary_retrieval:
+                logger.info("   Using structured vision nutrition directly, skipping supplementary RAG retrieval")
             
             # Step 3: Build prompt with vision context
             from app.prompts.chatbot_prompt import build_prompt_with_vision
@@ -569,7 +627,7 @@ class ChatService:
             
             # Graceful fallback
             return {
-                "answer": f"Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Lỗi: {str(e)}",
+                    "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
                 "vision_food": vision_context.get('food_name', 'N/A'),
                 "sources": [],
                 "processing_time_ms": processing_time,

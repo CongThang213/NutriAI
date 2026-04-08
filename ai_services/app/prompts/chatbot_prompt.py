@@ -6,6 +6,59 @@ Prompt engineering for nutrition Q&A with RAG
 from typing import List, Dict, Optional
 
 
+GOAL_MAP = {
+    "lose_weight": "Giảm cân",
+    "maintain": "Duy trì",
+    "gain_weight": "Tăng cân",
+    "build_muscle": "Tăng cơ",
+}
+
+
+def _format_context_docs(context_docs: List[Dict], empty_text: str) -> str:
+    if not context_docs:
+        return empty_text
+
+    return "\n\n".join(
+        [
+            f"[Tài liệu {i + 1}] {doc['title']}\n{doc['content']}"
+            for i, doc in enumerate(context_docs)
+        ]
+    )
+
+
+def _format_goal(goal_type: str) -> str:
+    return GOAL_MAP.get(goal_type, goal_type)
+
+
+def _format_user_context_block(user_context: Optional[Dict]) -> str:
+    if not user_context:
+        return ""
+
+    user_info_parts = []
+
+    if user_context.get("current_weight"):
+        user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
+
+    if user_context.get("goal_type"):
+        goal = _format_goal(user_context["goal_type"])
+        user_info_parts.append(f"- Mục tiêu: {goal}")
+
+    if user_context.get("daily_target"):
+        user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
+
+    if user_context.get("consumed_today") is not None:
+        consumed = user_context["consumed_today"]
+        remaining = user_context.get("daily_target", 0) - consumed
+        user_info_parts.append(f"- Đã ăn hôm nay: {consumed} kcal")
+        if user_context.get("daily_target"):
+            user_info_parts.append(f"- Còn lại hôm nay: {remaining} kcal")
+
+    if not user_info_parts:
+        return ""
+
+    return "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+
+
 def build_chatbot_prompt(
     question: str,
     context_docs: List[Dict],
@@ -44,45 +97,11 @@ def build_chatbot_prompt(
     if conversation_context:
         conversation_text = f"\n**Lịch sử trò chuyện:**\n{conversation_context}\n"
     
-    # Format context documents
-    if context_docs:
-        context_text = "\n\n".join([
-            f"[Tài liệu {i+1}] {doc['title']}\n{doc['content']}"
-            for i, doc in enumerate(context_docs)
-        ])
-    else:
-        context_text = "(Không có tài liệu liên quan trong cơ sở dữ liệu)"
-    
-    # Format user information
-    user_info = ""
-    if user_context:
-        user_info_parts = []
-        
-        if user_context.get('current_weight'):
-            user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
-        
-        if user_context.get('goal_type'):
-            goal_map = {
-                'lose_weight': 'Giảm cân',
-                'maintain': 'Duy trì',
-                'gain_weight': 'Tăng cân',
-                'build_muscle': 'Tăng cơ'
-            }
-            goal = goal_map.get(user_context['goal_type'], user_context['goal_type'])
-            user_info_parts.append(f"- Mục tiêu: {goal}")
-        
-        if user_context.get('daily_target'):
-            user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
-        
-        if user_context.get('consumed_today') is not None:
-            consumed = user_context['consumed_today']
-            remaining = user_context.get('daily_target', 0) - consumed
-            user_info_parts.append(f"- Đã ăn hôm nay: {consumed} kcal")
-            if user_context.get('daily_target'):
-                user_info_parts.append(f"- Còn lại hôm nay: {remaining} kcal")
-        
-        if user_info_parts:
-            user_info = "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+    context_text = _format_context_docs(
+        context_docs,
+        "(Không có tài liệu liên quan trong cơ sở dữ liệu)",
+    )
+    user_info = _format_user_context_block(user_context)
     
     # Build complete prompt
     prompt = f"""
@@ -212,38 +231,8 @@ def build_prompt_with_vision(
             preset_names = [p.get('display_name_vi', p.get('size_label', '')) for p in presets]
             vision_text += ", ".join(preset_names) + "\n"
     
-    # Format RAG context documents
-    if context_docs:
-        context_text = "\n\n".join([
-            f"[Tài liệu {i+1}] {doc['title']}\n{doc['content']}"
-            for i, doc in enumerate(context_docs)
-        ])
-    else:
-        context_text = "(Không có tài liệu bổ sung)"
-    
-    # Format user information
-    user_info = ""
-    if user_context:
-        user_info_parts = []
-        
-        if user_context.get('current_weight'):
-            user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
-        
-        if user_context.get('goal_type'):
-            goal_map = {
-                'lose_weight': 'Giảm cân',
-                'maintain': 'Duy trì',
-                'gain_weight': 'Tăng cân',
-                'build_muscle': 'Tăng cơ'
-            }
-            goal = goal_map.get(user_context['goal_type'], user_context['goal_type'])
-            user_info_parts.append(f"- Mục tiêu: {goal}")
-        
-        if user_context.get('daily_target'):
-            user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
-        
-        if user_info_parts:
-            user_info = "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+    context_text = _format_context_docs(context_docs, "(Không có tài liệu bổ sung)")
+    user_info = _format_user_context_block(user_context)
     
     # Build complete prompt
     prompt = f"""

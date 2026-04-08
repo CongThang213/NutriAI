@@ -94,7 +94,7 @@ def get_active_goal(
 @router.patch("/{goal_id}", response_model=UserGoalResponse)
 def update_goal(
     goal_id: UUID = Path(..., description="Mã định danh mục tiêu (UUID)"),
-    goal_update: UserGoalUpdate = None,
+    goal_update: UserGoalUpdate = ...,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):

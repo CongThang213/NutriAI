@@ -20,8 +20,14 @@ from app.utils.security import decode_token, verify_token_type
 
 # OAuth2 scheme for token extraction from Authorization header
 oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/auth/login",  # Token endpoint URL
+    tokenUrl="/api/v1/auth/token",  # Swagger OAuth2 flow token endpoint (form-encoded)
     scheme_name="JWT"
+)
+
+oauth2_scheme_optional = OAuth2PasswordBearer(
+    tokenUrl="/api/v1/auth/token",
+    scheme_name="JWTOptional",
+    auto_error=False,
 )
 
 
@@ -114,6 +120,18 @@ async def get_current_active_user(
     return current_user
 
 
+async def get_current_user_id(
+    current_user: User = Depends(get_current_active_user)
+) -> UUID:
+    """
+    Get the authenticated user's ID from server-side JWT resolution.
+
+    This keeps identity source-of-truth on the backend and avoids trusting
+    any user_id value that may come from the client payload.
+    """
+    return current_user.user_id
+
+
 async def require_admin(
     current_user: User = Depends(get_current_active_user)
 ) -> User:
@@ -142,7 +160,7 @@ async def require_admin(
 # ==========================================
 
 async def get_current_user_optional(
-    token: Optional[str] = Depends(oauth2_scheme),
+    token: Optional[str] = Depends(oauth2_scheme_optional),
     db: Session = Depends(get_db)
 ) -> Optional[User]:
     """
@@ -162,5 +180,6 @@ async def get_current_user_optional(
     
     try:
         return await get_current_user(token, db)
-    except HTTPException:
-        return None
+    except HTTPException as exc:
+        # Distinguish explicit anonymous requests (no token) from invalid tokens.
+        raise exc

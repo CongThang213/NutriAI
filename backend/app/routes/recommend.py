@@ -26,7 +26,7 @@ router = APIRouter(
 async def suggest_next_meal(
     meal_type: str = Query(
         ...,
-        regex="^(breakfast|lunch|dinner|snack)$",
+        pattern="^(breakfast|lunch|dinner|snack)$",
         description="Meal type: breakfast | lunch | dinner | snack"
     ),
     date: Optional[date] = Query(
@@ -57,7 +57,7 @@ async def suggest_next_meal(
     
     ### Request:
     ```
-    GET /api/recommendations/next-meal?meal_type=dinner&date=2026-02-22
+    GET /api/v1/recommendations/next-meal?meal_type=dinner&date=2026-02-22
     ```
     
     ### Response:

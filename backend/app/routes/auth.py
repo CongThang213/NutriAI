@@ -5,6 +5,7 @@ API endpoints for user authentication
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import timedelta
 from sqlalchemy.orm import joinedload, selectinload
@@ -44,7 +45,7 @@ async def register(
     - Creates default user profile
     - Returns user data (without password)
     
-    **Note**: Use /auth/login to get authentication tokens
+    **Note**: Use /api/v1/auth/login to get authentication tokens
     """
     user = create_user(db, user_data)
     return user
@@ -71,7 +72,7 @@ async def login(
     
     **Token Usage**:
     - Include in requests: `Authorization: Bearer {access_token}`
-    - Refresh when expired: POST /auth/refresh with refresh_token
+    - Refresh when expired: POST /api/v1/auth/refresh with refresh_token
     """
     
     # Authenticate user
@@ -91,6 +92,53 @@ async def login(
         refresh_token=refresh_token,
         token_type="bearer",
         expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  # Convert to seconds
+    )
+
+
+# ==========================================
+# SWAGGER OAUTH2 TOKEN ENDPOINT
+# ==========================================
+
+@router.post("/token", response_model=TokenResponse)
+@limiter.limit("5/minute/ip")
+async def token(
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db)
+):
+    _ = request,
+    """
+    OAuth2-compatible token endpoint for Swagger UI (form-encoded).
+
+    Why this exists:
+    - FastAPI's Swagger "Authorize" uses OAuth2 password flow which submits
+      `application/x-www-form-urlencoded` fields: username + password.
+    - Our normal `/api/v1/auth/login` endpoint expects JSON body.
+
+    Usage in Swagger:
+    1) Open `/docs`
+    2) Click **Authorize**
+    3) Enter:
+       - username = your email
+       - password = your password
+    """
+    login_data = UserLogin(email=form_data.username, password=form_data.password)
+
+    user = authenticate_user(db, login_data)
+
+    access_token = create_access_token(
+        data={"sub": str(user.user_id), "email": user.email}
+    )
+
+    refresh_token = create_refresh_token(
+        data={"sub": str(user.user_id)}
+    )
+
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer",
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     )
 
 

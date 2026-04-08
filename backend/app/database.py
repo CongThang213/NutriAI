@@ -235,7 +235,8 @@ def get_db_context():
     try:
         yield db
         db.commit()  # Auto commit khi không có lỗi
-    except Exception:
+    except Exception as e:
+        logger.exception(f"Database transaction error: {e}")
         db.rollback()  # Auto rollback khi có lỗi
         raise
     finally:

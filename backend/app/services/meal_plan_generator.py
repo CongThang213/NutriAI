@@ -10,6 +10,9 @@ from uuid import UUID
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import date, timedelta
 import random
+import logging
+
+logger = logging.getLogger(__name__)
 
 from app.models.user import UserGoal
 from app.models.recipe import Recipe, RecipeIngredient
@@ -116,13 +119,14 @@ def generate_meal_plan(
     # 1. Get user's active goal
     goal = db.query(UserGoal).filter(
         UserGoal.user_id == user_id,
-        UserGoal.is_active == True
+        UserGoal.is_active == True,
+        UserGoal.is_deleted == False
     ).first()
     
     if not goal or not goal.daily_calorie_target:
         raise ValueError(
             "User must have an active goal with daily calorie target. "
-            "Please create a goal first via POST /users/me/goals"
+            "Please create a goal first via POST /api/v1/users/me/goals"
         )
     
     daily_calories = Decimal(str(goal.daily_calorie_target))
@@ -131,7 +135,7 @@ def generate_meal_plan(
     goal_type_key = goal.goal_type if goal.goal_type in MEAL_DISTRIBUTIONS else "default"
     meal_distribution = MEAL_DISTRIBUTIONS[goal_type_key]
     
-    print(f"🎯 Using {goal_type_key} distribution: {dict(meal_distribution)}")
+    logger.info(f"Meal plan generation: Using {goal_type_key} distribution for user {user_id}")
     
     # 3. Calculate meal calorie targets
     meal_targets = {
@@ -172,7 +176,7 @@ def generate_meal_plan(
             if lookback_date in recipe_usage_by_date:
                 exclude_recent.update(recipe_usage_by_date[lookback_date])
         
-        print(f"📅 Day {day_offset + 1} ({current_date}): Excluding {len(exclude_recent)} recipes from last {VARIETY_LOOKBACK_DAYS} days")
+        logger.debug(f"Meal plan generation day {day_offset + 1}: excluding {len(exclude_recent)} recipes from variety lookback")
         
         for meal_type, target_calories in meal_targets.items():
             # Find suitable recipe (excluding recent ones)
@@ -225,7 +229,7 @@ def generate_meal_plan(
             recipe_usage_by_date[current_date].add(recipe.recipe_id)
             recipe_frequency[recipe.recipe_id] = recipe_frequency.get(recipe.recipe_id, 0) + 1
             
-            print(f"   ✅ {meal_type}: {recipe.name_vi} (used {recipe_frequency[recipe.recipe_id]} times)")
+            logger.debug(f"Meal plan: assigned {meal_type} recipe {recipe.name_vi}")
     
     db.commit()
     db.refresh(meal_plan)
@@ -235,11 +239,7 @@ def generate_meal_plan(
     total_meals = sum(recipe_frequency.values())
     variety_score = (unique_recipes / total_meals * 100) if total_meals > 0 else 0
     
-    print(f"\n📊 Variety Stats:")
-    print(f"   - Unique recipes: {unique_recipes}")
-    print(f"   - Total meals: {total_meals}")
-    print(f"   - Variety score: {variety_score:.1f}%")
-    print(f"   - Most used recipe: {max(recipe_frequency.values())} times" if recipe_frequency else "   - No recipes used")
+    logger.info(f"Meal plan generation complete: {unique_recipes} unique recipes, {total_meals} total meals, variety score {variety_score:.1f}%")
     
     return meal_plan
 
@@ -369,7 +369,8 @@ def _calculate_quantity(
 
 def generate_shopping_list(
     db: Session,
-    meal_plan_id: UUID
+    meal_plan_id: UUID,
+    user_id: UUID
 ) -> Dict[str, List[Dict]]:
     """
     Generate shopping list from meal plan
@@ -398,9 +399,19 @@ def generate_shopping_list(
         }
     """
     
+    meal_plan = db.query(MealPlan).filter(
+        MealPlan.plan_id == meal_plan_id,
+        MealPlan.user_id == user_id,
+        MealPlan.is_deleted == False
+    ).first()
+
+    if not meal_plan:
+        raise ValueError("Meal plan not found")
+
     # Get meal plan items
     items = db.query(MealPlanItem).filter(
-        MealPlanItem.meal_plan_id == meal_plan_id
+        MealPlanItem.meal_plan_id == meal_plan_id,
+        MealPlanItem.is_deleted == False
     ).all()
     
     if not items:
@@ -479,7 +490,8 @@ def generate_shopping_list(
 
 def analyze_meal_plan(
     db: Session,
-    meal_plan_id: UUID
+    meal_plan_id: UUID,
+    user_id: UUID
 ) -> Dict:
     """
     Analyze meal plan nutrition and balance
@@ -521,7 +533,9 @@ def analyze_meal_plan(
     """
     
     meal_plan = db.query(MealPlan).filter(
-        MealPlan.plan_id == meal_plan_id
+        MealPlan.plan_id == meal_plan_id,
+        MealPlan.user_id == user_id,
+        MealPlan.is_deleted == False
     ).first()
     
     if not meal_plan:
@@ -598,6 +612,7 @@ def analyze_meal_plan(
 def regenerate_day(
     db: Session,
     meal_plan_id: UUID,
+    user_id: UUID,
     target_date: date,
     preferences: Optional[Dict] = None
 ) -> List[MealPlanItem]:
@@ -624,6 +639,7 @@ def regenerate_day(
     
     meal_plan = db.query(MealPlan).filter(
         MealPlan.plan_id == meal_plan_id,
+        MealPlan.user_id == user_id,
         MealPlan.is_deleted == False
     ).first()
     
@@ -639,7 +655,8 @@ def regenerate_day(
     # Delete existing items for this date
     db.query(MealPlanItem).filter(
         MealPlanItem.meal_plan_id == meal_plan_id,
-        MealPlanItem.day_date == target_date
+        MealPlanItem.day_date == target_date,
+        MealPlanItem.is_deleted == False
     ).delete()
     
     db.commit()
@@ -647,7 +664,8 @@ def regenerate_day(
     # Get user goal
     goal = db.query(UserGoal).filter(
         UserGoal.user_id == meal_plan.user_id,
-        UserGoal.is_active == True
+        UserGoal.is_active == True,
+        UserGoal.is_deleted == False
     ).first()
     
     if not goal:
@@ -659,7 +677,7 @@ def regenerate_day(
     goal_type_key = goal.goal_type if goal.goal_type in MEAL_DISTRIBUTIONS else "default"
     meal_distribution = MEAL_DISTRIBUTIONS[goal_type_key]
     
-    print(f"🎯 Regenerating day with {goal_type_key} distribution")
+    logger.info(f"Regenerating day {target_date} with {goal_type_key} distribution for meal plan {meal_plan_id}")
     
     # Calculate meal targets
     meal_targets = {
@@ -673,7 +691,8 @@ def regenerate_day(
         nearby_date = target_date - timedelta(days=lookback)
         nearby_items = db.query(MealPlanItem).filter(
             MealPlanItem.meal_plan_id == meal_plan_id,
-            MealPlanItem.day_date == nearby_date
+            MealPlanItem.day_date == nearby_date,
+            MealPlanItem.is_deleted == False
         ).all()
         
         for item in nearby_items:
@@ -686,7 +705,7 @@ def regenerate_day(
                 if recipe:
                     exclude_recent.add(recipe.recipe_id)
     
-    print(f"📅 Excluding {len(exclude_recent)} recipes from last {VARIETY_LOOKBACK_DAYS} days")
+    logger.debug(f"Day regeneration: excluding {len(exclude_recent)} recipes from variety lookback")
     
     # Generate new meals
     new_items = []
@@ -733,7 +752,7 @@ def regenerate_day(
         
         db.add(item)
         new_items.append(item)
-        print(f"   ✅ {meal_type}: {recipe.name_vi}")
+        logger.debug(f"Day regeneration: assigned {meal_type} recipe {recipe.name_vi}")
     
     db.commit()
     

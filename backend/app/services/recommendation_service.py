@@ -211,8 +211,8 @@ class RecommendationService:
             protein_match * 0.4 +
             verified_bonus
         )
-        
-        return confidence
+
+        return max(0.0, min(1.0, confidence))
     
     def _generate_reason(
         self,
@@ -266,10 +266,6 @@ class RecommendationService:
         # === RULE 4: Low fat food (healthy choice) ===
         elif fat < 5 and gap["protein"] > 10:
             return f"Ít chất béo ({fat:.1f}g/100g), giàu protein - lựa chọn lành mạnh"
-        
-        # === RULE 5: High fiber (if data available) ===
-        elif food.fiber_per_100g and float(food.fiber_per_100g) > 3:
-            return f"Giàu chất xơ ({float(food.fiber_per_100g):.1f}g/100g), tốt cho tiêu hóa"
         
         # === DEFAULT: Balanced ===
         else:

@@ -198,6 +198,8 @@ class ConversationMemoryService:
         if session_id:
             session = self.get_session(session_id)
             if session:
+                if user_id is not None and session.user_id is not None and session.user_id != user_id:
+                    raise ValueError("Session does not belong to this user")
                 return session
         
         # Create new session

@@ -13,6 +13,7 @@ import re
 import httpx
 import hashlib
 import redis
+import unicodedata
 from typing import Dict, Any, Optional, List, Tuple
 from pathlib import Path
 
@@ -21,7 +22,132 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+VISION_RECIPE_ALIASES = {
+    "Phở bò": [
+        "pho bo",
+        "pho bo tai",
+        "pho bo chin",
+        "beef pho",
+    ],
+    "Cơm tấm": [
+        "com tam",
+        "com tam suon",
+        "com tam suon bi cha",
+        "broken rice",
+    ],
+    "Bún bò Huế": [
+        "bun bo hue",
+        "bun bo huế",
+        "hue beef noodle",
+    ],
+    "Bánh mì thịt nướng": [
+        "banh mi thit nuong",
+        "banh mi thit",
+        "grilled pork banh mi",
+    ],
+    "Bún chả Hà Nội": [
+        "bun cha",
+        "bun cha ha noi",
+        "hanoi bun cha",
+    ],
+    "Gỏi cuốn tôm thịt": [
+        "goi cuon tom thit",
+        "fresh spring roll",
+        "fresh spring rolls",
+    ],
+    "Hủ tiếu Nam Vang": [
+        "hu tieu nam vang",
+        "nam vang hu tieu",
+    ],
+    "Bún riêu cua": [
+        "bun rieu cua",
+        "bun rieu",
+        "crab noodle soup",
+    ],
+    "Cơm gà xối mỡ": [
+        "com ga xoi mo",
+        "crispy chicken rice",
+        "com ga",
+    ],
+}
+
+VISION_COMPONENT_CANONICAL_RULES = [
+    {
+        "canonical": "Phở bò",
+        "triggers": ["pho"],
+        "component_tokens": ["bo", "banh pho", "nuoc dung", "hanh"],
+    },
+    {
+        "canonical": "Cơm tấm",
+        "triggers": ["com tam"],
+        "component_tokens": ["suon", "cha", "bi", "mo hanh"],
+    },
+    {
+        "canonical": "Bún bò Huế",
+        "triggers": ["bun bo", "bun bo hue"],
+        "component_tokens": ["bo", "gio heo", "sa", "bun"],
+    },
+    {
+        "canonical": "Bánh mì thịt nướng",
+        "triggers": ["banh mi"],
+        "component_tokens": ["thit", "pate", "dua leo", "do chua"],
+    },
+    {
+        "canonical": "Bún chả Hà Nội",
+        "triggers": ["bun cha"],
+        "component_tokens": ["cha", "thit nuong", "bun", "rau"],
+    },
+    {
+        "canonical": "Gỏi cuốn tôm thịt",
+        "triggers": ["goi cuon", "cuon"],
+        "component_tokens": ["tom", "thit", "bun", "rau"],
+    },
+    {
+        "canonical": "Hủ tiếu Nam Vang",
+        "triggers": ["hu tieu"],
+        "component_tokens": ["tom", "thit bam", "trung cut", "cha lua"],
+    },
+    {
+        "canonical": "Bún riêu cua",
+        "triggers": ["bun rieu"],
+        "component_tokens": ["cua", "ca chua", "dau hu", "bun"],
+    },
+    {
+        "canonical": "Cơm gà xối mỡ",
+        "triggers": ["com ga"],
+        "component_tokens": ["ga", "com", "dua leo", "do chua"],
+    },
+]
+
+RECOVERY_LABEL_REPAIRS = {
+    "sal": "Salad",
+    "sala": "Salad",
+    "sald": "Salad",
+}
+
+
 class VisionService:
+    @staticmethod
+    def _normalize_name(name: str) -> str:
+        normalized = unicodedata.normalize("NFD", name or "")
+        stripped = "".join(
+            char for char in normalized
+            if unicodedata.category(char) != "Mn"
+        )
+        return stripped.replace("đ", "d").replace("Đ", "D").lower().strip()
+
+    @staticmethod
+    def _derive_result_quality(result: Dict[str, Any]) -> str:
+        if not result.get("is_food"):
+            return "failed"
+        if result.get("needs_retry"):
+            return "retry_needed"
+        confidence = float(result.get("confidence") or 0.0)
+        if confidence >= 0.85:
+            return "high"
+        if confidence >= 0.65:
+            return "medium"
+        return "low"
     """
     Service gọi Gemini Vision API để nhận diện món ăn
     
@@ -50,10 +176,11 @@ QUY TẮC:
 1. Nếu KHÔNG phải món ăn → {"is_food": false}
 2. Nếu có nhiều món → chọn món CHÍNH/LỚN NHẤT
 3. Ưu tiên món Việt Nam: Phở, Bún, Cơm, Bánh mì, Chả giò, Gỏi cuốn...
-4. **food_type**:
+4. Nếu món thuộc nhóm phổ biến sau thì ưu tiên gọi đúng tên món: Phở bò, Cơm tấm, Bún bò Huế, Bánh mì thịt nướng, Bún chả Hà Nội, Gỏi cuốn tôm thịt, Hủ tiếu Nam Vang, Bún riêu cua, Cơm gà xối mỡ
+5. **food_type**:
    - "recipe" = Món ăn đã chế biến (Phở bò, Cơm tấm, Ức gà nướng)
    - "ingredient" = Nguyên liệu thô (Trứng gà, Cà chua, Thịt bò)
-5. **food_name** phải CHÍNH XÁC, cụ thể (không chung chung)
+6. **food_name** phải CHÍNH XÁC, cụ thể (không chung chung)
    - ✅ Tốt: "Phở bò tái", "Ức gà nướng hương thảo", "Cơm tấm sườn"
    - ❌ Tránh: "Phở", "Gà", "Cơm"
 
@@ -275,11 +402,21 @@ Không thêm giải thích, không markdown, không JSON.
 
                 if user_hint and user_hint.strip():
                     hint_name = user_hint.strip()
-                    db_matches = await self._search_food_in_backend(hint_name, "recipe", top_k=3)
+                    db_matches = await self._search_food_in_backend(
+                        hint_name,
+                        "recipe",
+                        top_k=3,
+                        user_hint=user_hint
+                    )
                     inferred_food_type = "recipe"
 
                     if not db_matches:
-                        db_matches = await self._search_food_in_backend(hint_name, "ingredient", top_k=3)
+                        db_matches = await self._search_food_in_backend(
+                            hint_name,
+                            "ingredient",
+                            top_k=3,
+                            user_hint=user_hint
+                        )
                         inferred_food_type = "ingredient"
 
                     primary_match = db_matches[0] if db_matches else None
@@ -345,14 +482,32 @@ Không thêm giải thích, không markdown, không JSON.
                 user_hint
             )
 
-            # Initialize optional fields to keep response shape stable.
+            # Keep response shape stable for both successful detections and fallback/non-food cases.
+            validated_result.setdefault("food_name", "")
+            validated_result.setdefault("food_type", "recipe")
+            validated_result.setdefault("components", [])
+            validated_result.setdefault("description", "")
+            validated_result.setdefault("confidence", 0.0)
             validated_result.setdefault("database_match", None)
             validated_result.setdefault("alternatives", [])
             validated_result.setdefault("portion_presets", [])
+            validated_result.setdefault("needs_retry", False)
+            validated_result.setdefault("retry_suggestions", [])
+            validated_result.setdefault("from_cache", False)
             
             # === BƯỚC 6: Search database + Fetch portion presets ===
+            allow_canonical_db_lookup = bool(
+                validated_result.get("food_type") == "recipe" and
+                self._resolve_canonical_recipe_name(
+                    food_name=validated_result.get("food_name", ""),
+                    components=validated_result.get("components"),
+                    user_hint=user_hint
+                )
+            )
             skip_db_enrichment = bool(
-                recovery_mode in {"plaintext", "partial", "minimal"} and not (user_hint and user_hint.strip())
+                recovery_mode in {"plaintext", "partial", "minimal"} and
+                not (user_hint and user_hint.strip()) and
+                not allow_canonical_db_lookup
             )
 
             if validated_result["is_food"] and skip_db_enrichment:
@@ -363,7 +518,13 @@ Không thêm giải thích, không markdown, không JSON.
                 food_type = validated_result.get("food_type", "recipe")
                 
                 # Search backend database (Top-K results)
-                db_matches = await self._search_food_in_backend(food_name, food_type, top_k=3)
+                db_matches = await self._search_food_in_backend(
+                    food_name,
+                    food_type,
+                    top_k=3,
+                    components=validated_result.get("components"),
+                    user_hint=user_hint
+                )
                 
                 if db_matches:
                     # Primary match (best result)
@@ -379,6 +540,17 @@ Không thêm giải thích, không markdown, không JSON.
                         primary["item_id"]
                     )
                     validated_result["portion_presets"] = presets
+                    validated_result["food_name"] = primary["name_vi"]
+                    if primary["item_type"] == "recipe":
+                        validated_result["food_type"] = "recipe"
+                    elif primary["item_type"] == "food":
+                        validated_result["food_type"] = "ingredient"
+
+                    primary_score = float(primary.get("match_score") or 0.0)
+                    if primary_score >= 0.9:
+                        validated_result["confidence"] = max(validated_result["confidence"], 0.94)
+                    elif primary_score >= 0.8:
+                        validated_result["confidence"] = max(validated_result["confidence"], 0.88)
                     
                     logger.info(
                         f"✅ Database matches: primary='{primary['name_vi']}', "
@@ -407,6 +579,11 @@ Không thêm giải thích, không markdown, không JSON.
             
             # === BƯỚC 8: Check confidence threshold & suggest retry ===
             validated_result = self.check_confidence_and_suggest_retry(validated_result)
+
+            # Public-facing diagnostics for FE UX and demo transparency
+            if recovery_mode:
+                validated_result["recovery_mode"] = recovery_mode
+            validated_result["result_quality"] = self._derive_result_quality(validated_result)
             
             # === BƯỚC 9: Save to cache ===
             self._save_to_cache(cache_key, validated_result)
@@ -538,6 +715,7 @@ Không thêm giải thích, không markdown, không JSON.
             # Handle common prefixes like 'Food:' or 'Tên món:'
             normalized = re.sub(r'^(food|dish|tên món|mon an)\s*[:\-]\s*', '', normalized, flags=re.IGNORECASE)
             normalized = normalized.strip(" .,;:\"'")
+            normalized = self._repair_recovery_label(normalized)
 
             if len(normalized) < 2:
                 return None, ValueError("Plaintext recovery returned insufficient label")
@@ -584,6 +762,8 @@ Không thêm giải thích, không markdown, không JSON.
 
         if not food_name:
             return None
+
+        food_name = self._repair_recovery_label(food_name)
 
         return {
             "is_food": True,
@@ -655,12 +835,105 @@ Không thêm giải thích, không markdown, không JSON.
     def _has_time_budget(self, deadline_ts: float, reserve_seconds: float = 0.0) -> bool:
         """Return True when there is enough remaining processing time for another expensive step."""
         return (time.time() + reserve_seconds) < deadline_ts
+
+    def _normalize_search_key(self, value: Optional[str]) -> str:
+        return self._normalize_name(value or "")
+
+    def _component_search_tokens(self, components: Optional[List[str]]) -> List[str]:
+        return [
+            self._normalize_search_key(component)
+            for component in (components or [])
+            if component and self._normalize_search_key(component)
+        ]
+
+    def _resolve_canonical_recipe_name(
+        self,
+        food_name: str,
+        components: Optional[List[str]] = None,
+        user_hint: Optional[str] = None
+    ) -> Optional[str]:
+        normalized_candidates = [
+            self._normalize_search_key(food_name),
+            self._normalize_search_key(user_hint),
+        ]
+        component_tokens = self._component_search_tokens(components)
+
+        for candidate in normalized_candidates:
+            if not candidate:
+                continue
+
+            for canonical_name, aliases in VISION_RECIPE_ALIASES.items():
+                normalized_aliases = [self._normalize_search_key(canonical_name)] + [
+                    self._normalize_search_key(alias)
+                    for alias in aliases
+                ]
+                if any(candidate == alias or candidate in alias or alias in candidate for alias in normalized_aliases):
+                    return canonical_name
+
+        for rule in VISION_COMPONENT_CANONICAL_RULES:
+            triggers = [self._normalize_search_key(trigger) for trigger in rule["triggers"]]
+            if not any(
+                candidate and any(trigger in candidate for trigger in triggers)
+                for candidate in normalized_candidates
+            ):
+                continue
+
+            hit_count = sum(
+                1
+                for token in rule["component_tokens"]
+                if any(self._normalize_search_key(token) in component for component in component_tokens)
+            )
+            if hit_count >= 2:
+                return rule["canonical"]
+
+        return None
+
+    def _build_search_queries(
+        self,
+        food_name: str,
+        food_type: str,
+        components: Optional[List[str]] = None,
+        user_hint: Optional[str] = None
+    ) -> List[str]:
+        queries: List[str] = []
+
+        canonical_recipe = None
+        if food_type == "recipe":
+            canonical_recipe = self._resolve_canonical_recipe_name(
+                food_name=food_name,
+                components=components,
+                user_hint=user_hint
+            )
+
+        for candidate in [canonical_recipe, user_hint, food_name]:
+            if candidate and candidate.strip():
+                queries.append(candidate.strip())
+
+        if canonical_recipe:
+            queries.extend(VISION_RECIPE_ALIASES.get(canonical_recipe, [])[:2])
+
+        deduped: List[str] = []
+        seen = set()
+        for query in queries:
+            normalized = self._normalize_search_key(query)
+            if not normalized or normalized in seen:
+                continue
+            seen.add(normalized)
+            deduped.append(query)
+
+        return deduped or [food_name]
+
+    def _repair_recovery_label(self, label: str) -> str:
+        normalized = self._normalize_search_key(label)
+        return RECOVERY_LABEL_REPAIRS.get(normalized, label)
     
     async def _search_food_in_backend(
         self, 
         food_name: str, 
         food_type: str,
-        top_k: int = 3
+        top_k: int = 3,
+        components: Optional[List[str]] = None,
+        user_hint: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """
         Tìm kiếm food/recipe trong backend database (Top-K results)
@@ -673,25 +946,38 @@ Không thêm giải thích, không markdown, không JSON.
         Returns:
             List of Food/Recipe info (sorted by relevance), empty list nếu không tìm thấy
         """
-        results = []
+        from rapidfuzz import fuzz
+        search_queries = self._build_search_queries(
+            food_name=food_name,
+            food_type=food_type,
+            components=components,
+            user_hint=user_hint
+        )
+        aggregated: Dict[Tuple[str, str], Dict[str, Any]] = {}
         
         try:
             async with httpx.AsyncClient(timeout=self.BACKEND_LOOKUP_TIMEOUT_SECONDS) as client:
-                # Priority: Recipes (món ăn) > Foods (nguyên liệu)
-                if food_type == "recipe":
-                    # Search recipes first
-                    url = f"{settings.BACKEND_API_URL}/api/recipes/search"
-                    params = {"q": food_name, "limit": top_k}
-                    
-                    logger.info(f"🔍 Searching recipes (top-{top_k}): {food_name}")
-                    response = await client.get(url, params=params)
-                    
-                    if response.status_code == 200:
+                logger.info(
+                    "🔍 Backend lookup queries for %s '%s': %s",
+                    food_type,
+                    food_name,
+                    search_queries
+                )
+
+                for search_query in search_queries:
+                    if food_type == "recipe":
+                        url = f"{settings.BACKEND_API_URL}/api/v1/recipes/search"
+                        params = {"q": search_query, "limit": max(12, top_k * 4)}
+                        response = await client.get(url, params=params)
+                        if response.status_code != 200:
+                            continue
+
                         data = response.json()
-                        recipes = data.get("recipes", [])
-                        
+                        recipes = data if isinstance(data, list) else data.get("recipes", [])
                         for recipe in recipes:
-                            results.append({
+                            key = ("recipe", recipe["recipe_id"])
+                            existing = aggregated.get(key, {})
+                            aggregated[key] = {
                                 "item_type": "recipe",
                                 "item_id": recipe["recipe_id"],
                                 "name_vi": recipe["name_vi"],
@@ -701,48 +987,89 @@ Không thêm giải thích, không markdown, không JSON.
                                 "protein_per_serving": recipe.get("protein_per_serving"),
                                 "carbs_per_serving": recipe.get("carbs_per_serving"),
                                 "fat_per_serving": recipe.get("fat_per_serving"),
-                                "match_score": recipe.get("match_score", 0.0)  # From fuzzy search
-                            })
-                        
-                        if results:
-                            logger.info(f"✅ Found {len(results)} recipe matches")
-                
-                # Also search foods (nguyên liệu) for additional alternatives
-                # Nếu đã có đủ results từ recipes thì không cần search foods
-                remaining = top_k - len(results)
-                if remaining > 0 or food_type == "ingredient":
-                    url = f"{settings.BACKEND_API_URL}/api/foods/search"
-                    params = {"q": food_name, "limit": remaining if remaining > 0 else top_k}
-                    
-                    logger.info(f"🔍 Searching foods (top-{params['limit']}): {food_name}")
-                    response = await client.get(url, params=params)
-                    
-                    if response.status_code == 200:
+                                "backend_match_score": max(
+                                    float(existing.get("backend_match_score", 0.0)),
+                                    float(recipe.get("match_score") or 0.0)
+                                ),
+                                "matched_name": recipe.get("matched_name") or recipe["name_vi"],
+                            }
+
+                    if food_type == "ingredient":
+                        payload = {
+                            "query": search_query,
+                            "return_top_k": True,
+                            "limit": max(12, top_k * 4),
+                            "item_types": ["food"]
+                        }
+                        url = f"{settings.BACKEND_API_URL}/api/v1/nutrition/search"
+                        response = await client.post(url, json=payload)
+                        if response.status_code != 200:
+                            continue
+
                         data = response.json()
-                        foods = data.get("foods", [])
-                        
-                        for food in foods:
-                            results.append({
+                        for candidate in data.get("candidates", []):
+                            food = candidate.get("food", {})
+                            key = ("food", food.get("food_id"))
+                            if not key[1]:
+                                continue
+                            existing = aggregated.get(key, {})
+                            aggregated[key] = {
                                 "item_type": "food",
-                                "item_id": food["food_id"],
-                                "name_vi": food["name_vi"],
+                                "item_id": food.get("food_id"),
+                                "name_vi": food.get("name_vi"),
                                 "name_en": food.get("name_en"),
                                 "category": food.get("category"),
-                                "calories_per_100g": food.get("calories_per_100g"),
-                                "protein_per_100g": food.get("protein_per_100g"),
-                                "carbs_per_100g": food.get("carbs_per_100g"),
-                                "fat_per_100g": food.get("fat_per_100g"),
-                                "match_score": food.get("match_score", 0.0)
-                            })
-                        
-                        if foods:
-                            logger.info(f"✅ Found {len(foods)} food matches")
-                
-                if not results:
+                                "calories_per_100g": food.get("nutrition", {}).get("calories_per_100g"),
+                                "protein_per_100g": food.get("nutrition", {}).get("protein_per_100g"),
+                                "carbs_per_100g": food.get("nutrition", {}).get("carbs_per_100g"),
+                                "fat_per_100g": food.get("nutrition", {}).get("fat_per_100g"),
+                                "backend_match_score": max(
+                                    float(existing.get("backend_match_score", 0.0)),
+                                    float(candidate.get("similarity_score") or 0.0) / 100.0
+                                ),
+                                "matched_name": candidate.get("matched_name") or food.get("name_vi"),
+                            }
+
+                if not aggregated:
                     logger.warning(f"⚠️ No match found in database: {food_name}")
-                
-                return results
-                
+                    return []
+
+                final_results = []
+                for item in aggregated.values():
+                    candidate_names = [
+                        item.get("name_vi"),
+                        item.get("name_en"),
+                        item.get("matched_name"),
+                    ]
+                    query_score = max(
+                        (
+                            fuzz.ratio(
+                                self._normalize_search_key(search_query),
+                                self._normalize_search_key(candidate_name)
+                            )
+                            for search_query in search_queries
+                            for candidate_name in candidate_names
+                            if candidate_name
+                        ),
+                        default=0.0
+                    ) / 100.0
+                    item["match_score"] = round(
+                        max(query_score, float(item.get("backend_match_score") or 0.0)),
+                        3
+                    )
+                    item.pop("backend_match_score", None)
+                    final_results.append(item)
+
+                final_results.sort(
+                    key=lambda item: (
+                        item.get("match_score", 0.0),
+                        len(self._normalize_search_key(item.get("name_vi")))
+                    ),
+                    reverse=True
+                )
+                final_results = final_results[:top_k]
+                logger.info(f"🔎 Ranked matches: {[(r['name_vi'], r['match_score']) for r in final_results]}")
+                return final_results
         except Exception as e:
             logger.error(f"❌ Backend search error: {str(e)}")
             return []
@@ -764,11 +1091,11 @@ Không thêm giải thích, không markdown, không JSON.
         """
         try:
             async with httpx.AsyncClient(timeout=self.BACKEND_LOOKUP_TIMEOUT_SECONDS) as client:
-                # Endpoint: GET /api/recipes/{id}/portions hoặc /api/foods/{id}/portions
+                # Endpoint: GET /api/v1/recipes/{id}/portions or /api/v1/foods/{id}/portions
                 if item_type == "recipe":
-                    url = f"{settings.BACKEND_API_URL}/api/recipes/{item_id}/portions"
+                    url = f"{settings.BACKEND_API_URL}/api/v1/recipes/{item_id}/portions"
                 else:
-                    url = f"{settings.BACKEND_API_URL}/api/foods/{item_id}/portions"
+                    url = f"{settings.BACKEND_API_URL}/api/v1/foods/{item_id}/portions"
                 
                 logger.info(f"📦 Fetching portion presets: {item_type}/{item_id}")
                 response = await client.get(url)
@@ -861,26 +1188,84 @@ Không thêm giải thích, không markdown, không JSON.
             if field not in result:
                 logger.warning(f"⚠️ Missing field: {field}, using default")
                 result[field] = default_value
-        
+
+        food_name = str(result.get("food_name", "")).strip()
+        canonical_recipe = self._resolve_canonical_recipe_name(
+            food_name=food_name,
+            components=result.get("components"),
+            user_hint=user_hint
+        )
+
+        if canonical_recipe:
+            if canonical_recipe != food_name:
+                logger.info("🧭 Canonicalized detected dish '%s' -> '%s'", food_name, canonical_recipe)
+            result["food_name"] = canonical_recipe
+            result["food_type"] = "recipe"
+            result["_canonicalized"] = True
+            food_name = canonical_recipe
+
+        if food_name:
+            result["food_name"] = food_name[0].upper() + food_name[1:]
+
+        # === REJECT GENERIC FOOD NAMES ===
+        # List of generic food names to reject (normalized, no accents, lowercase)
+        GENERIC_NAMES = {
+            "banh", "com", "pho", "bun", "ga", "thit", "ca", "rau", "goi", "mien", "xoi", "lau", "sup", "chao", "cuon", "kho", "chien", "hap", "nuong", "ran", "tron", "canh", "vit", "bo", "heo", "tom", "muc", "dua", "khoai", "trung", "cha", "nem", "dua", "thap cam", "mon an", "do an", "thuc an", "mon", "an", "thucpham", "thuc pham"
+        }
+        norm_food_name = self._normalize_search_key(food_name)
+        if result.get("_recovery_mode") and len(norm_food_name) <= 3:
+            logger.warning("❌ Recovery label '%s' quá ngắn, yêu cầu retry", food_name)
+            result["is_food"] = False
+            result["food_name"] = ""
+            result["confidence"] = 0.0
+            result["needs_retry"] = True
+            result["retry_suggestions"] = [
+                "📸 Chụp gần hơn để mô hình nhìn rõ món ăn",
+                "🎯 Chụp một món chính, tránh nền rối",
+                "💡 Thêm gợi ý tên món ở ô 'user_hint' nếu biết sơ bộ"
+            ]
+            result["error"] = "Tên món nhận diện chưa đầy đủ, vui lòng thử lại."
+            result.pop("_recovery_mode", None)
+            result.pop("_canonicalized", None)
+            return result
+        # Only reject if the name is exactly a generic word or too short
+        if norm_food_name in GENERIC_NAMES or len(norm_food_name.split()) <= 1 and norm_food_name in GENERIC_NAMES:
+            logger.warning(f"❌ Food name '{food_name}' is too generic, rejecting.")
+            result["is_food"] = False
+            result["food_name"] = ""
+            result["confidence"] = 0.0
+            result["needs_retry"] = True
+            result["retry_suggestions"] = [
+                "📝 Đặt tên món cụ thể hơn (VD: 'Bánh mì thịt', 'Cơm tấm sườn', 'Phở bò')",
+                "📸 Chụp rõ món ăn, tránh nền hoặc nhiều món cùng lúc",
+                "💡 Thêm gợi ý tên món ở ô 'user_hint' nếu cần"
+            ]
+            result["error"] = "Tên món ăn quá chung chung, vui lòng thử lại với tên cụ thể hơn."
+            result.pop("_recovery_mode", None)
+            return result
+
         # === TÍNH CONFIDENCE SCORE ===
         confidence = 0.7  # Default confidence
-        
+
         # Nếu food_name khớp với user_hint → confidence cao hơn
         if user_hint and result.get("food_name"):
             food_name_lower = result["food_name"].lower()
             hint_lower = user_hint.lower()
-            
+
             if hint_lower in food_name_lower or food_name_lower in hint_lower:
                 confidence = 0.95
                 logger.info("✨ Food name khớp với user hint → confidence tăng")
-        
+
         # Nếu có ít components → confidence thấp hơn
         if len(result.get("components", [])) < 2:
             confidence *= 0.9
-        
+
         # Nếu food_type rõ ràng → confidence tăng
         if result.get("food_type") in ["recipe", "ingredient"]:
             confidence *= 1.05
+
+        if result.get("_canonicalized"):
+            confidence = max(confidence, 0.82)
 
         # Recovery outputs are useful but should remain conservative.
         if result.get("_recovery_mode"):
@@ -888,6 +1273,7 @@ Không thêm giải thích, không markdown, không JSON.
 
         # Remove internal-only field from API response payload.
         result.pop("_recovery_mode", None)
+        result.pop("_canonicalized", None)
         
         result["confidence"] = round(min(confidence, 1.0), 2)  # Cap at 1.0
         
@@ -904,7 +1290,7 @@ Không thêm giải thích, không markdown, không JSON.
         Returns:
             Enhanced result với retry suggestions nếu confidence thấp
         """
-        CONFIDENCE_THRESHOLD = 0.6
+        CONFIDENCE_THRESHOLD = 0.55
         
         if not result.get("is_food"):
             return result
@@ -912,7 +1298,7 @@ Không thêm giải thích, không markdown, không JSON.
         confidence = result.get("confidence", 0.0)
         
         # Nếu confidence thấp và không có database match
-        if confidence < CONFIDENCE_THRESHOLD and not result.get("database_match"):
+        if confidence <= CONFIDENCE_THRESHOLD and not result.get("database_match"):
             result["needs_retry"] = True
             result["retry_suggestions"] = [
                 "📸 Chụp gần hơn để thấy rõ món ăn",

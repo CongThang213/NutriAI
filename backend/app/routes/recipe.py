@@ -30,7 +30,7 @@ router = APIRouter(
 @router.post("", response_model=schemas.RecipeDetailResponse, status_code=status.HTTP_201_CREATED)
 def create_recipe(
     recipe_data: schemas.RecipeCreate,
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     """
@@ -97,7 +97,7 @@ def get_recipes(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     category: Optional[str] = Query(None),
-    difficulty: Optional[str] = Query(None, regex="^(easy|medium|hard)$"),
+    difficulty: Optional[str] = Query(None, pattern="^(easy|medium|hard)$"),
     max_cook_time: Optional[int] = Query(None, ge=0),
     tags: Optional[str] = Query(None, description="Comma-separated tags"),
     verified_only: bool = Query(False),
@@ -195,7 +195,7 @@ def get_categories(db: Session = Depends(get_db)):
 @router.get("/popular", response_model=List[schemas.RecipeResponse])
 def get_popular_recipes(
     limit: int = Query(10, ge=1, le=50),
-    time_period: str = Query("all_time", regex="^(all_time|month|week)$"),
+    time_period: str = Query("all_time", pattern="^(all_time|month|week)$"),
     db: Session = Depends(get_db)
 ):
     """
@@ -301,13 +301,11 @@ def get_recipe_detail(
         recipe_id=recipe_uuid
     )
     
-    # Add is_favorited to response
-    recipe_dict = {
-        **recipe.__dict__,
-        "is_favorited": is_favorited
-    }
-    
-    return recipe_dict
+    # Let Pydantic serialize from SQLAlchemy attributes (Config.from_attributes=True).
+    # Returning `recipe.__dict__` breaks because many fields are expired/lazy and
+    # `__dict__` only contains `_sa_instance_state` plus a few extras.
+    setattr(recipe, "is_favorited", is_favorited)
+    return recipe
 
 
 @router.get("/{recipe_id}/portions")

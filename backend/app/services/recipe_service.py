@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from app.models.recipe import Recipe, RecipeIngredient, RecipeFavorite
 from app.models.food import Food
+from app.services.name_matcher_service import get_dynamic_threshold, name_matcher
 
 
 # ==========================================
@@ -153,7 +154,8 @@ def get_recipe_by_id(
 def search_recipes(
     db: Session,
     query: str,
-    limit: int = 20
+    limit: int = 20,
+    threshold: Optional[int] = None
 ) -> List[Recipe]:
     """
     Search recipes by name or description
@@ -166,17 +168,28 @@ def search_recipes(
         List of matching recipes
     """
     
-    search_pattern = f"%{query}%"
-    
-    return db.query(Recipe).filter(
+    recipes = db.query(Recipe).filter(
         Recipe.is_deleted == False,
-        Recipe.is_public == True,
-        or_(
-            Recipe.name_vi.ilike(search_pattern),
-            Recipe.name_en.ilike(search_pattern),
-            Recipe.description.ilike(search_pattern)
-        )
-    ).limit(limit).all()
+        Recipe.is_public == True
+    ).all()
+
+    ranked_matches = name_matcher.get_top_matches(
+        query=query,
+        candidates=[
+            ([recipe.name_vi, recipe.name_en], recipe)
+            for recipe in recipes
+        ],
+        top_k=limit,
+        threshold=threshold if threshold is not None else get_dynamic_threshold(query)
+    )
+
+    matched_recipes: List[Recipe] = []
+    for hit in ranked_matches:
+        hit.item.match_score = round(hit.score / 100.0, 3)
+        hit.item.matched_name = hit.matched_name
+        matched_recipes.append(hit.item)
+
+    return matched_recipes
 
 
 def update_recipe(
@@ -334,7 +347,7 @@ def calculate_recipe_nutrition(db: Session, recipe: Recipe) -> None:
         total_protein += Decimal(food.protein_per_100g or 0) * ratio
         total_carbs += Decimal(food.carbs_per_100g or 0) * ratio
         total_fat += Decimal(food.fat_per_100g or 0) * ratio
-        total_fiber += Decimal(food.fiber_per_100g or 0) * ratio
+        total_fiber += Decimal(getattr(food, "fiber_per_100g", 0) or 0) * ratio
         
         calculated_count += 1
     
@@ -349,7 +362,7 @@ def calculate_recipe_nutrition(db: Session, recipe: Recipe) -> None:
         recipe.protein_per_serving  = r2(total_protein)
         recipe.carbs_per_serving    = r2(total_carbs)
         recipe.fat_per_serving      = r2(total_fat)
-        recipe.fiber_per_serving    = r2(total_fiber)
+        setattr(recipe, "fiber_per_serving", r2(total_fiber))
 
 
 # ==========================================
