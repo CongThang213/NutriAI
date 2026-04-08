@@ -1,0 +1,21 @@
+name_vi,name_en,category,description,cuisine_type,calories_per_100g,protein_per_100g,carbs_per_100g,fat_per_100g,source,is_verified,default_serving_label,default_serving_grams
+Yến mạch cán dẹt,Rolled Oats,grains,Yến mạch nguyên cám cán dẹt,global,389,16.9,66.3,6.9,usda,true,40g khô,40
+Sữa chua Hy Lạp không đường,Plain Greek Yogurt,dairy,Sữa chua đặc giàu protein,global,59,10.0,3.6,0.4,usda,true,1 hũ (100g),100
+Hạt chia,Chia Seeds,nuts_seeds,Hạt giàu chất xơ và omega-3,global,486,16.5,42.1,30.7,usda,true,1 muỗng canh (12g),12
+Bơ đậu phộng,Peanut Butter,nuts_seeds,Bơ đậu phộng nguyên chất,global,588,25.0,20.0,50.0,usda,true,1 muỗng canh (16g),16
+Cá basa phi lê,Basa Fillet,protein,Cá basa phi lê sống,vietnamese,120,20.5,0.0,4.5,admin,true,1 phần (150g),150
+Cá thu,Canned Mackerel,protein,Cá thu giàu omega-3,vietnamese,205,18.6,0.0,13.9,admin,true,1 khúc (120g),120
+Đậu hũ non,Silken Tofu,protein,Đậu hũ non mềm dễ tiêu,vietnamese,55,5.3,1.5,3.0,admin,true,1 bìa (200g),200
+Đậu hũ chiên,Fried Tofu,protein,Đậu hũ chiên vàng,vietnamese,271,17.2,8.9,20.2,admin,true,1 phần (100g),100
+Khoai lang tím,Purple Sweet Potato,carbs,Khoai lang tím luộc,vietnamese,90,1.6,20.1,0.1,admin,true,1 củ vừa (150g),150
+Bắp ngọt luộc,Boiled Sweet Corn,carbs,Bắp ngọt luộc nguyên hạt,vietnamese,96,3.4,21.0,1.5,admin,true,1 trái (120g),120
+Rau cải bó xôi,Spinach,vegetables,Rau lá xanh giàu folate,global,23,2.9,3.6,0.4,usda,true,1 phần (100g),100
+Bông cải xanh,Broccoli,vegetables,Rau họ cải giàu vitamin C,global,34,2.8,6.6,0.4,usda,true,1 phần (100g),100
+Trứng gà luộc,Boiled Egg,protein,Trứng gà luộc chín hoàn toàn,vietnamese,155,13.0,1.1,11.0,admin,true,1 quả (50g),50
+Ức gà áp chảo,Pan-seared Chicken Breast,protein,Ức gà chín ít dầu,global,165,31.0,0.0,3.6,admin,true,1 phần (120g),120
+Táo đỏ,Red Apple,fruits,Táo đỏ tươi ăn cả vỏ,global,52,0.3,13.8,0.2,usda,true,1 quả vừa (180g),180
+Chuối chín,Banana,fruits,Chuối chín tươi,global,89,1.1,22.8,0.3,usda,true,1 quả vừa (118g),118
+Thanh long ruột trắng,White Dragon Fruit,fruits,Thanh long tươi,vietnamese,60,1.2,13.0,0.4,admin,true,1 quả vừa (300g),300
+Hạt điều rang,Cashew Nuts,nuts_seeds,Hạt điều rang không muối,vietnamese,553,18.2,30.2,43.8,usda,true,1 nắm nhỏ (28g),28
+Bánh tráng nướng,Grilled Rice Paper,snacks,Bánh tráng nướng kiểu đường phố,vietnamese,330,8.0,48.0,12.0,admin,false,1 cái (80g),80
+Phô mai lát,Cheddar Slice,dairy,Phô mai lát dùng cho sandwich,global,403,24.9,1.3,33.1,usda,true,1 lát (20g),20
