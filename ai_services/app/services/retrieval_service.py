@@ -41,7 +41,7 @@ class RetrievalService:
                 logger.warning(f"⚠️ Recreating collection '{self.collection_name}'...")
                 self.client.recreate_collection(
                     collection_name=self.collection_name,
-                    vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+                    vectors_config=VectorParams(size=384, distance=Distance.COSINE)
                 )
             else:
                 # Check if collection exists
@@ -52,7 +52,7 @@ class RetrievalService:
                     logger.info(f"📦 Creating new collection '{self.collection_name}'...")
                     self.client.create_collection(
                         collection_name=self.collection_name,
-                        vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+                        vectors_config=VectorParams(size=384, distance=Distance.COSINE)
                     )
                 else:
                     logger.info(f"✓ Collection '{self.collection_name}' already exists")
@@ -66,7 +66,7 @@ class RetrievalService:
     def search(
         self, 
         query: str, 
-        top_k: int = 3,
+        top_k: int = 15,
         score_threshold: float = 0.5,
         source_filter: Optional[str] = None
     ) -> List[Dict]:
@@ -110,13 +110,17 @@ class RetrievalService:
                 )
             
             # Search Qdrant
-            results = self.client.search(
+            # Search Qdrant (Sử dụng API mới nhất)
+            response = self.client.query_points(
                 collection_name=self.collection_name,
-                query_vector=query_vector,
+                query=query_vector,        # 👈 Đổi 'query_vector' thành 'query'
                 limit=top_k,
                 score_threshold=score_threshold,
                 query_filter=search_filter
             )
+            
+            # Lấy danh sách kết quả từ thuộc tính points
+            results = response.points
             
             # Format results
             formatted_results = []
@@ -138,21 +142,17 @@ class RetrievalService:
             return []
     
     def get_collection_info(self) -> Dict:
-        """
-        Get information about the knowledge base collection
-        
-        Returns:
-            Dict with collection stats (count, size, etc.)
-        """
         try:
             info = self.client.get_collection(collection_name=self.collection_name)
             return {
                 "name": self.collection_name,
                 "points_count": info.points_count,
-                "vectors_count": info.vectors_count,
+                # Đổi dòng vectors_count bị lỗi thành dòng dưới đây:
+                "vectors_count": getattr(info, "vectors_count", info.points_count), 
                 "status": info.status
             }
         except Exception as e:
+            # ... (giữ nguyên phần dưới)
             logger.error(f"❌ Failed to get collection info: {str(e)}")
             return {"error": str(e)}
     

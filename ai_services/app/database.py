@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 # Lấy từ environment variable hoặc sử dụng default
 DATABASE_URL = os.getenv(
     "BACKEND_DATABASE_URL",
-    "postgresql://nutriai_user:nutriai_password@postgres:5432/nutriai_db"
+    "postgresql://nutriai_user:nutriai_password@localhost:5432/nutriai_db"
 )
 
 # === SQLALCHEMY ENGINE ===

@@ -12,7 +12,7 @@ class LocalEmbeddingService:
     """
     Local embedding service using sentence-transformers
     
-    Model: all-MiniLM-L6-v2
+    Model: paraphrase-multilingual-MiniLM-L12-v2
     - 384 dimensions
     - Fast inference (~50ms per text)
     - Works offline
@@ -20,7 +20,7 @@ class LocalEmbeddingService:
     - Good quality for semantic search
     """
     
-    def __init__(self, model_name: str = 'all-MiniLM-L6-v2'):
+    def __init__(self, model_name: str = 'paraphrase-multilingual-MiniLM-L12-v2'):
         """
         Initialize local embedding model
         

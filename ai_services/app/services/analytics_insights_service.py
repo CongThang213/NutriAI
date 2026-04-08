@@ -113,12 +113,21 @@ class AnalyticsInsightsService:
                 responses = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 # Parse responses
+                def safe_json(resp):
+                    # Nếu là Exception hoặc Backend trả về lỗi (404, 500...) -> Trả về {} thay vì None
+                    if isinstance(resp, Exception) or resp.status_code != 200:
+                        return {}
+                    try:
+                        return resp.json()
+                    except:
+                        return {}
+
                 data = {
-                    "nutrition_trends": responses[0].json() if not isinstance(responses[0], Exception) else None,
-                    "weight_progress": responses[1].json() if not isinstance(responses[1], Exception) else None,
-                    "goal_progress": responses[2].json() if not isinstance(responses[2], Exception) else None,
-                    "meal_patterns": responses[3].json() if not isinstance(responses[3], Exception) else None,
-                    "calorie_comparison": responses[4].json() if not isinstance(responses[4], Exception) else None
+                    "nutrition_trends": safe_json(responses[0]),
+                    "weight_progress": safe_json(responses[1]),
+                    "goal_progress": safe_json(responses[2]),
+                    "meal_patterns": safe_json(responses[3]),
+                    "calorie_comparison": safe_json(responses[4])
                 }
                 
                 logger.info(f"📊 Fetched analytics data for {days} days")
@@ -631,7 +640,7 @@ def get_analytics_insights_service() -> AnalyticsInsightsService:
     global _service_instance
     
     if _service_instance is None:
-        _service_instance = AnalyticsInsightsService()
+        _service_instance = AnalyticsInsightsService(backend_url=settings.BACKEND_API_URL)
         logger.info("📊 AnalyticsInsightsService singleton created")
     
     return _service_instance

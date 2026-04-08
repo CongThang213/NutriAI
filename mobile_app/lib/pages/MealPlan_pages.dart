@@ -6,9 +6,10 @@ import 'package:demo/services/api_service.dart'; // Import ApiService
 import 'login_page.dart';
 import 'analytics_pages.dart';
 import 'addFoods_pages.dart';
-import 'pantry_page.dart';
 import 'package:demo/widgets/chat_component.dart';
 import 'profile_pages.dart';
+import 'package:demo/pages/RecipeDetail_page.dart';
+import 'package:demo/pages/RecipeList_page.dart';
 
 class MealPlanPages extends StatefulWidget {
   const MealPlanPages({super.key});
@@ -215,7 +216,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   List<Widget> get _pages => [
     _buildMealPlanMainContent(),
     const AddFoodSearchPage(),
-    const PantryPage(),
+    const RecipeListPage(),
     const AnalyticsPages(),
     const Center(child: Text("Màn hình AI", style: TextStyle(fontSize: 20))),
     const ProfilePages(),
@@ -946,7 +947,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                   ),
                   _buildDrawerItem(
                     index: 2,
-                    title: "Pantry",
+                    title: "Recipes",
                     icon: Icons.kitchen,
                   ),
                   _buildDrawerItem(

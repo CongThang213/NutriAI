@@ -175,15 +175,19 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     collection_name = "nutriai_knowledge"
     
     # Create/recreate collection
-    logger.info(f"📦 Creating collection '{collection_name}'...")
+    # Kiểm tra xem kho đã có chưa (Không dùng recreate nữa)
+    logger.info(f"📦 Checking collection '{collection_name}'...")
     try:
-        client.recreate_collection(
-            collection_name=collection_name,
-            vectors_config=VectorParams(size=768, distance=Distance.COSINE)
-        )
-        logger.info("   ✓ Collection created")
+        if not client.collection_exists(collection_name):
+            client.create_collection(
+                collection_name=collection_name,
+                vectors_config=VectorParams(size=384, distance=Distance.COSINE)
+            )
+            logger.info("   ✓ Collection created (384D)")
+        else:
+            logger.info("   ✓ Collection already exists, appending data...")
     except Exception as e:
-        logger.error(f"   ❌ Failed to create collection: {str(e)}")
+        logger.error(f"   ❌ Failed to check/create collection: {str(e)}")
         return
     
     # Load documents

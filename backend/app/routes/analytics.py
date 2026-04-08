@@ -15,6 +15,7 @@ from app.utils.dependencies import get_current_active_user
 
 
 router = APIRouter(
+    prefix="/analytics",
     tags=["Analytics"]
 )
 

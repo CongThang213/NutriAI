@@ -3,6 +3,7 @@ Chat Service - RAG Pipeline
 Retrieval-Augmented Generation for nutrition Q&A
 """
 
+
 import google.generativeai as genai
 from typing import Dict, Optional, List
 import logging
@@ -23,179 +24,88 @@ class ChatService:
     @staticmethod
     def preprocess_query(query: str) -> str:
         """
-        Extract key terms from Vietnamese question for better semantic search
-        
-        Removes question words and patterns to improve search relevance.
-        
-        Examples:
-            "Thịt bò có bao nhiêu calories?" → "Thịt bò calories"
-            "Cam có chứa vitamin C không?" → "Cam vitamin C"
-            "Cơm trắng carbs bao nhiêu?" → "Cơm trắng carbs"
-        
-        Args:
-            query: Original Vietnamese question
-        
-        Returns:
-            Processed query with key terms only
+        Làm sạch câu hỏi tiếng Việt để tìm kiếm chính xác hơn
         """
-        processed = query
-        
-        # "có chứa X không" → "X"
-        processed = re.sub(r'có\s+chứa\s+([\w\s]+?)\s+không', r'\1', processed)
-        
-        # Remove common question words
+        processed = query.lower()
+        # Loại bỏ các cụm từ hỏi phổ biến để lấy từ khóa chính
         patterns = [
-            r'\bcó bao nhiêu\b', r'\bbao nhiêu\b', r'\bchứa\b',
-            r'\bcó\b', r'\bkhông\b', r'\bgiá trị\b', r'\blượng\b', r'\bhàm lượng\b'
+            r'có bao nhiêu', r'bao nhiêu', r'chứa', r'hàm lượng', 
+            r'giá trị', r'lượng', r'calo', r'calories', r'kcal'
         ]
         for pattern in patterns:
             processed = re.sub(pattern, '', processed)
         
-        # Remove punctuation and clean whitespace
         processed = re.sub(r'[?!,.]', '', processed)
-        processed = ' '.join(processed.split())
-        
         return processed.strip()
     
     def __init__(self, api_key: str, retrieval_service: RetrievalService):
-        """
-        Initialize chat service
-        
-        Args:
-            api_key: Google AI API key
-            retrieval_service: RetrievalService for document retrieval
-        """
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('models/gemini-2.5-flash')
+        
+        # ÉP CHẠY BẢN 2.5 (Bản duy nhất tài khoản bạn còn được 5 request/phút)
+        model_id = 'gemini-2.5-flash'
+        
+        self.model = genai.GenerativeModel(model_id)
         self.model_with_tools = genai.GenerativeModel(
-            'models/gemini-2.5-flash',
+            model_id,
             tools=[TOOLS]
         )
         self.retrieval = retrieval_service
         self.function_tools = FunctionCallingTools(retrieval_service)
         
-        logger.info(f"✅ ChatService initialized with Gemini 2.5 Flash + 9 Function Calling tools (⭐ Updated - Task 11)")
-    
+        logger.info(f"✅ ChatService initialized with {model_id}")
+
     async def answer_question(
         self,
         question: str,
         user_context: Optional[Dict] = None,
-        top_k: int = 3,
-        score_threshold: float = 0.35,
+        top_k: int = 15, # Tăng top_k lên để AI có nhiều dữ liệu hơn
+        score_threshold: float = 0.2, # Hạ threshold xuống một chút để dễ tìm thấy tài liệu hơn
         conversation_context: Optional[str] = None
     ) -> Dict:
-        """
-        Answer nutrition question using RAG pipeline (⭐ UPDATED - Task 9!)
-        
-        Pipeline:
-        1. Retrieve relevant documents from knowledge base
-        2. Build prompt with context, user info, and conversation history
-        3. Generate answer using Gemini
-        
-        Args:
-            question: User's nutrition question
-            user_context: Optional user info (weight, goals, etc.)
-            top_k: Number of documents to retrieve
-            score_threshold: Minimum relevance score for documents
-            conversation_context: Optional conversation history (NEW!)
-        
-        Returns:
-            Dict with keys:
-                - answer: Generated answer text
-                - sources: List of source documents used
-                - processing_time_ms: Total processing time
-                - retrieved_docs: Number of docs retrieved
-        
-        Example:
-            >>> chat = ChatService(api_key="...", retrieval=...)
-            >>> result = await chat.answer_question("Phở bò có bao nhiêu calo?")
-            >>> print(result['answer'])
-            'Một tô phở bò (500g) có khoảng 450-550 calories...'
-        """
         start_time = time.time()
         
-        if not question or not question.strip():
-            logger.warning("Empty question provided")
-            return {
-                "answer": "Xin lỗi, tôi cần một câu hỏi cụ thể để trả lời.",
-                "sources": [],
-                "processing_time_ms": 0,
-                "retrieved_docs": 0
-            }
-        
-        logger.info(f"🤖 Processing question: {question[:100]}...")
-        if conversation_context:
-            logger.debug(f"   With conversation context ({len(conversation_context)} chars)")
-        
         try:
-            # Step 1: Preprocess query for better search
+            # Bước 1: Tiền xử lý câu hỏi
             processed_query = self.preprocess_query(question)
-            if processed_query != question:
-                logger.debug(f"   Processed: {processed_query}")
             
-            # Step 2: Retrieve relevant documents
-            logger.debug(f"📚 Retrieving top {top_k} documents (threshold: {score_threshold})...")
+            # Bước 2: Tìm kiếm trong Qdrant
+            # Lưu ý: Nếu tìm ra 0 docs, hãy chắc chắn bạn đã đổi model sang Multilingual và Re-seed!
             docs = self.retrieval.search(
-                query=processed_query,
+                query=processed_query if processed_query else question,
                 top_k=top_k,
                 score_threshold=score_threshold
             )
             
-            logger.info(f"   Retrieved {len(docs)} relevant documents")
+            logger.info(f"📚 Retrieved {len(docs)} documents for: {processed_query}")
             
-            # Step 3: Build prompt with context and conversation history
+            # Bước 3: Dựng Prompt
             prompt = build_chatbot_prompt(
                 question=question,
                 context_docs=docs,
                 user_context=user_context,
-                conversation_context=conversation_context  # NEW!
+                conversation_context=conversation_context
             )
             
-            logger.debug(f"   Prompt length: {len(prompt)} chars")
-            
-            # Step 3: Generate answer
-            logger.debug("🧠 Generating answer with Gemini...")
-            response = self.model.generate_content(
-                prompt,
-                generation_config={
-                    "temperature": 0.7,
-                    "max_output_tokens": 500,
-                    "top_p": 0.95,
-                    "top_k": 40
-                }
-            )
-            
+            # Bước 4: Gọi Gemini
+            response = self.model.generate_content(prompt)
             answer_text = response.text
             
-            # Calculate processing time
             processing_time = int((time.time() - start_time) * 1000)
-            
-            logger.info(f"✅ Answer generated in {processing_time}ms")
             
             return {
                 "answer": answer_text,
-                "sources": [
-                    {
-                        "title": doc["title"],
-                        "relevance_score": doc["score"]
-                    }
-                    for doc in docs
-                ],
+                "sources": [{"title": d["title"], "relevance_score": d["score"]} for d in docs],
                 "processing_time_ms": processing_time,
                 "retrieved_docs": len(docs)
             }
             
         except Exception as e:
-            processing_time = int((time.time() - start_time) * 1000)
             logger.error(f"❌ Failed to answer question: {str(e)}")
-            
-            # Graceful fallback
             return {
-                "answer": f"Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Lỗi: {str(e)}",
+                "answer": f"Xin lỗi, tôi gặp lỗi: {str(e)}",
                 "sources": [],
-                "processing_time_ms": processing_time,
-                "retrieved_docs": 0,
-                "error": str(e)
+                "processing_time_ms": 0,
+                "retrieved_docs": 0
             }
     
     def answer_question_sync(

@@ -32,8 +32,6 @@ from app.routes import meal_plan
 from app.routes import analytics
 from app.routes import uploads
 from app.routes import recipe
-from app.routes import recommend
-
 
 
 # Khởi tạo Logger để ghi lại vết lỗi hệ thống
@@ -142,7 +140,7 @@ app.include_router(food_log.router, prefix="/api/v1")  # Food & weight logging
 app.include_router(meal_plan.router, prefix="/api/v1") # Meal planning
 app.include_router(analytics.router, prefix="/api/v1") # Analytics
 app.include_router(uploads.router, prefix="/api/v1") # File uploads
-app.include_router(recommend.router, prefix="/api") # Food recommendation (Module 3)
+app.include_router(recipe.router, prefix="/api/v1") # Recipe management
 
 # Admin routes
 app.include_router(admin.router)

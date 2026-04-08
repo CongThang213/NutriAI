@@ -136,7 +136,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(vision.router)
 app.include_router(nutrition.router)
 app.include_router(chat.router, prefix="/api/v1")  # Task 6: RAG Chatbot
-app.include_router(analytics.router)  # Task 10: Analytics Insights
+app.include_router(analytics.router, prefix="/api/v1")  # Task 10: Analytics Insights
 
 
 # === STARTUP EVENT ===
@@ -167,13 +167,13 @@ async def startup_event():
         logger.warning("⚠️  Database connection failed - Nutrition search unavailable")
     
     # Initialize chat services (Module 6)
-    # try:
-    #     from app.routes.chat import initialize_chat_services
-    #     initialize_chat_services()
-    #     logger.info("✅ RAG Chatbot services initialized")
-    # except Exception as e:
-    #     logger.warning(f"⚠️  Chatbot initialization failed: {str(e)}")
-    #     logger.warning("⚠️  Chatbot will be unavailable until Qdrant is running")
+    try:
+        from app.routes.chat import initialize_chat_services
+        initialize_chat_services()
+        logger.info("✅ RAG Chatbot services initialized")
+    except Exception as e:
+        logger.warning(f"⚠️  Chatbot initialization failed: {str(e)}")
+        logger.warning("⚠️  Chatbot will be unavailable until Qdrant is running")
     
     logger.info("=" * 60)
 

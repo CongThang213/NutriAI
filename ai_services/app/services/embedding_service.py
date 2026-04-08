@@ -1,6 +1,9 @@
 """
 Embedding Service - Gemini Text Embeddings
 Convert text to 768-dimensional vectors for semantic search
+
+Note: For RAG/retrieval, use LocalEmbeddingService instead (384-dim, faster, no API)
+This service is kept for reference and can be used for other applications
 """
 
 import google.generativeai as genai

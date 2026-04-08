@@ -100,7 +100,7 @@ class ChatRequest(BaseModel):
     question: str = Field(..., description="Nutrition question", min_length=1, max_length=500)
     session_id: Optional[str] = Field(None, description="Session ID for conversation continuity (⭐ NEW - Task 9!)")
     user_context: Optional[UserContext] = Field(None, description="Optional user context")
-    top_k: Optional[int] = Field(3, description="Number of documents to retrieve", ge=1, le=10)
+    top_k: Optional[int] = Field(3, description="Number of documents to retrieve", ge=1, le=50)
     score_threshold: Optional[float] = Field(0.35, description="Minimum relevance score (optimized for Vietnamese)", ge=0.0, le=1.0)
     
     class Config:

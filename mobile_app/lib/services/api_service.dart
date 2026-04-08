@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:demo/models/user_draft.dart';
 import 'storage.dart';
+import 'package:demo/models/recipe.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -35,8 +36,8 @@ class ApiService {
     _dio = Dio(
       BaseOptions(
         baseUrl: mainBackendUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 60),
         validateStatus: (status) => status! < 500,
         headers: {
           'Accept': 'application/json',
@@ -464,7 +465,6 @@ class ApiService {
 
   Future<Map<String, dynamic>> askNutriAI(String question) async {
     try {
-
       final response = await _dio.post(
         '${aiBackendUrl}/api/v1/chat/ask',
         data: {
@@ -473,6 +473,15 @@ class ApiService {
           'top_k': 3,
           'score_threshold': 0.35,
         },
+        // 👇 THÊM ĐOẠN OPTIONS NÀY ĐỂ ÉP ĐỌC CHUẨN TIẾNG VIỆT (UTF-8)
+        options: Options(
+          headers: {
+            "Accept": "application/json; charset=utf-8",
+            "Content-Type": "application/json; charset=utf-8",
+          },
+          // Báo cho Dio biết kết quả trả về chắc chắn là JSON
+          responseType: ResponseType.json,
+        ),
       );
 
       if (response.statusCode == 200) {
@@ -482,6 +491,122 @@ class ApiService {
       return {"success": false, "message": "AI đang bận, vui lòng thử lại!"};
     } catch (e) {
       return {"success": false, "message": "Lỗi kết nối AI: $e"};
+    }
+  }
+
+  // ================= ANALYTICS AI =================
+  Future<Map<String, dynamic>> getWeeklyAiInsights() async {
+    try {
+      // 1. Lấy token thật từ Storage của bạn
+      final token = await _getValidAccessToken();
+
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Vui lòng đăng nhập lại'};
+      }
+
+      // 2. Gọi sang cổng 8001 (aiBackendUrl) thay vì cổng chính 8000
+      final response = await _dio.post(
+        '$aiBackendUrl/api/v1/analytics/weekly-insights?language=vi',
+        options: Options(
+          headers: {"Authorization": "Bearer $token"},
+          // AI cần thời gian dài để suy nghĩ (60 giây)
+          receiveTimeout: const Duration(seconds: 60),
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': response.data};
+      }
+      return {
+        'success': false,
+        'message': 'Lỗi server (${response.statusCode})',
+      };
+    } catch (e) {
+      print("🚨 LỖI GET WEEKLY AI INSIGHTS: $e");
+
+      if (e is DioException) {
+        if (e.response != null) {
+          return {'success': false, 'message': 'Lỗi API: ${e.response?.data}'};
+        }
+        if (e.type == DioExceptionType.receiveTimeout) {
+          return {
+            'success': false,
+            'message': 'AI đang bận phân tích, vui lòng thử lại sau.',
+          };
+        }
+      }
+      return {'success': false, 'message': 'Không thể kết nối tới AI'};
+    }
+  }
+
+  // 1. Lấy danh sách công thức - Thêm xử lý an toàn
+  Future<List<Recipe>> getRecipes({
+    String? category,
+    String? difficulty,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/v1/recipes',
+        queryParameters: {
+          if (category != null) 'category': category,
+          if (difficulty != null) 'difficulty': difficulty,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        // Kiểm tra xem dữ liệu trả về là List hay Map chứa List
+        final List data;
+        if (response.data is List) {
+          data = response.data;
+        } else if (response.data is Map && response.data.containsKey('data')) {
+          data = response.data['data'];
+        } else {
+          return [];
+        }
+
+        return data.map((e) => Recipe.fromJson(e)).toList();
+      }
+      return [];
+    } catch (e) {
+      debugPrint("🚨 Lỗi getRecipes: $e");
+      return [];
+    }
+  }
+
+  // 2. Lấy chi tiết món ăn
+  Future<Recipe?> getRecipeDetail(String id) async {
+    try {
+      final response = await _dio.get('/api/v1/recipes/$id');
+      if (response.statusCode == 200 && response.data != null) {
+        return Recipe.fromJson(response.data);
+      }
+      return null;
+    } catch (e) {
+      debugPrint("🚨 Lỗi getRecipeDetail: $e");
+      return null;
+    }
+  }
+
+  // 3. TÍNH NĂNG XỊN: Tìm món theo thực phẩm có sẵn
+  // Sửa lại theo đúng Schema MatchIngredientsResponse của Backend
+  Future<Map<String, dynamic>> matchIngredients(List<String> foodIds) async {
+    try {
+      final response = await _dio.post(
+        '/api/v1/recipes/match-ingredients',
+        data: {'ingredient_ids': foodIds, 'min_match_score': 0.5, 'limit': 20},
+      );
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'matches': response.data['matches'] ?? [],
+          'total_count': response.data['total_count'] ?? 0,
+        };
+      }
+      return {'success': false, 'message': 'Lỗi server'};
+    } catch (e) {
+      debugPrint("🚨 Lỗi matchIngredients: $e");
+      return {'success': false, 'message': e.toString()};
     }
   }
 

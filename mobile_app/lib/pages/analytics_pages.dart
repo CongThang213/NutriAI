@@ -18,6 +18,8 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   static const Color accentRed = Color(0xFFEF4444);
 
   bool _isLoading = true;
+  bool _isAiLoading = true; // 👈 Cờ báo hiệu AI đang suy nghĩ
+  Map<String, dynamic>? _aiInsights; // 👈 Chứa dữ liệu AI trả về
   int _streakDays = 0;
 
   // Averages
@@ -29,7 +31,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   // Chart Data
   List<FlSpot> _chartSpots = [];
 
-  // Target (Giả sử mặc định là 2000, sau này lấy từ UserGoal)
+  // Target
   final double _targetCalories = 2000;
 
   @override
@@ -38,8 +40,23 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     _loadAnalyticsData();
   }
 
+  // 💡 GỌI SONG SONG 2 API: Biểu đồ (nhanh) và AI (chậm)
   Future<void> _loadAnalyticsData() async {
+    setState(() {
+      _isLoading = true;
+      _isAiLoading = true;
+    });
+
     final api = ApiService();
+
+    // Gọi hàm lấy biểu đồ
+    _fetchChartData(api);
+    // Gọi hàm hỏi AI
+    _fetchAiInsights(api);
+  }
+
+  // 💡 HÀM 1: Lấy dữ liệu vẽ biểu đồ (Cũ của bạn)
+  Future<void> _fetchChartData(ApiService api) async {
     final result = await api.getWeeklySummary();
 
     if (result['success'] == true && mounted) {
@@ -50,22 +67,18 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
       double totalCal = 0, totalP = 0, totalC = 0, totalF = 0;
       List<FlSpot> spots = [];
 
-      // 1. Tạo bản đồ dữ liệu để tra cứu nhanh theo ngày (định dạng YYYY-MM-DD)
       Map<String, dynamic> dataMap = {};
       for (var day in dailyNutrition) {
         dataMap[day['date']] = day;
       }
 
-      // 2. Chạy vòng lặp CỐ ĐỊNH 7 ngày (từ 6 ngày trước -> Hôm nay)
       DateTime today = DateTime.now();
       for (int i = 0; i < 7; i++) {
-        // Lùi dần về quá khứ để lấy ngày
         DateTime currentDay = today.subtract(Duration(days: 6 - i));
         String dateString =
             "${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}";
 
         if (dataMap.containsKey(dateString)) {
-          // Nếu ngày đó có ăn -> Lấy calo thực tế
           final dayData = dataMap[dateString];
           final cal = (dayData['total_calories'] ?? 0).toDouble();
 
@@ -76,12 +89,10 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
 
           spots.add(FlSpot(i.toDouble(), cal));
         } else {
-          // Ngày nào chưa dùng app thì mặc định 0 kcal
           spots.add(FlSpot(i.toDouble(), 0));
         }
       }
 
-      // Tính trung bình (chỉ chia cho những ngày THỰC TẾ có log đồ ăn để không bị hạ thấp trung bình)
       int daysCount = dailyNutrition.isNotEmpty ? dailyNutrition.length : 1;
 
       setState(() {
@@ -91,7 +102,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
         _avgCarbs = totalC / daysCount;
         _avgFat = totalF / daysCount;
         _chartSpots = spots;
-        _isLoading = false;
+        _isLoading = false; // Tắt loading của biểu đồ
       });
     } else {
       if (mounted) {
@@ -103,6 +114,20 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
           ),
         );
       }
+    }
+  }
+
+  // 💡 HÀM 2: Xin lời khuyên từ AI (Mới)
+  Future<void> _fetchAiInsights(ApiService api) async {
+    final result = await api
+        .getWeeklyAiInsights(); // Gọi hàm AI trong api_service.dart
+    if (mounted) {
+      setState(() {
+        if (result['success'] == true) {
+          _aiInsights = result['data'];
+        }
+        _isAiLoading = false; // Tắt loading của AI
+      });
     }
   }
 
@@ -159,6 +184,8 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                             _buildMacroPieChartCard(),
                             const SizedBox(height: 16),
                             _buildStreakCard(),
+                            const SizedBox(height: 16), // Khoảng cách
+                            _buildAiAdviceCard(), // 💡 THẺ AI ĐƯỢC CHÈN VÀO ĐÂY
                           ],
                         ),
                       ),
@@ -207,9 +234,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildAverageCard() {
-    // Tính % hoàn thành (tối đa 1.0)
     double calPercent = (_avgCalories / _targetCalories).clamp(0.0, 1.0);
-    // Giả sử Target Protein là 120g, Carbs 250g, Fat 65g
     double proPercent = (_avgProtein / 120).clamp(0.0, 1.0);
     double carPercent = (_avgCarbs / 250).clamp(0.0, 1.0);
     double fatPercent = (_avgFat / 65).clamp(0.0, 1.0);
@@ -403,13 +428,10 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      interval:
-                          1, // 💡 FIX 1: Ép khoảng cách các trục luôn là 1 (0, 1, 2, 3...) để không bị lặp N1 N1
+                      interval: 1,
                       getTitlesWidget: (value, meta) {
-                        // Đảm bảo giá trị value không vượt quá giới hạn (0 đến 6)
                         if (value < 0 || value > 6)
                           return const SizedBox.shrink();
-
                         return Padding(
                           padding: const EdgeInsets.only(top: 8.0),
                           child: Text(
@@ -429,8 +451,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                   LineChartBarData(
                     spots: _chartSpots,
                     isCurved: true,
-                    preventCurveOverShooting:
-                        true, 
+                    preventCurveOverShooting: true,
                     color: primary,
                     barWidth: 3,
                     isStrokeCapRound: true,
@@ -450,13 +471,11 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildMacroPieChartCard() {
-    // Tính calo từ các macro (Protein: 4 cal/g, Carbs: 4 cal/g, Fat: 9 cal/g)
     double pCal = _avgProtein * 4;
     double cCal = _avgCarbs * 4;
     double fCal = _avgFat * 9;
     double totalMacroCal = pCal + cCal + fCal;
 
-    // Tính % an toàn để tránh lỗi chia cho 0
     double pPercent = totalMacroCal > 0 ? (pCal / totalMacroCal) * 100 : 0;
     double cPercent = totalMacroCal > 0 ? (cCal / totalMacroCal) * 100 : 0;
     double fPercent = totalMacroCal > 0 ? (fCal / totalMacroCal) * 100 : 0;
@@ -641,6 +660,120 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     );
   }
 
+  // 💡 GIAO DIỆN THẺ LỜI KHUYÊN AI (MỚI)
+  Widget _buildAiAdviceCard() {
+    // Đang chờ Gemini trả lời
+    if (_isAiLoading) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.blue.shade200),
+        ),
+        child: const Column(
+          children: [
+            CircularProgressIndicator(color: accentBlue),
+            SizedBox(height: 16),
+            Text(
+              "Chuyên gia AI đang phân tích dữ liệu 7 ngày qua của bạn...",
+              style: TextStyle(color: accentBlue, fontWeight: FontWeight.w500),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Nếu lỗi hoặc rỗng
+    if (_aiInsights == null) return const SizedBox.shrink();
+
+    final List recommendations = _aiInsights!['recommendations'] ?? [];
+
+    // Hiện lời khuyên
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.blue.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.auto_awesome, color: accentBlue, size: 24),
+              SizedBox(width: 8),
+              Text(
+                'NutriAI Phân Tích',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: accentBlue,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Lời nhận xét tổng quan
+          Text(
+            _aiInsights!['summary'] ?? 'Chưa có phân tích cho tuần này.',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
+          ),
+
+          if (recommendations.isNotEmpty) ...[
+            const Divider(height: 30, color: Colors.black12),
+            const Text(
+              "💡 Lời khuyên cho tuần tới:",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...recommendations.map(
+              (rec) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.check_circle_outline,
+                        color: accentBlue,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        rec.toString(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildBottomButton() {
     return Positioned(
       bottom: 20,
@@ -660,7 +793,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
           ],
         ),
         child: InkWell(
-          onTap: () => _loadAnalyticsData(), // Bấm vào để refresh dữ liệu
+          onTap: () => _loadAnalyticsData(),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
