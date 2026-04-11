@@ -133,8 +133,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # === REGISTER ROUTERS ===
-app.include_router(vision.router)
-app.include_router(nutrition.router)
+app.include_router(vision.router, prefix="/api/v1")  # Task 5: AI Vision
+app.include_router(nutrition.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")  # Task 6: RAG Chatbot
 app.include_router(analytics.router, prefix="/api/v1")  # Task 10: Analytics Insights
 

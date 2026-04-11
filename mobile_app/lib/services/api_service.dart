@@ -1,8 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:demo/models/user_draft.dart';
-import 'storage.dart';
 import 'package:demo/models/recipe.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -30,14 +31,14 @@ class ApiService {
   }
 
   late final Dio _dio;
-  final Storage _storage = Storage();
 
   void _initDio() {
     _dio = Dio(
       BaseOptions(
         baseUrl: mainBackendUrl,
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 60),
+        connectTimeout: const Duration(seconds: 120),
+        receiveTimeout: const Duration(seconds: 120),
+        sendTimeout: const Duration(seconds: 120),
         validateStatus: (status) => status! < 500,
         headers: {
           'Accept': 'application/json',
@@ -46,6 +47,7 @@ class ApiService {
       ),
     );
 
+    // 💡 INTERCEPTOR HOẠT ĐỘNG HOÀN HẢO Ở ĐÂY
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -139,14 +141,10 @@ class ApiService {
         data: {"email": email, "password": password},
       );
       if (response.statusCode == 200) {
-        await _storage.write(
-          key: 'access_token',
-          value: response.data['access_token'],
-        );
-        await _storage.write(
-          key: 'refresh_token',
-          value: response.data['refresh_token'],
-        );
+        // CẤT VÀO KÉT SẮT CHUẨN
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('access_token', response.data['access_token']);
+        await prefs.setString('refresh_token', response.data['refresh_token']);
         return {"success": true};
       }
       return {"success": false, "message": "Sai tài khoản"};
@@ -216,19 +214,23 @@ class ApiService {
   // ================= TOKEN HELPERS =================
 
   Future<String?> _getValidAccessToken() async {
-    return await _storage.read(key: 'access_token');
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('access_token');
   }
 
   Future<String?> _refreshTokens() async {
-    final refreshToken = await _storage.read(key: 'refresh_token');
+    final prefs = await SharedPreferences.getInstance();
+    final refreshToken = prefs.getString('refresh_token');
     if (refreshToken == null) return null;
+
     try {
       final response = await Dio(
         BaseOptions(baseUrl: mainBackendUrl),
       ).post('/auth/refresh', queryParameters: {'refresh_token': refreshToken});
+
       if (response.statusCode == 200) {
         final newAccess = response.data['access_token'];
-        await _storage.write(key: 'access_token', value: newAccess);
+        await prefs.setString('access_token', newAccess);
         return newAccess;
       }
     } catch (_) {}
@@ -509,8 +511,9 @@ class ApiService {
         '$aiBackendUrl/api/v1/analytics/weekly-insights?language=vi',
         options: Options(
           headers: {"Authorization": "Bearer $token"},
-          // AI cần thời gian dài để suy nghĩ (60 giây)
-          receiveTimeout: const Duration(seconds: 60),
+
+          receiveTimeout: const Duration(seconds: 120),
+          sendTimeout: const Duration(seconds: 120),
         ),
       );
 
@@ -554,7 +557,6 @@ class ApiService {
       );
 
       if (response.statusCode == 200) {
-        // Kiểm tra xem dữ liệu trả về là List hay Map chứa List
         final List data;
         if (response.data is List) {
           data = response.data;
@@ -563,7 +565,6 @@ class ApiService {
         } else {
           return [];
         }
-
         return data.map((e) => Recipe.fromJson(e)).toList();
       }
       return [];
@@ -574,9 +575,12 @@ class ApiService {
   }
 
   // 2. Lấy chi tiết món ăn
+
   Future<Recipe?> getRecipeDetail(String id) async {
     try {
+      // 💡 KHÔNG CẦN CHÈN TOKEN THỦ CÔNG NỮA! Interceptor đã làm thay bạn.
       final response = await _dio.get('/api/v1/recipes/$id');
+
       if (response.statusCode == 200 && response.data != null) {
         return Recipe.fromJson(response.data);
       }
@@ -610,7 +614,67 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> analyzeFoodImage(
+    XFile image, {
+    String? hint,
+  }) async {
+    try {
+      final token = await _getValidAccessToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Vui lòng đăng nhập lại'};
+      }
+
+      // Đọc ảnh thành dạng byte (Cách này chạy mượt trên cả Web và Điện thoại)
+      final bytes = await image.readAsBytes();
+      final multipartFile = MultipartFile.fromBytes(
+        bytes,
+        filename: image.name.isEmpty ? 'food_image.jpg' : image.name,
+      );
+
+      // Đóng gói thành Form-Data
+      final formData = FormData.fromMap({
+        'image': multipartFile,
+        if (hint != null && hint.isNotEmpty) 'user_hint': hint,
+      });
+
+      // Bắn API lên Backend
+      final response = await _dio.post(
+        '$aiBackendUrl/api/v1/vision/analyze',
+        data: formData,
+        options: Options(
+          headers: {"Authorization": "Bearer $token"},
+          sendTimeout: const Duration(seconds: 60), // AI cần thời gian nhìn ảnh
+          receiveTimeout: const Duration(seconds: 60),
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': response.data};
+      }
+      return {
+        'success': false,
+        'message': 'Lỗi server: ${response.statusCode}',
+      };
+    } catch (e) {
+      if (e is DioException) {
+        if (e.response?.statusCode == 429) {
+          return {
+            'success': false,
+            'message': 'Hệ thống đang bận, vui lòng chờ 1 phút.',
+          };
+        }
+        return {
+          'success': false,
+          'message': e.response?.data?['detail'] ?? 'Lỗi kết nối mạng.',
+        };
+      }
+      return {'success': false, 'message': 'Lỗi: $e'};
+    }
+  }
+
   Future<void> logout() async {
-    await _storage.deleteAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('access_token');
+    await prefs.remove('refresh_token');
   }
 }

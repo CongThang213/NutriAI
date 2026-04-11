@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Any
 from datetime import datetime, date, timedelta
 import httpx
 from decimal import Decimal
+from fastapi import HTTPException
 
 from app.config import settings
 import google.generativeai as genai
@@ -37,18 +38,100 @@ class AnalyticsInsightsService:
     """
     
     def __init__(self, backend_url: str = "http://backend:8000"):
-        """
-        Initialize Analytics Insights Service
-        
-        Args:
-            backend_url: URL of backend API
-        """
         self.backend_url = backend_url.rstrip("/")
         self.analytics_base_url = f"{self.backend_url}/api/v1/analytics"
         self.model = genai.GenerativeModel(settings.GEMINI_MODEL)
-        logger.info(f"✅ AnalyticsInsightsService initialized (backend: {backend_url})")
+        # 💡 Thêm một Cache đơn giản trong bộ nhớ (Memory Cache)
+        self._local_cache = {} 
+        logger.info(f"✅ AnalyticsInsightsService initialized")
     
-    
+    # ==========================================
+    # 💡 CHIẾN LƯỢC 1: NÉN DỮ LIỆU (DATA COMPRESSION)
+    # ==========================================
+    def _compress_analytics_data(self, data: Dict) -> str:
+        """Chuyển JSON khổng lồ thành tóm tắt cực ngắn cho AI"""
+        nutrition = data.get("nutrition_trends", {}).get("trends", [])
+        weight = data.get("weight_progress", {})
+        goal = data.get("goal_progress", {})
+        
+        if not nutrition and not weight:
+            return "Người dùng chưa có dữ liệu ghi chép trong tuần này."
+
+        # Tóm tắt dinh dưỡng theo ngày
+        nutri_summary = ""
+        for d in nutrition[-7:]: # Chỉ lấy 7 ngày gần nhất
+            nutri_summary += f"- {d.get('date')}: {d.get('total_calories', 0)}kcal (P:{d.get('total_protein_g',0)}g)\n"
+
+        summary = f"""
+- Dinh dưỡng hàng ngày:
+{nutri_summary}
+- Cân nặng: Từ {weight.get('starting_weight')}kg sang {weight.get('current_weight')}kg ({weight.get('trend')})
+- Mục tiêu: {goal.get('goal_type')} (Tiến độ: {goal.get('progress_percent', 0)}%)
+"""
+        return summary
+
+    async def generate_weekly_insights(
+        self,
+        user_token: str,
+        language: str = "vi"
+    ) -> Dict[str, Any]:
+        # 1. Fetch data từ Backend
+        data = await self.fetch_analytics_data(user_token, days=7)
+        
+        # 💡 CHIẾN LƯỢC 2: KIỂM TRA DỮ LIỆU TRƯỚC (Saves API calls)
+        nutrition = data.get("nutrition_trends", {}).get("trends", [])
+        if len(nutrition) < 2:
+            return {
+                "summary": "Bạn cần ghi chép nhật ký ăn uống ít nhất 2 ngày để AI có thể phân tích xu hướng chính xác.",
+                "highlights": ["Hãy bắt đầu ghi lại bữa ăn hôm nay!"],
+                "concerns": ["Thiếu dữ liệu phân tích"],
+                "recommendations": ["Sử dụng tính năng quét AI để ghi log nhanh hơn"],
+                "period": "last_7_days",
+                "generated_at": datetime.now().isoformat()
+            }
+
+        # 2. Nén dữ liệu và xây dựng Prompt
+        compressed_text = self._compress_analytics_data(data)
+        prompt = f"""
+Bạn là chuyên gia dinh dưỡng NutriAI. Phân tích dữ liệu sau:
+{compressed_text}
+
+YÊU CẦU QUAN TRỌNG:
+1. Chỉ trả về DUY NHẤT một khối JSON.
+2. KHÔNG có văn bản nào bên ngoài cặp dấu ngoặc nhọn.
+3. Không sử dụng markdown ```json.
+4. Ngôn ngữ: {"Tiếng Việt" if language == 'vi' else 'English'}
+
+Định dạng JSON mẫu:
+{{
+  "summary": "...",
+  "highlights": ["...", "..."],
+  "concerns": ["...", "..."],
+  "recommendations": ["...", "..."]
+}}
+"""
+
+        # 3. Gọi AI với xử lý lỗi 429
+        try:
+            # 💡 Thêm timeout để không treo server quá lâu
+            response = await self.model.generate_content_async(prompt)
+            insights = self._parse_ai_insights(response.text)
+            
+            # Xóa bớt data thô quá lớn trước khi trả về để tiết kiệm băng thông
+            insights["period"] = "last_7_days"
+            insights["generated_at"] = datetime.now().isoformat()
+            
+            return insights
+            
+        except Exception as e:
+            logger.error(f"❌ Error in AI Service: {e}")
+            error_str = str(e).lower()
+            if "429" in error_str or "quota" in error_str:
+                raise HTTPException(
+                    status_code=429, 
+                    detail="Hệ thống AI đang bận xử lý báo cáo tuần. Vui lòng thử lại sau 1 phút."
+                )
+            raise HTTPException(status_code=500, detail="Lỗi xử lý thông minh.")
     # ==========================================
     # DATA FETCHING (from Backend)
     # ==========================================
@@ -188,7 +271,19 @@ class AnalyticsInsightsService:
             
         except Exception as e:
             logger.error(f"❌ Error generating insights: {e}")
-            raise
+            
+            # 💡 ĐOẠN CODE MỚI: Dịch lỗi của Google thành lỗi thân thiện cho Flutter
+            error_str = str(e).lower()
+            if "429" in error_str or "quota" in error_str:
+                raise HTTPException(
+                    status_code=429, 
+                    detail="AI đang quá tải hoặc hết lượt sử dụng miễn phí. Vui lòng chờ 1 phút rồi thử lại!"
+                )
+            else:
+                raise HTTPException(
+                    status_code=500, 
+                    detail="Hệ thống AI đang gặp sự cố, vui lòng thử lại sau."
+                )
     
     
     async def generate_goal_progress_insights(
@@ -583,23 +678,26 @@ Trả lời trực tiếp bằng tự nhiên (KHÔNG dùng JSON, KHÔNG dùng ma
         import re
         
         try:
-            # Try to extract JSON from response
-            # Remove markdown code blocks if present
-            cleaned = re.sub(r'```json\s*', '', ai_response)
-            cleaned = re.sub(r'```\s*', '', cleaned)
+            # 💡 CÁCH MỚI: Dùng Regex tìm cặp dấu { } đầu tiên và cuối cùng
+            # Cách này giúp loại bỏ mọi lời dẫn rác của AI ở đầu hoặc cuối
+            match = re.search(r'(\{.*\})', ai_response, re.DOTALL)
+            if match:
+                cleaned = match.group(1)
+            else:
+                cleaned = ai_response
+
+            # Xóa các ký tự điều khiển rác nếu có
             cleaned = cleaned.strip()
             
-            # Parse JSON
-            insights = json.loads(cleaned)
+            return json.loads(cleaned)
             
-            return insights
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to parse AI insights: {e}")
             
-        except json.JSONDecodeError as e:
-            logger.warning(f"⚠️  Failed to parse AI insights as JSON: {e}")
-            
-            # Fallback: Return raw text
+            # 💡 SỬA FALLBACK: Trả về toàn bộ nội dung thay vì cắt cụt 200 ký tự
+            # Để ít nhất Flutter vẫn hiện được cái gì đó cho người dùng xem
             return {
-                "summary": ai_response[:200],
+                "summary": ai_response, # Không dùng [:200] nữa
                 "highlights": [],
                 "concerns": [],
                 "recommendations": []

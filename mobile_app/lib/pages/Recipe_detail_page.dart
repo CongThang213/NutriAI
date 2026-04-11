@@ -61,7 +61,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
             actions: [
               IconButton(
                 icon: Icon(
-                  _currentRecipe.isFavorited ? Icons.favorite : Icons.favorite_border,
+                  _currentRecipe.isFavorited
+                      ? Icons.favorite
+                      : Icons.favorite_border,
                   color: _currentRecipe.isFavorited ? Colors.red : Colors.white,
                 ),
                 onPressed: _toggleFavorite,
@@ -74,7 +76,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
                 child: Image.network(
                   _currentRecipe.imageUrl ?? '',
                   fit: BoxFit.cover,
-                  errorBuilder: (c, e, s) => Container(color: Colors.grey[300], child: const Icon(Icons.restaurant)),
+                  errorBuilder: (c, e, s) => Container(
+                    color: Colors.grey[300],
+                    child: const Icon(Icons.restaurant),
+                  ),
                 ),
               ),
             ),
@@ -89,12 +94,19 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
                   // 2. Tiêu đề và Category
                   Text(
                     _currentRecipe.category.toUpperCase(),
-                    style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _currentRecipe.nameVi,
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -105,19 +117,36 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
                   // 4. Danh sách Nguyên liệu
                   const Row(
                     children: [
-                      Icon(Icons.shopping_basket_outlined, color: Colors.orange),
+                      Icon(
+                        Icons.shopping_basket_outlined,
+                        color: Colors.orange,
+                      ),
                       SizedBox(width: 8),
-                      Text("Nguyên liệu", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text(
+                        "Nguyên liệu",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  
+
                   if (_isLoading)
-                    const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
-                  else if (_currentRecipe.ingredients == null || _currentRecipe.ingredients!.isEmpty)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (_currentRecipe.ingredients == null ||
+                      _currentRecipe.ingredients!.isEmpty)
                     const Text("Không có thông tin nguyên liệu.")
                   else
-                    ..._currentRecipe.ingredients!.map((ing) => _buildIngredientItem(ing)),
+                    ..._currentRecipe.ingredients!.map(
+                      (ing) => _buildIngredientItem(ing),
+                    ),
 
                   const SizedBox(height: 30),
 
@@ -126,16 +155,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
                     children: [
                       Icon(Icons.restaurant_menu, color: Colors.blue),
                       SizedBox(width: 8),
-                      Text("Cách làm", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text(
+                        "Cách làm",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  
+
                   if (_isLoading)
                     const Text("Đang tải hướng dẫn...")
                   else
                     _buildInstructions(),
-                    
+
                   const SizedBox(height: 50), // Khoảng trống dưới cùng
                 ],
               ),
@@ -154,12 +189,32 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // Đổi thành thế này để các ô chia đều không gian, không bị tràn
         children: [
-          _nutriItem("Calories", "${_currentRecipe.calories.round()}", Colors.orange),
-          _nutriItem("Protein", "${_currentRecipe.protein}g", Colors.blue),
-          _nutriItem("Carbs", "${_currentRecipe.carbs}g", Colors.amber),
-          _nutriItem("Fat", "${_currentRecipe.fat}g", Colors.red),
+          Expanded(
+            child: _nutriItem(
+              "Calories",
+              "${_currentRecipe.calories.round()}",
+              Colors.orange,
+            ),
+          ),
+          Expanded(
+            child: _nutriItem(
+              "Protein",
+              "${_currentRecipe.protein}g",
+              Colors.blue,
+            ),
+          ),
+          Expanded(
+            child: _nutriItem(
+              "Carbs",
+              "${_currentRecipe.carbs}g",
+              Colors.amber,
+            ),
+          ),
+          Expanded(
+            child: _nutriItem("Fat", "${_currentRecipe.fat}g", Colors.red),
+          ),
         ],
       ),
     );
@@ -168,7 +223,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
   Widget _nutriItem(String label, String value, Color color) {
     return Column(
       children: [
-        Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
         const SizedBox(height: 4),
         Text(label, style: const TextStyle(color: Colors.grey, fontSize: 11)),
       ],
@@ -187,12 +249,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
         children: [
           const Icon(Icons.check_circle_outline, size: 18, color: Colors.green),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(ing.name, style: const TextStyle(fontSize: 15)),
-          ),
+          // Phần tên nguyên liệu chiếm phần không gian còn lại
+          Expanded(child: Text(ing.name, style: const TextStyle(fontSize: 15))),
+          const SizedBox(width: 8),
+          // Phần định lượng
           Text(
             "${ing.quantity} ${ing.unit}",
-            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+            textAlign: TextAlign.right,
           ),
         ],
       ),
@@ -208,10 +275,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
       children: _currentRecipe.instructionSteps!.asMap().entries.map((entry) {
         int idx = entry.key;
         var step = entry.value;
-        
+
         // Xử lý dữ liệu linh hoạt (vì Backend trả về Union: có thể là String hoặc Object)
         String text = step is String ? step : (step['text'] ?? '');
-        int stepNumber = step is Map && step.containsKey('step') ? step['step'] : idx + 1;
+        int stepNumber = step is Map && step.containsKey('step')
+            ? step['step']
+            : idx + 1;
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 20),
@@ -221,9 +290,19 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
               Container(
                 width: 28,
                 height: 28,
-                decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
                 alignment: Alignment.center,
-                child: Text("$stepNumber", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                child: Text(
+                  "$stepNumber",
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
               ),
               const SizedBox(width: 15),
               Expanded(

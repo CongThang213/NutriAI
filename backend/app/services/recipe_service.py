@@ -4,7 +4,7 @@ Business logic for recipe management
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, and_
 from typing import List, Optional, Dict
 from uuid import UUID
 from decimal import Decimal
@@ -156,27 +156,55 @@ def search_recipes(
     limit: int = 20
 ) -> List[Recipe]:
     """
-    Search recipes by name or description
-    
-    Args:
-        query: Search query string
-        limit: Maximum number of results
-    
-    Returns:
-        List of matching recipes
+    Search recipes by name or description using smart keyword matching
     """
+    # 1. Làm sạch và tách từ khóa
+    query_clean = query.strip()
+    words = [w for w in query_clean.split() if len(w) >= 2]
     
-    search_pattern = f"%{query}%"
-    
-    return db.query(Recipe).filter(
+    if not words:
+        words = [query_clean] # Fallback nếu toàn từ ngắn
+        
+    # Tạo câu query cơ bản (chỉ lấy recipe đang public và chưa xóa)
+    base_query = db.query(Recipe).filter(
         Recipe.is_deleted == False,
-        Recipe.is_public == True,
-        or_(
-            Recipe.name_vi.ilike(search_pattern),
-            Recipe.name_en.ilike(search_pattern),
-            Recipe.description.ilike(search_pattern)
+        Recipe.is_public == True
+    )
+
+    # 2. CHIÊU 1: TÌM NGHIÊM NGẶT (AND Logic)
+    strict_filters = []
+    for w in words:
+        strict_filters.append(
+            or_(
+                Recipe.name_vi.ilike(f"%{w}%"),
+                Recipe.name_en.ilike(f"%{w}%"),
+                Recipe.description.ilike(f"%{w}%")
+            )
         )
-    ).limit(limit).all()
+    
+    results = base_query.filter(and_(*strict_filters)).limit(limit).all()
+
+    # 3. CHIÊU 2: TÌM LỎNG LẺO (OR Logic) - Fallback
+    if len(results) < limit:
+        found_ids = [r.recipe_id for r in results]
+        
+        loose_filters = [
+            or_(
+                Recipe.name_vi.ilike(f"%{w}%"),
+                Recipe.name_en.ilike(f"%{w}%"),
+                Recipe.description.ilike(f"%{w}%")
+            ) for w in words
+        ]
+        
+        remaining_limit = limit - len(results)
+        more_results = base_query.filter(
+            ~Recipe.recipe_id.in_(found_ids),
+            or_(*loose_filters)
+        ).limit(remaining_limit).all()
+        
+        results.extend(more_results)
+
+    return results
 
 
 def update_recipe(

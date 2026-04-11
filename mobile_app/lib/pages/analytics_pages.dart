@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import 'package:fl_chart/fl_chart.dart';
 import 'package:demo/services/api_service.dart'; // Đảm bảo đường dẫn đúng
+import 'dart:convert'; // 💡 Thêm để mã hóa JSON
+import 'package:shared_preferences/shared_preferences.dart'; // 💡 Thêm thư viện Cache
 
 class AnalyticsPages extends StatefulWidget {
   const AnalyticsPages({super.key});
@@ -17,9 +19,9 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   static const Color accentYellow = Color(0xFFF59E0B);
   static const Color accentRed = Color(0xFFEF4444);
 
-  bool _isLoading = true;
-  bool _isAiLoading = true; // 👈 Cờ báo hiệu AI đang suy nghĩ
-  Map<String, dynamic>? _aiInsights; // 👈 Chứa dữ liệu AI trả về
+  bool _isLoading = true; // Loading cho biểu đồ
+  bool _isAiLoading = false; // 💡 Đổi thành false để mặc định hiện nút bấm
+  Map<String, dynamic>? _aiInsights;
   int _streakDays = 0;
 
   // Averages
@@ -37,26 +39,14 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   @override
   void initState() {
     super.initState();
-    _loadAnalyticsData();
+    _loadChartData(); // Tải biểu đồ ngay lập tức
+    _loadAiCache(); // 💡 Kiểm tra xem hôm nay đã gọi AI chưa
   }
 
-  // 💡 GỌI SONG SONG 2 API: Biểu đồ (nhanh) và AI (chậm)
-  Future<void> _loadAnalyticsData() async {
-    setState(() {
-      _isLoading = true;
-      _isAiLoading = true;
-    });
-
+  // 💡 HÀM 1: Chỉ tải dữ liệu biểu đồ
+  Future<void> _loadChartData() async {
+    setState(() => _isLoading = true);
     final api = ApiService();
-
-    // Gọi hàm lấy biểu đồ
-    _fetchChartData(api);
-    // Gọi hàm hỏi AI
-    _fetchAiInsights(api);
-  }
-
-  // 💡 HÀM 1: Lấy dữ liệu vẽ biểu đồ (Cũ của bạn)
-  Future<void> _fetchChartData(ApiService api) async {
     final result = await api.getWeeklySummary();
 
     if (result['success'] == true && mounted) {
@@ -66,8 +56,8 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
 
       double totalCal = 0, totalP = 0, totalC = 0, totalF = 0;
       List<FlSpot> spots = [];
-
       Map<String, dynamic> dataMap = {};
+
       for (var day in dailyNutrition) {
         dataMap[day['date']] = day;
       }
@@ -102,7 +92,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
         _avgCarbs = totalC / daysCount;
         _avgFat = totalF / daysCount;
         _chartSpots = spots;
-        _isLoading = false; // Tắt loading của biểu đồ
+        _isLoading = false;
       });
     } else {
       if (mounted) {
@@ -117,17 +107,54 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     }
   }
 
-  // 💡 HÀM 2: Xin lời khuyên từ AI (Mới)
-  Future<void> _fetchAiInsights(ApiService api) async {
-    final result = await api
-        .getWeeklyAiInsights(); // Gọi hàm AI trong api_service.dart
-    if (mounted) {
+  // 💡 HÀM 2: Lấy dữ liệu AI từ bộ nhớ đệm (Cache)
+  Future<void> _loadAiCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lastDate = prefs.getString('ai_insight_date');
+    final today = DateTime.now().toIso8601String().split('T')[0];
+
+    // Nếu đã phân tích trong hôm nay -> Lấy ra dùng luôn, không gọi API
+    if (lastDate == today) {
+      final cachedData = prefs.getString('ai_insight_data');
+      if (cachedData != null && mounted) {
+        setState(() {
+          _aiInsights = jsonDecode(cachedData);
+        });
+      }
+    }
+  }
+
+  // 💡 HÀM 3: Khi người dùng chủ động bấm nút "Phân tích"
+  Future<void> _generateAiInsights() async {
+    setState(() => _isAiLoading = true);
+
+    final api = ApiService();
+    final result = await api.getWeeklyAiInsights();
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      // Gọi thành công -> Lưu vào Cache để dùng cho cả ngày
+      final prefs = await SharedPreferences.getInstance();
+      final today = DateTime.now().toIso8601String().split('T')[0];
+
+      await prefs.setString('ai_insight_date', today);
+      await prefs.setString('ai_insight_data', jsonEncode(result['data']));
+
       setState(() {
-        if (result['success'] == true) {
-          _aiInsights = result['data'];
-        }
-        _isAiLoading = false; // Tắt loading của AI
+        _aiInsights = result['data'];
+        _isAiLoading = false;
       });
+    } else {
+      // Lỗi (như 429) -> Dừng loading, hiện thông báo
+      setState(() => _isAiLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Lỗi khi kết nối AI'),
+          backgroundColor: Colors.orange.shade800, // Đổi màu cam cảnh báo
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -143,26 +170,6 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
           "Thống kê",
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.date_range, color: Colors.grey, size: 16),
-                SizedBox(width: 6),
-                Text(
-                  "Tuần này",
-                  style: TextStyle(color: Colors.grey, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: primary))
@@ -184,8 +191,8 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                             _buildMacroPieChartCard(),
                             const SizedBox(height: 16),
                             _buildStreakCard(),
-                            const SizedBox(height: 16), // Khoảng cách
-                            _buildAiAdviceCard(), // 💡 THẺ AI ĐƯỢC CHÈN VÀO ĐÂY
+                            const SizedBox(height: 16),
+                            _buildAiAdviceCard(), // Thẻ AI đã được cập nhật
                           ],
                         ),
                       ),
@@ -198,6 +205,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     );
   }
 
+  // CÁC WIDGET UI CŨ GIỮ NGUYÊN
   Widget _buildTabs() {
     return Container(
       color: Colors.white,
@@ -234,6 +242,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildAverageCard() {
+    /* ... Giữ nguyên nội dung cũ của bạn ... */
     double calPercent = (_avgCalories / _targetCalories).clamp(0.0, 1.0);
     double proPercent = (_avgProtein / 120).clamp(0.0, 1.0);
     double carPercent = (_avgCarbs / 250).clamp(0.0, 1.0);
@@ -304,6 +313,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     double percent,
     Color color,
   ) {
+    /* ... Giữ nguyên ... */
     return Column(
       children: [
         Row(
@@ -353,6 +363,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     double percent,
     Color color,
   ) {
+    /* ... Giữ nguyên ... */
     return Column(
       children: [
         Row(
@@ -385,6 +396,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildTrendChartCard() {
+    /* ... Giữ nguyên ... */
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: _cardDecoration(),
@@ -471,11 +483,11 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildMacroPieChartCard() {
+    /* ... Giữ nguyên ... */
     double pCal = _avgProtein * 4;
     double cCal = _avgCarbs * 4;
     double fCal = _avgFat * 9;
     double totalMacroCal = pCal + cCal + fCal;
-
     double pPercent = totalMacroCal > 0 ? (pCal / totalMacroCal) * 100 : 0;
     double cPercent = totalMacroCal > 0 ? (cCal / totalMacroCal) * 100 : 0;
     double fPercent = totalMacroCal > 0 ? (fCal / totalMacroCal) * 100 : 0;
@@ -593,6 +605,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _macroLegend(String label, String value, Color color) {
+    /* ... Giữ nguyên ... */
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -616,6 +629,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
   }
 
   Widget _buildStreakCard() {
+    /* ... Giữ nguyên ... */
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -660,9 +674,9 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     );
   }
 
-  // 💡 GIAO DIỆN THẺ LỜI KHUYÊN AI (MỚI)
+  // 💡 GIAO DIỆN THẺ AI MỚI: TÍCH HỢP NÚT BẤM
   Widget _buildAiAdviceCard() {
-    // Đang chờ Gemini trả lời
+    // 1. Đang tải dữ liệu AI
     if (_isAiLoading) {
       return Container(
         width: double.infinity,
@@ -677,21 +691,67 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
             CircularProgressIndicator(color: accentBlue),
             SizedBox(height: 16),
             Text(
-              "Chuyên gia AI đang phân tích dữ liệu 7 ngày qua của bạn...",
+              "NutriAI đang đọc dữ liệu dinh dưỡng tuần qua...",
               style: TextStyle(color: accentBlue, fontWeight: FontWeight.w500),
-              textAlign: TextAlign.center,
             ),
           ],
         ),
       );
     }
 
-    // Nếu lỗi hoặc rỗng
-    if (_aiInsights == null) return const SizedBox.shrink();
+    // 2. Chưa có dữ liệu (Chưa bấm hoặc lỗi) -> Hiện nút bấm
+    if (_aiInsights == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.blue.shade200),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.auto_awesome, color: accentBlue, size: 32),
+            const SizedBox(height: 12),
+            const Text(
+              "Nhận xét từ Chuyên gia AI",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: accentBlue,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              "Hệ thống sẽ tổng hợp chỉ số 7 ngày qua để đưa ra định hướng chính xác nhất cho bạn.",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: textGray),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _generateAiInsights, // Gọi API khi bấm
+              icon: const Icon(Icons.analytics, size: 18),
+              label: const Text("Bắt đầu Phân tích"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentBlue,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
+    // 3. Đã có dữ liệu -> Hiện kết quả
     final List recommendations = _aiInsights!['recommendations'] ?? [];
-
-    // Hiện lời khuyên
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -718,8 +778,6 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
             ],
           ),
           const SizedBox(height: 16),
-
-          // Lời nhận xét tổng quan
           Text(
             _aiInsights!['summary'] ?? 'Chưa có phân tích cho tuần này.',
             style: const TextStyle(
@@ -728,7 +786,6 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
               color: Colors.black87,
             ),
           ),
-
           if (recommendations.isNotEmpty) ...[
             const Divider(height: 30, color: Colors.black12),
             const Text(
@@ -761,6 +818,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
                         style: const TextStyle(
                           fontSize: 14,
                           color: Colors.black87,
+                          height: 1.4,
                         ),
                       ),
                     ),
@@ -774,6 +832,7 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
     );
   }
 
+  // 💡 HÀM NÀY GIỜ CHỈ LÀM MỚI BIỂU ĐỒ, KHÔNG GỌI LẠI AI NỮA
   Widget _buildBottomButton() {
     return Positioned(
       bottom: 20,
@@ -793,14 +852,14 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
           ],
         ),
         child: InkWell(
-          onTap: () => _loadAnalyticsData(),
+          onTap: () => _loadChartData(), // Chỉ reload chart
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.refresh, color: Colors.white),
               SizedBox(width: 8),
               Text(
-                'Làm mới dữ liệu',
+                'Làm mới biểu đồ',
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,

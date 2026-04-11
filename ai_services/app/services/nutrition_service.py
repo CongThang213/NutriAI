@@ -32,187 +32,112 @@ class NutritionService:
         threshold: Optional[int] = None,  # Now optional - uses dynamic if not provided
         top_k: int = 3
     ) -> Dict[str, Any]:
-        """
-        Search món ăn trong database bằng fuzzy matching
-        
-        Args:
-            db: Database session
-            food_name: Tên món ăn cần tìm
-            return_top_k: True = return top K, False = best match only
-            threshold: Minimum similarity score (0-100). If None, uses dynamic threshold
-            top_k: Số lượng kết quả nếu return_top_k=True
-        
-        Returns:
-            {
-                "matched": bool,
-                "food": dict (best match) hoặc
-                "candidates": list (top K matches),
-                "search_time_ms": int
-            }
-        """
         
         start_time = time.time()
         
+        # Clean query
+        query_clean = food_name.strip()
+        if not query_clean:
+            return {"matched": False, "error": "Query rỗng", "search_time_ms": 0}
+        
         # Use dynamic threshold if not specified
         if threshold is None:
-            threshold = get_dynamic_threshold(food_name)
-            logger.info(f"🎯 Using dynamic threshold: {threshold} for query length {len(food_name)}")
+            threshold = get_dynamic_threshold(query_clean)
+            
+        # 💡 CHIÊU QUYẾT ĐỊNH: Vì ta đã có màng lọc từ khóa cực mạnh ở Bước 1 & 2
+        # Ta ép threshold của Fuzzy Match xuống mức thấp (ví dụ 35) để nó linh hoạt hơn
+        # cho phép lệch các chữ như "cuộn", "chiên", "xào"...
+        working_threshold = min(threshold, 35)
         
         try:
             logger.info(
-                f"🔍 Searching for: '{food_name}' "
-                f"(top_k={return_top_k}, threshold={threshold})"
+                f"🔍 Searching for: '{query_clean}' "
+                f"(top_k={return_top_k}, orig_threshold={threshold}, working_threshold={working_threshold})"
             )
             
-            # === BƯỚC 1: Query all active foods ===
-            foods = db.query(Food).filter(
-                Food.is_deleted == False
-            ).all()
+            # === BƯỚC 1: XỬ LÝ TỪ KHÓA ===
+            # Loại bỏ các từ vô nghĩa hoặc quá ngắn
+            words = [w for w in query_clean.split() if len(w) >= 2]
+            if not words: words = [query_clean]
+
+            # --- CHIÊU 1: TÌM KIẾM CẬY MẠNH (AND logic) ---
+            # Tìm những món chứa TẤT CẢ các từ (không cần đúng thứ tự)
+            # Ví dụ: "Bò", "Lá", "Lốt" -> Tìm món có cả 3 chữ này
+            strict_filters = [Food.name_vi.ilike(f"%{w}%") for w in words]
+            foods = db.query(Food).filter(Food.is_deleted == False).filter(and_(*strict_filters)).all()
+
+            # --- CHIÊU 2: TÌM KIẾM MỞ RỘNG (Fallback OR logic) ---
+            # Nếu tìm chặt không ra, mới tìm món chứa ít nhất 1 từ
+            if not foods:
+                loose_filters = [Food.name_vi.ilike(f"%{w}%") for w in words]
+                foods = db.query(Food).filter(Food.is_deleted == False).filter(or_(*loose_filters)).limit(50).all()
             
             if not foods:
-                logger.warning("⚠️ No foods in database")
                 return {
-                    "matched": False,
-                    "error": "Database is empty",
+                    "matched": False, 
+                    "message": f"Không tìm thấy món '{query_clean}'", 
                     "search_time_ms": int((time.time() - start_time) * 1000)
                 }
             
-            logger.debug(f"📊 Loaded {len(foods)} foods from database")
-            
-            # === BƯỚC 2: Prepare candidates ===
-            # Format: "Tên Việt / Tên Anh" để tăng khả năng match
+            # === BƯỚC 2: Prepare candidates & Lọc từ khóa ===
             candidates = []
+            query_words_set = set(w.lower() for w in words)
+
             for food in foods:
-                # Combine Vietnamese và English names
-                combined_name = food.name_vi
-                if food.name_en:
-                    combined_name += f" / {food.name_en}"
+                name_lower = food.name_vi.lower()
+                combined_name = food.name_vi + (f" / {food.name_en}" if food.name_en else "")
                 
-                candidates.append((combined_name, food))
+                # Tính độ khớp từ khóa thực tế
+                match_count = sum(1 for w in query_words_set if w in name_lower)
+                # Ưu tiên những món khớp nhiều từ khóa hơn
+                relevance_score = match_count / len(query_words_set) if query_words_set else 0
+                
+                if relevance_score >= 0.4: # Khớp 40% từ khóa là đủ để cân nhắc
+                    candidates.append((combined_name, food))
             
             # === BƯỚC 3: Fuzzy search ===
             if return_top_k:
-                # Return top K matches
                 matches = vietnamese_matcher.get_top_matches(
-                    query=food_name,
+                    query=query_clean,
                     candidates=candidates,
                     top_k=top_k,
-                    threshold=threshold
+                    threshold=working_threshold 
                 )
                 
                 search_time_ms = int((time.time() - start_time) * 1000)
-                
                 if matches:
-                    result = {
+                    return {
                         "matched": True,
-                        "candidates": [
-                            {
-                                "food": food.to_dict(),
-                                "similarity_score": round(score, 1),
-                                "matched_name": name
-                            }
-                            for food, score, name in matches
-                        ],
+                        "candidates": [{"food": f.to_dict(), "similarity_score": round(s, 1), "matched_name": n} for f, s, n in matches],
                         "search_time_ms": search_time_ms
                     }
-                    
-                    # Log search success
-                    SearchLogger.log_search(
-                        query=food_name,
-                        matched=True,
-                        similarity_score=matches[0][1],  # Best match score
-                        matched_name=matches[0][2],
-                        search_time_ms=search_time_ms,
-                        threshold=threshold
-                    )
-                    
-                    logger.info(
-                        f"✅ Found {len(matches)} candidates "
-                        f"(time: {search_time_ms}ms)"
-                    )
-                else:
-                    result = {
-                        "matched": False,
-                        "message": f"Không tìm thấy món ăn tương tự '{food_name}'",
-                        "search_time_ms": search_time_ms
-                    }
-                    
-                    # Log search failure
-                    SearchLogger.log_search(
-                        query=food_name,
-                        matched=False,
-                        search_time_ms=search_time_ms,
-                        threshold=threshold
-                    )
-                    
-                    logger.info(f"⚠️ No matches found (time: {search_time_ms}ms)")
-                
-                return result
-            
             else:
-                # Return best match only
                 match = vietnamese_matcher.find_best_match(
-                    query=food_name,
+                    query=query_clean,
                     candidates=candidates,
-                    threshold=threshold
+                    threshold=working_threshold
                 )
                 
                 search_time_ms = int((time.time() - start_time) * 1000)
-                
                 if match:
                     food, score, name = match
-                    
-                    result = {
+                    return {
                         "matched": True,
                         "food": food.to_dict(),
                         "similarity_score": round(score, 1),
                         "matched_name": name,
                         "search_time_ms": search_time_ms
                     }
-                    
-                    # Log search success
-                    SearchLogger.log_search(
-                        query=food_name,
-                        matched=True,
-                        similarity_score=score,
-                        matched_name=name,
-                        search_time_ms=search_time_ms,
-                        threshold=threshold
-                    )
-                    
-                    logger.info(
-                        f"✅ Best match: '{food.name_vi}' "
-                        f"(score: {score:.1f}, time: {search_time_ms}ms)"
-                    )
-                else:
-                    result = {
-                        "matched": False,
-                        "message": f"Không tìm thấy món ăn tương tự '{food_name}' (threshold: {threshold})",
-                        "suggestion": "Thử giảm threshold hoặc tìm với tên khác",
-                        "search_time_ms": search_time_ms
-                    }
-                    
-                    # Log search failure
-                    SearchLogger.log_search(
-                        query=food_name,
-                        matched=False,
-                        search_time_ms=search_time_ms,
-                        threshold=threshold
-                    )
-                    
-                    logger.info(f"⚠️ No match found (time: {search_time_ms}ms)")
-                
-                return result
-        
-        except Exception as e:
-            search_time_ms = int((time.time() - start_time) * 1000)
-            logger.error(f"❌ Search error: {str(e)}", exc_info=True)
-            
+
             return {
-                "matched": False,
-                "error": str(e),
-                "search_time_ms": search_time_ms
+                "matched": False, 
+                "message": "Không tìm thấy kết quả phù hợp nhất", 
+                "search_time_ms": int((time.time() - start_time) * 1000)
             }
+
+        except Exception as e:
+            logger.error(f"❌ Search error: {str(e)}", exc_info=True)
+            return {"matched": False, "error": str(e), "search_time_ms": 0}
     
     def get_food_by_id(
         self,

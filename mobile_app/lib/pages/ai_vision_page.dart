@@ -1,17 +1,20 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:demo/services/api_service.dart';
 
-class AIVisionScreen extends StatefulWidget {
-  const AIVisionScreen({Key? key}) : super(key: key);
+class AiVisionPage extends StatefulWidget {
+  const AiVisionPage({Key? key}) : super(key: key);
 
   @override
-  State<AIVisionScreen> createState() => _AIVisionScreenState();
+  State<AiVisionPage> createState() => _AIVisionScreenState();
 }
 
-class _AIVisionScreenState extends State<AIVisionScreen>
+class _AIVisionScreenState extends State<AiVisionPage>
     with SingleTickerProviderStateMixin {
   late AnimationController _scanController;
   bool isAnalyzing = false;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -27,6 +30,208 @@ class _AIVisionScreenState extends State<AIVisionScreen>
   void dispose() {
     _scanController.dispose();
     super.dispose();
+  } // 👈 ĐÓNG HÀM DISPOSE Ở ĐÂY LÀ CHUẨN.
+
+  // --- HÀM 1: XỬ LÝ CHỌN ẢNH VÀ GỌI API ---
+  Future<void> _pickImageAndAnalyze() async {
+    try {
+      // 1. Mở thư viện ảnh
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080, // Nén ảnh cho nhẹ
+        maxHeight: 1080,
+      );
+
+      // Nếu bấm hủy không chọn ảnh thì bỏ qua
+      if (image == null) return;
+
+      // 2. Hiện màn hình đen mờ "Đang phân tích..."
+      setState(() {
+        isAnalyzing = true;
+      });
+
+      // 3. Gọi hàm gửi ảnh lên Backend
+      final api = ApiService();
+      final result = await api.analyzeFoodImage(image);
+
+      // 4. Có kết quả -> Tắt màn hình mờ
+      if (!mounted) return;
+      setState(() {
+        isAnalyzing = false;
+      });
+
+      // 5. Nếu thành công thì đẩy Pop-up lên
+      if (result['success']) {
+        _showResultBottomSheet(result['data']);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message']),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() => isAnalyzing = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+    }
+  }
+
+  // --- HÀM 2: GIAO DIỆN HIỂN THỊ KẾT QUẢ AI TỪ DƯỚI KÉO LÊN ---
+  void _showResultBottomSheet(Map<String, dynamic> data) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final bool isFood = data['is_food'] ?? false;
+        final String foodName = data['food_name'] ?? 'Không xác định';
+        final String desc = data['description'] ?? '';
+        final primaryMatch = data['database_match'];
+
+        // Nếu ảnh upload lên là cái ghế, cái bàn... không phải đồ ăn
+        if (!isFood) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.orange, size: 48),
+                const SizedBox(height: 16),
+                const Text(
+                  'Đây không phải là đồ ăn!',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  desc,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          );
+        }
+
+        // Nếu là đồ ăn hợp lệ
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle,
+                    color: Color(0xFF10B981),
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      foodName,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                desc,
+                style: const TextStyle(color: Colors.black54, fontSize: 14),
+              ),
+
+              // Nếu AI tìm thấy món này trong Database của bạn
+              if (primaryMatch != null) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            '⚡ Năng lượng:',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            '${primaryMatch['calories_per_serving'] ?? primaryMatch['calories_per_100g'] ?? 0} kcal',
+                            style: const TextStyle(
+                              color: Color(0xFF10B981),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildSmallMacro(
+                            'P',
+                            '${primaryMatch['protein_per_serving'] ?? 0}g',
+                            Colors.blue,
+                          ),
+                          _buildSmallMacro(
+                            'C',
+                            '${primaryMatch['carbs_per_serving'] ?? 0}g',
+                            Colors.orange,
+                          ),
+                          _buildSmallMacro(
+                            'F',
+                            '${primaryMatch['fat_per_serving'] ?? 0}g',
+                            Colors.red,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text(
+                    'Xác nhận',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -72,7 +277,11 @@ class _AIVisionScreenState extends State<AIVisionScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildGlassButton(Icons.arrow_back),
+                      // 💡 Nút QUAY LẠI màn hình trước
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: _buildGlassButton(Icons.arrow_back),
+                      ),
                       Row(
                         children: [
                           _buildGlassButton(Icons.flash_off),
@@ -107,9 +316,7 @@ class _AIVisionScreenState extends State<AIVisionScreen>
                             animation: _scanController,
                             builder: (context, child) {
                               return Positioned(
-                                top:
-                                    _scanController.value *
-                                    276, // 280 - độ dày của thanh
+                                top: _scanController.value * 276,
                                 left: 0,
                                 right: 0,
                                 child: Container(
@@ -175,45 +382,45 @@ class _AIVisionScreenState extends State<AIVisionScreen>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // Thư viện
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
-                                width: 2,
-                              ),
-                              image: const DecorationImage(
-                                image: NetworkImage(
-                                  'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=200&auto=format&fit=crop',
+                      GestureDetector(
+                        onTap: _pickImageAndAnalyze, // 💡 ĐÃ GẮN HÀM CHỌN ẢNH
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.2),
+                                  width: 2,
                                 ),
-                                fit: BoxFit.cover,
+                                image: const DecorationImage(
+                                  image: NetworkImage(
+                                    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=200&auto=format&fit=crop',
+                                  ),
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Thư viện',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Thư viện',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
 
-                      // Nút chụp (Bấm vào sẽ hiện Overlay)
+                      // Nút chụp
                       GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            isAnalyzing = true;
-                          });
-                        },
+                        onTap:
+                            _pickImageAndAnalyze, // 💡 Bấm chụp cũng ra thư viện tạm thời
                         child: Container(
                           width: 80,
                           height: 80,
@@ -323,9 +530,7 @@ class _AIVisionScreenState extends State<AIVisionScreen>
                             builder: (context, constraints) {
                               return AnimatedContainer(
                                 duration: const Duration(seconds: 2),
-                                width:
-                                    constraints.maxWidth *
-                                    0.6, // Dừng ở 60% cho đẹp
+                                width: constraints.maxWidth * 0.6,
                                 height: 6,
                                 decoration: BoxDecoration(
                                   color: primaryColor,
@@ -359,6 +564,46 @@ class _AIVisionScreenState extends State<AIVisionScreen>
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSmallMacro(String label, String value, Color color) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Ô hiển thị ký hiệu (P, C, F)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1), // Màu nền nhạt cùng tông
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        // Giá trị dinh dưỡng (gram)
+        Text(
+          value,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 2),
+        // Chú thích nhỏ (tùy chọn)
+        Text(
+          label == 'P' ? 'Protein' : (label == 'C' ? 'Carbs' : 'Fat'),
+          style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+        ),
+      ],
     );
   }
 

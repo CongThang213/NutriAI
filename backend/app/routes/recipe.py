@@ -301,13 +301,11 @@ def get_recipe_detail(
         recipe_id=recipe_uuid
     )
     
-    # Add is_favorited to response
-    recipe_dict = {
-        **recipe.__dict__,
-        "is_favorited": is_favorited
-    }
+    # 💡 CÁCH SỬA MỚI: Gắn trực tiếp thuộc tính vào ORM object
+    setattr(recipe, "is_favorited", is_favorited)
     
-    return recipe_dict
+    # Trả thẳng cái recipe này về, FastAPI sẽ tự map qua schemas.RecipeDetailResponse
+    return recipe
 
 
 @router.get("/{recipe_id}/portions")

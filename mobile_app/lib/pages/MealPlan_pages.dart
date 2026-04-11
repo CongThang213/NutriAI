@@ -8,8 +8,8 @@ import 'analytics_pages.dart';
 import 'addFoods_pages.dart';
 import 'package:demo/widgets/chat_component.dart';
 import 'profile_pages.dart';
-import 'package:demo/pages/RecipeDetail_page.dart';
-import 'package:demo/pages/RecipeList_page.dart';
+import 'package:demo/pages/recipe_list_page.dart';
+import 'ai_vision_page.dart';
 
 class MealPlanPages extends StatefulWidget {
   const MealPlanPages({super.key});
@@ -218,7 +218,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     const AddFoodSearchPage(),
     const RecipeListPage(),
     const AnalyticsPages(),
-    const Center(child: Text("Màn hình AI", style: TextStyle(fontSize: 20))),
+    const AiVisionPage(),
     const ProfilePages(),
   ];
 
@@ -247,11 +247,23 @@ class _MealPlanPagesState extends State<MealPlanPages> {
           ),
         ),
         centerTitle: false,
-        actions: const [
-          Icon(Icons.search, color: Colors.grey),
-          SizedBox(width: 15),
-          Icon(Icons.notifications_none, color: Colors.grey),
-          SizedBox(width: 15),
+        actions: [
+          // 💡 THÊM NÚT QUÉT ẢNH TRUY CẬP NHANH
+          IconButton(
+            icon: const Icon(Icons.document_scanner, color: Color(0xFF27AE60)),
+            onPressed: () {
+              // Bấm vào đây sẽ nhảy sang màn hình AI luôn không cần qua menu
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AiVisionPage()),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.search, color: Colors.grey),
+          const SizedBox(width: 15),
+          const Icon(Icons.notifications_none, color: Colors.grey),
+          const SizedBox(width: 15),
         ],
       ),
       body: _isLoading

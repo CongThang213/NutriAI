@@ -194,6 +194,10 @@ async def get_goal_progress_insights(
         insights.pop("data", None)
         
         return insights
+    
+    except HTTPException:
+        # 💡 DÒNG MỚI ĐÂY: Mở đường cho lỗi 429 và các lỗi HTTP khác đi thẳng về Flutter
+        raise
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

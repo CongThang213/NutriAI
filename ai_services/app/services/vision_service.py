@@ -34,17 +34,16 @@ class VisionService:
     
     # Prompt template cho Gemini (tối ưu cho món Việt)
     # Updated: Không còn estimate portion nữa - user sẽ chọn từ presets
-    FOOD_ANALYSIS_PROMPT = """Phân tích hình ảnh món ăn này (ưu tiên món Việt Nam):
-
-BẮT BUỘC trả về ĐÚNG format JSON sau (KHÔNG thêm text, markdown):
-
-{
-  "is_food": true,
-  "food_name": "Tên món ăn chính (VD: Phở bò, Cơm tấm sườn, Bánh mì thịt)",
-  "food_type": "recipe hoặc ingredient",
-  "components": ["nguyên liệu 1", "nguyên liệu 2", "nguyên liệu 3"],
-  "description": "Mô tả ngắn gọn món ăn"
-}
+    FOOD_ANALYSIS_PROMPT = """Phân tích hình ảnh món ăn này. 
+    BẮT BUỘC trả về ĐÚNG format JSON (KHÔNG markdown, KHÔNG text thêm).
+    YÊU CẦU: LUÔN SỬ DỤNG TIẾNG VIỆT CÓ DẤU (Ví dụ: "Cơm trắng", "Thịt bò", KHÔNG viết "Com", "Thit bo").
+    
+    {
+      "is_food": true,
+      "food_name": "Tên món (Tiếng Việt có dấu)",
+      "food_type": "recipe",
+      "components": ["nguyên liệu 1", "nguyên liệu 2"]
+    }
 
 QUY TẮC:
 1. Nếu KHÔNG phải món ăn → {"is_food": false}
@@ -56,10 +55,12 @@ QUY TẮC:
 5. **food_name** phải CHÍNH XÁC, cụ thể (không chung chung)
    - ✅ Tốt: "Phở bò tái", "Ức gà nướng hương thảo", "Cơm tấm sườn"
    - ❌ Tránh: "Phở", "Gà", "Cơm"
+6. **components** liệt kê 2-5 nguyên liệu chính, KHÔNG quá dài
 
 VÍ DỤ OUTPUT:
-{"is_food": true, "food_name": "Phở bò", "food_type": "recipe", "components": ["bánh phở", "thịt bò", "hành", "ngò", "nước dùng"], "description": "Món phở truyền thống với thịt bò và nước dùng thơm"}
+{"is_food": true, "food_name": "Phở bò", "food_type": "recipe", "components": ["bánh phở", "thịt bò", "hành", "ngò"]}
 
+HIỂM CHỈ TRÊN MỘT DÒNG JSON, TUYỆT ĐỐI KHÔNG SYMBOL MARKDOWN!
 BẮT ĐẦU PHÂN TÍCH:"""
 
     MINIMAL_RECOVERY_PROMPT = """Bạn là API nhận diện món ăn từ ảnh.
@@ -82,8 +83,8 @@ Không thêm giải thích, không markdown, không JSON.
 """
 
     # Latency guardrails: prefer fast and stable responses over long multi-pass retries.
-    MAX_TOTAL_PROCESSING_SECONDS = 6.8
-    GEMINI_CALL_TIMEOUT_SECONDS = 5
+    MAX_TOTAL_PROCESSING_SECONDS = 20   
+    GEMINI_CALL_TIMEOUT_SECONDS = 15
     PRIMARY_MAX_ATTEMPTS = 2
     BACKEND_LOOKUP_TIMEOUT_SECONDS = 4.0
     
@@ -210,7 +211,7 @@ Không thêm giải thích, không markdown, không JSON.
                         [prompt, image],
                         generation_config={
                             "temperature": temperature,
-                            "max_output_tokens": 320
+                            "max_output_tokens": 512
                         },
                         request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
                     )
@@ -223,13 +224,21 @@ Không thêm giải thích, không markdown, không JSON.
                             continue
                     continue
 
-                raw_text = (getattr(response, "text", "") or "").strip()
+                # Extract text from response - handle both direct text and candidates
+                raw_text = self._extract_response_text(response)
                 logger.info(f"📄 Raw Gemini response length: {len(raw_text)} chars")
                 logger.info(f"📄 Raw response: {raw_text[:500]}...")
 
                 if not raw_text:
                     parse_error = ValueError("Empty response from Gemini")
                     continue
+                
+                # Sanity check: warn if response seems truncated
+                if len(raw_text) < 50:
+                    logger.warning(
+                        f"⚠️ Response very short ({len(raw_text)} chars) - may be truncated. "
+                        f"Content: {raw_text}"
+                    )
 
                 try:
                     result = json.loads(raw_text)
@@ -351,14 +360,15 @@ Không thêm giải thích, không markdown, không JSON.
             validated_result.setdefault("portion_presets", [])
             
             # === BƯỚC 6: Search database + Fetch portion presets ===
+            # Only skip DB enrichment if we're in plaintext-only recovery (no JSON fields extracted)
             skip_db_enrichment = bool(
-                recovery_mode in {"plaintext", "partial", "minimal"} and not (user_hint and user_hint.strip())
+                recovery_mode == "plaintext" and not (user_hint and user_hint.strip())
             )
 
             if validated_result["is_food"] and skip_db_enrichment:
-                logger.info("⚡ Skipping DB enrichment for low-confidence no-hint recovery to reduce latency")
+                logger.info("⚡ Skipping DB enrichment for plaintext-only recovery to reduce latency")
 
-            if validated_result["is_food"] and not skip_db_enrichment:
+            if validated_result["is_food"] and not skip_db_enrichment: 
                 food_name = validated_result.get("food_name", "")
                 food_type = validated_result.get("food_type", "recipe")
                 
@@ -366,14 +376,10 @@ Không thêm giải thích, không markdown, không JSON.
                 db_matches = await self._search_food_in_backend(food_name, food_type, top_k=3)
                 
                 if db_matches:
-                    # Primary match (best result)
                     primary = db_matches[0]
                     validated_result["database_match"] = primary
-                    
-                    # Alternatives (other matches)
                     validated_result["alternatives"] = db_matches[1:] if len(db_matches) > 1 else []
                     
-                    # Fetch portion presets for primary match
                     presets = await self._get_portion_presets(
                         primary["item_type"],
                         primary["item_id"]
@@ -444,7 +450,7 @@ Không thêm giải thích, không markdown, không JSON.
                     [prompt, image],
                     generation_config={
                         "temperature": 0.0,
-                        "max_output_tokens": 128
+                        "max_output_tokens": 256
                     },
                     request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
                 )
@@ -456,7 +462,7 @@ Không thêm giải thích, không markdown, không JSON.
                             [prompt, image],
                             generation_config={
                                 "temperature": 0.0,
-                                "max_output_tokens": 128
+                                "max_output_tokens": 256
                             },
                             request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
                         )
@@ -465,7 +471,7 @@ Không thêm giải thích, không markdown, không JSON.
                 else:
                     return None, model_error
 
-            raw_text = (getattr(response, "text", "") or "").strip()
+            raw_text = self._extract_response_text(response)
             logger.info(f"📄 Minimal recovery raw response length: {len(raw_text)} chars")
             if not raw_text:
                 return None, ValueError("Empty response from minimal recovery pass")
@@ -520,11 +526,11 @@ Không thêm giải thích, không markdown, không JSON.
                 [prompt, image],
                 generation_config={
                     "temperature": 0.0,
-                    "max_output_tokens": 32
+                    "max_output_tokens": 64
                 },
                 request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
             )
-            raw_text = (getattr(response, "text", "") or "").strip()
+            raw_text = self._extract_response_text(response)
             logger.info(f"📄 Plaintext recovery raw response: {raw_text[:120]}")
 
             if not raw_text:
@@ -644,6 +650,78 @@ Không thêm giải thích, không markdown, không JSON.
             logger.warning(f"⚠️ Redis not available: {e}")
             self.redis_client = None
 
+    def _extract_response_text(self, response: Any) -> str:
+        """
+        Extract complete text from Gemini response object.
+        Handles multiple response formats and candidates.
+        
+        Gemini SDK can return responses in different formats:
+        - response.text - Direct text attribute
+        - response.candidates[0].content.parts[0].text - Nested structure
+        - response.candidates - List of candidates
+        
+        Args:
+            response: GenerateContentResponse object from Gemini SDK
+            
+        Returns:
+            Complete text response, or empty string if extraction fails
+        """
+        try:
+            # First try: direct .text attribute (most common)
+            if hasattr(response, 'text') and response.text:
+                text = str(response.text).strip()
+                if text and len(text) > 10:  # Sanity check - at least reasonable length
+                    logger.debug(f"✅ Extracted text from response.text ({len(text)} chars)")
+                    return text
+        except Exception as e:
+            logger.debug(f"⚠️ Error reading response.text: {e}")
+        
+        try:
+            # Second try: candidates list (nested structure)
+            if hasattr(response, 'candidates') and response.candidates:
+                candidate = response.candidates[0]
+                logger.debug(f"📋 Checking candidate structure: {type(candidate)}")
+                
+                # Try content.parts[0].text
+                if hasattr(candidate, 'content') and hasattr(candidate.content, 'parts'):
+                    if candidate.content.parts and len(candidate.content.parts) > 0:
+                        part = candidate.content.parts[0]
+                        if hasattr(part, 'text'):
+                            text = str(part.text).strip()
+                            if text and len(text) > 10:
+                                logger.debug(f"✅ Extracted text from candidates[0].content.parts[0].text ({len(text)} chars)")
+                                return text
+                
+                # Try text attribute directly on candidate
+                if hasattr(candidate, 'text'):
+                    text = str(candidate.text).strip()
+                    if text and len(text) > 10:
+                        logger.debug(f"✅ Extracted text from candidates[0].text ({len(text)} chars)")
+                        return text
+                        
+        except Exception as e:
+            logger.debug(f"⚠️ Error reading candidates: {e}")
+        
+        try:
+            # Last resort: iterate through all candidates
+            if hasattr(response, 'candidates'):
+                for idx, candidate in enumerate(response.candidates):
+                    try:
+                        if hasattr(candidate, 'text'):
+                            text = str(candidate.text).strip()
+                            if text and len(text) > 10:
+                                logger.info(f"✅ Extracted text from candidates[{idx}].text ({len(text)} chars)")
+                                return text
+                    except Exception:
+                        continue
+        except Exception as e:
+            logger.debug(f"⚠️ Error iterating candidates: {e}")
+        
+        # If all extraction attempts failed
+        logger.error(f"❌ Could not extract text from response object: {type(response)}")
+        logger.debug(f"Response object attributes: {dir(response) if response else 'None'}")
+        return ""
+
     def _ensure_model(self) -> None:
         """Ensure Gemini model is available before making requests"""
         if not settings.validate_api_key():
@@ -680,7 +758,7 @@ Không thêm giải thích, không markdown, không JSON.
                 # Priority: Recipes (món ăn) > Foods (nguyên liệu)
                 if food_type == "recipe":
                     # Search recipes first
-                    url = f"{settings.BACKEND_API_URL}/api/recipes/search"
+                    url = f"{settings.BACKEND_API_URL}/api/v1/recipes/search"
                     params = {"q": food_name, "limit": top_k}
                     
                     logger.info(f"🔍 Searching recipes (top-{top_k}): {food_name}")
@@ -688,7 +766,10 @@ Không thêm giải thích, không markdown, không JSON.
                     
                     if response.status_code == 200:
                         data = response.json()
-                        recipes = data.get("recipes", [])
+                        if isinstance(data, list):
+                            recipes = data
+                        else:
+                            recipes = data.get("recipes", [])
                         
                         for recipe in recipes:
                             results.append({
@@ -711,7 +792,7 @@ Không thêm giải thích, không markdown, không JSON.
                 # Nếu đã có đủ results từ recipes thì không cần search foods
                 remaining = top_k - len(results)
                 if remaining > 0 or food_type == "ingredient":
-                    url = f"{settings.BACKEND_API_URL}/api/foods/search"
+                    url = f"{settings.BACKEND_API_URL}/api/v1/foods/search"
                     params = {"q": food_name, "limit": remaining if remaining > 0 else top_k}
                     
                     logger.info(f"🔍 Searching foods (top-{params['limit']}): {food_name}")
@@ -719,7 +800,10 @@ Không thêm giải thích, không markdown, không JSON.
                     
                     if response.status_code == 200:
                         data = response.json()
-                        foods = data.get("foods", [])
+                        if isinstance(data, list):
+                            foods = data
+                        else:
+                            foods = data.get("foods", [])
                         
                         for food in foods:
                             results.append({
@@ -792,7 +876,8 @@ Không thêm giải thích, không markdown, không JSON.
         """
         Extract JSON từ text response (fallback method)
         
-        Xử lý trường hợp Gemini trả về text kèm JSON
+        Xử lý trường hợp Gemini trả về text kèm JSON, bao gồm cả JSON bị truncate
+        Cố gắng complete JSON không hoàn chỉnh để có thể parse được
         """
         cleaned = text.strip()
 
@@ -806,22 +891,74 @@ Không thêm giải thích, không markdown, không JSON.
 
         # Try extracting the outermost JSON object
         first_brace = cleaned.find("{")
-        last_brace = cleaned.rfind("}")
-        if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
-            cleaned = cleaned[first_brace:last_brace + 1]
-        elif last_brace == -1:
-            raise ValueError("Invalid JSON response: missing closing brace")
+        if first_brace == -1:
+            raise ValueError("Invalid JSON response: no opening brace found")
+            
+        # Extract from first brace onwards
+        json_candidate = cleaned[first_brace:]
+        
+        # Check if JSON might be truncated (missing closing brace)
+        last_brace = json_candidate.rfind("}")
+        if last_brace == -1:
+            logger.warning("⚠️ JSON appears truncated (missing closing brace), attempting to auto-complete...")
+            # Try to intelligently complete the JSON
+            json_candidate = self._attempt_complete_truncated_json(json_candidate)
+            logger.info(f"📝 Auto-completed JSON: {json_candidate[:80]}...")
+        else:
+            # Extract up to the last closing brace
+            json_candidate = json_candidate[:last_brace + 1]
 
         try:
-            return json.loads(cleaned)
+            return json.loads(json_candidate)
         except json.JSONDecodeError as e:
             # Remove trailing commas before closing braces/brackets
-            repaired = re.sub(r",\s*([}\]])", r"\1", cleaned)
+            repaired = re.sub(r",\s*([}\]])", r"\1", json_candidate)
             try:
                 return json.loads(repaired)
             except json.JSONDecodeError:
-                logger.error(f"❌ Không parse được JSON: {cleaned[:200]}...")
+                logger.error(f"❌ Không parse được JSON: {json_candidate[:200]}...")
                 raise ValueError(f"Invalid JSON response: {str(e)}")
+    
+    def _attempt_complete_truncated_json(self, truncated: str) -> str:
+        """
+        Attempt to auto-complete a truncated JSON string.
+        
+        Strategy:
+        1. Close any open strings by adding a quote
+        2. Close all open brackets/arrays
+        3. Close the main object
+        
+        Args:
+            truncated: Incomplete JSON string
+            
+        Returns:
+            Completed JSON string that might parse
+        """
+        result = truncated.rstrip()
+        
+        # Count unmatched braces and brackets
+        open_braces = result.count("{") - result.count("}")
+        open_brackets = result.count("[") - result.count("]")
+        
+        # Check if we're in the middle of a string
+        # Simple heuristic: count quotes
+        quote_count = result.count('"')
+        if quote_count % 2 != 0:
+            # Odd number of quotes = we're in an unclosed string
+            result += '"'  # Close the string
+            logger.debug("✏️ Closed unclosed string with quote")
+        
+        # Close open arrays
+        for _ in range(open_brackets):
+            result += "]"
+            logger.debug("✏️ Added closing bracket")
+        
+        # Close open braces
+        for _ in range(open_braces):
+            result += "}"
+            logger.debug("✏️ Added closing brace")
+        
+        return result
     
     def _validate_and_enhance_result(
         self,
@@ -864,6 +1001,7 @@ Không thêm giải thích, không markdown, không JSON.
         
         # === TÍNH CONFIDENCE SCORE ===
         confidence = 0.7  # Default confidence
+        recovery_mode = result.get("_recovery_mode")
         
         # Nếu food_name khớp với user_hint → confidence cao hơn
         if user_hint and result.get("food_name"):
@@ -882,9 +1020,20 @@ Không thêm giải thích, không markdown, không JSON.
         if result.get("food_type") in ["recipe", "ingredient"]:
             confidence *= 1.05
 
-        # Recovery outputs are useful but should remain conservative.
-        if result.get("_recovery_mode"):
-            confidence = min(confidence, 0.55)
+        # Adjustment based on recovery mode
+        if recovery_mode:
+            if recovery_mode == "partial":
+                # Partial recovery (truncated JSON with key fields extracted) - moderate penalty
+                confidence = min(confidence, 0.75)
+                logger.info("✨ Partial recovery of truncated JSON - confidence capped at 0.75")
+            elif recovery_mode == "minimal":
+                # Minimal recovery (strict JSON format) - small penalty
+                confidence = min(confidence, 0.68)
+                logger.info("ℹ️ Minimal recovery mode - confidence capped at 0.68")
+            else:
+                # Plaintext/other recovery - conservative
+                confidence = min(confidence, 0.55)
+                logger.warning("⚠️ Recovery outputs are useful but should remain conservative")
 
         # Remove internal-only field from API response payload.
         result.pop("_recovery_mode", None)
@@ -904,15 +1053,24 @@ Không thêm giải thích, không markdown, không JSON.
         Returns:
             Enhanced result với retry suggestions nếu confidence thấp
         """
-        CONFIDENCE_THRESHOLD = 0.6
+        CONFIDENCE_THRESHOLD = 0.62  # Partial recovery (0.75) will not trigger
         
         if not result.get("is_food"):
             return result
         
         confidence = result.get("confidence", 0.0)
+        food_name = result.get("food_name", "").strip()
+        has_database_match = bool(result.get("database_match"))
         
-        # Nếu confidence thấp và không có database match
-        if confidence < CONFIDENCE_THRESHOLD and not result.get("database_match"):
+        # Only suggest retry if:
+        # 1. Very low confidence AND no food identified AND no database match
+        # 2. OR empty food name despite is_food=True
+        should_suggest_retry = (
+            (confidence < CONFIDENCE_THRESHOLD and not food_name and not has_database_match) or
+            (result.get("is_food") and not food_name)
+        )
+        
+        if should_suggest_retry:
             result["needs_retry"] = True
             result["retry_suggestions"] = [
                 "📸 Chụp gần hơn để thấy rõ món ăn",
@@ -922,7 +1080,8 @@ Không thêm giải thích, không markdown, không JSON.
                 "🎯 Thêm gợi ý tên món ở ô 'user_hint'"
             ]
             logger.warning(
-                f"⚠️ Low confidence ({confidence:.2f}) + No database match → Suggesting retry"
+                f"⚠️ Confidence {confidence:.2f}, food_name='{food_name}', "
+                f"database_match={has_database_match} → Suggesting retry"
             )
         else:
             result["needs_retry"] = False
