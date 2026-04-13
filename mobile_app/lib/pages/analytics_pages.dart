@@ -56,30 +56,27 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
 
       double totalCal = 0, totalP = 0, totalC = 0, totalF = 0;
       List<FlSpot> spots = [];
-      Map<String, dynamic> dataMap = {};
 
-      for (var day in dailyNutrition) {
-        dataMap[day['date']] = day;
+      // Khởi tạo 7 spots với giá trị 0 mặc định
+      for (int i = 0; i < 7; i++) {
+        spots.add(FlSpot(i.toDouble(), 0));
       }
 
-      DateTime today = DateTime.now();
-      for (int i = 0; i < 7; i++) {
-        DateTime currentDay = today.subtract(Duration(days: 6 - i));
-        String dateString =
-            "${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}";
+      // 💡 CÁCH MỚI: Duyệt trực tiếp qua dữ liệu Backend trả về
+      // Backend trả về mảng trends đã được sắp xếp từ quá khứ đến hiện tại
+      for (int i = 0; i < dailyNutrition.length; i++) {
+        final dayData = dailyNutrition[i];
+        final cal = (dayData['total_calories'] ?? 0).toDouble();
 
-        if (dataMap.containsKey(dateString)) {
-          final dayData = dataMap[dateString];
-          final cal = (dayData['total_calories'] ?? 0).toDouble();
+        totalCal += cal;
+        totalP += (dayData['total_protein_g'] ?? 0).toDouble();
+        totalC += (dayData['total_carbs_g'] ?? 0).toDouble();
+        totalF += (dayData['total_fat_g'] ?? 0).toDouble();
 
-          totalCal += cal;
-          totalP += (dayData['total_protein_g'] ?? 0).toDouble();
-          totalC += (dayData['total_carbs_g'] ?? 0).toDouble();
-          totalF += (dayData['total_fat_g'] ?? 0).toDouble();
-
-          spots.add(FlSpot(i.toDouble(), cal));
-        } else {
-          spots.add(FlSpot(i.toDouble(), 0));
+        // Gán vào spots (Nếu Backend trả về ít hơn 7 ngày, ta gán vào các ngày cuối)
+        int spotIndex = 7 - dailyNutrition.length + i;
+        if (spotIndex >= 0 && spotIndex < 7) {
+          spots[spotIndex] = FlSpot(spotIndex.toDouble(), cal);
         }
       }
 
@@ -94,6 +91,11 @@ class _AnalyticsPagesState extends State<AnalyticsPages> {
         _chartSpots = spots;
         _isLoading = false;
       });
+
+      // In log để bạn dễ dàng kiểm tra xem App có nhận được data không
+      debugPrint(
+        "📊 ANALYTICS LOADED: Cal=${totalCal}, P=${totalP}, C=${totalC}",
+      );
     } else {
       if (mounted) {
         setState(() => _isLoading = false);

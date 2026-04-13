@@ -16,6 +16,7 @@ class UserDraft {
   String goalType = 'maintain';
   double targetWeight = 65.0;
 
+  String? targetDate; // ISO string, ví dụ: "2024-12-31T00:00:00Z"
   void printData() {
     print("--- USER DRAFT DATA ---");
     print("Gender: $gender, Age: $age");

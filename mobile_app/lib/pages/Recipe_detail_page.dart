@@ -3,7 +3,7 @@ import 'package:demo/models/recipe.dart';
 import 'package:demo/services/api_service.dart';
 
 class RecipeDetailPage extends StatefulWidget {
-  final Recipe recipe; // Nhận dữ liệu sơ bộ từ màn hình danh sách
+  final Recipe recipe;
   const RecipeDetailPage({super.key, required this.recipe});
 
   @override
@@ -11,19 +11,17 @@ class RecipeDetailPage extends StatefulWidget {
 }
 
 class _RecipeDetailScreenState extends State<RecipeDetailPage> {
-  late Recipe _currentRecipe; // Dữ liệu hiện tại của màn hình
+  late Recipe _currentRecipe;
   bool _isLoading = true;
   final ApiService _api = ApiService();
 
   @override
   void initState() {
     super.initState();
-    // Gán dữ liệu tạm thời từ màn hình trước truyền sang để hiện ảnh/tên trước cho đẹp
     _currentRecipe = widget.recipe;
     _loadFullRecipe();
   }
 
-  // Hàm lấy dữ liệu chi tiết đầy đủ (Nguyên liệu + Cách làm)
   Future<void> _loadFullRecipe() async {
     try {
       final fullData = await _api.getRecipeDetail(_currentRecipe.recipeId);
@@ -34,287 +32,314 @@ class _RecipeDetailScreenState extends State<RecipeDetailPage> {
         });
       }
     } catch (e) {
-      debugPrint("Lỗi tải chi tiết: $e");
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // Hàm xử lý khi bấm nút Yêu thích
-  Future<void> _toggleFavorite() async {
-    // Logic: Gọi API Favorite ở đây
-    // Sau đó cập nhật UI local
-    setState(() {
-      // Giả sử logic đơn giản là đảo ngược trạng thái
-      // Bạn cần bổ sung field 'isFavorited' vào model Recipe
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    // 💡 GIẢI PHÁP ẢNH MỚI: Mã hóa tên món và dùng LoremFlickr
+    final String encodedName = Uri.encodeComponent(_currentRecipe.nameVi);
+    final String dynamicImageUrl = _currentRecipe.imageUrl?.isNotEmpty == true
+        ? _currentRecipe.imageUrl!
+        : 'https://loremflickr.com/800/1200/food,cooking,$encodedName/all';
+
     return Scaffold(
+      backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // 1. Ảnh món ăn và các nút điều hướng
           SliverAppBar(
-            expandedHeight: 300,
+            expandedHeight: 350,
             pinned: true,
+            stretch: true,
+            leading: _buildCircleBtn(
+              Icons.arrow_back,
+              () => Navigator.pop(context),
+            ),
             actions: [
-              IconButton(
-                icon: Icon(
-                  _currentRecipe.isFavorited
-                      ? Icons.favorite
-                      : Icons.favorite_border,
-                  color: _currentRecipe.isFavorited ? Colors.red : Colors.white,
-                ),
-                onPressed: _toggleFavorite,
+              _buildCircleBtn(
+                _currentRecipe.isFavorited
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                () {},
+                iconColor: _currentRecipe.isFavorited
+                    ? Colors.red
+                    : Colors.black87,
               ),
-              IconButton(icon: const Icon(Icons.share), onPressed: () {}),
+              const SizedBox(width: 8),
+              _buildCircleBtn(Icons.share, () {}),
+              const SizedBox(width: 16),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Hero(
-                tag: 'recipe-image-${_currentRecipe.recipeId}',
-                child: Image.network(
-                  _currentRecipe.imageUrl ?? '',
-                  fit: BoxFit.cover,
-                  errorBuilder: (c, e, s) => Container(
-                    color: Colors.grey[300],
-                    child: const Icon(Icons.restaurant),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              stretchModes: const [StretchMode.zoomBackground],
+              background: Stack(
+                fit: StackFit.expand,
                 children: [
-                  // 2. Tiêu đề và Category
-                  Text(
-                    _currentRecipe.category.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _currentRecipe.nameVi,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 3. Panel Dinh dưỡng (Vẽ các ô chỉ số)
-                  _buildNutritionGrid(),
-                  const Divider(height: 40),
-
-                  // 4. Danh sách Nguyên liệu
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.shopping_basket_outlined,
-                        color: Colors.orange,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        "Nguyên liệu",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                  Hero(
+                    tag: 'recipe-image-${_currentRecipe.recipeId}',
+                    child: Image.asset(
+                      'assets/images/default_recipe.jpg',
+                      fit: BoxFit.cover,
+                      // 💡 Thêm xử lý lỗi nếu không tìm thấy file asset
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: Colors.grey[300],
+                        child: const Icon(
+                          Icons.restaurant,
+                          size: 50,
+                          color: Colors.grey,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  if (_isLoading)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
-                  else if (_currentRecipe.ingredients == null ||
-                      _currentRecipe.ingredients!.isEmpty)
-                    const Text("Không có thông tin nguyên liệu.")
-                  else
-                    ..._currentRecipe.ingredients!.map(
-                      (ing) => _buildIngredientItem(ing),
                     ),
-
-                  const SizedBox(height: 30),
-
-                  // 5. Các bước thực hiện
-                  const Row(
-                    children: [
-                      Icon(Icons.restaurant_menu, color: Colors.blue),
-                      SizedBox(width: 8),
-                      Text(
-                        "Cách làm",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 10),
-
-                  if (_isLoading)
-                    const Text("Đang tải hướng dẫn...")
-                  else
-                    _buildInstructions(),
-
-                  const SizedBox(height: 50), // Khoảng trống dưới cùng
+                  // Lớp phủ Gradient (Overlay) giúp text và nút nổi bật hơn
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black45, // Mờ đậm ở đỉnh
+                          Colors.transparent, // Trong suốt ở giữa
+                          Colors.black54, // Mờ ở đáy ảnh
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildCategoryTag(),
+                    const SizedBox(height: 12),
+                    Text(
+                      _currentRecipe.nameVi,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    _buildNutritionPanel(),
+                    const SizedBox(height: 30),
+                    _buildSectionTitle(
+                      Icons.shopping_bag_outlined,
+                      "Nguyên liệu",
+                      Colors.orange,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildIngredientList(),
+                    const SizedBox(height: 35),
+                    _buildSectionTitle(
+                      Icons.restaurant_outlined,
+                      "Các bước thực hiện",
+                      Colors.blue,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildStepByStep(),
+                    const SizedBox(height: 100),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildNutritionGrid() {
+  Widget _buildCategoryTag() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(15),
+        color: Colors.green.shade50,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        _currentRecipe.category.toUpperCase(),
+        style: TextStyle(
+          color: Colors.green.shade700,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+          letterSpacing: 1.1,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNutritionPanel() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey.shade100),
       ),
       child: Row(
-        // Đổi thành thế này để các ô chia đều không gian, không bị tràn
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: _nutriItem(
-              "Calories",
-              "${_currentRecipe.calories.round()}",
-              Colors.orange,
-            ),
+          _nutriDetail(
+            "🔥 Calo",
+            "${_currentRecipe.calories.round()}",
+            Colors.orange,
           ),
-          Expanded(
-            child: _nutriItem(
-              "Protein",
-              "${_currentRecipe.protein}g",
-              Colors.blue,
-            ),
-          ),
-          Expanded(
-            child: _nutriItem(
-              "Carbs",
-              "${_currentRecipe.carbs}g",
-              Colors.amber,
-            ),
-          ),
-          Expanded(
-            child: _nutriItem("Fat", "${_currentRecipe.fat}g", Colors.red),
-          ),
+          _nutriDetail("🥩 Đạm", "${_currentRecipe.protein}g", Colors.red),
+          _nutriDetail("🍞 Carbs", "${_currentRecipe.carbs}g", Colors.blue),
+          _nutriDetail("🥑 Béo", "${_currentRecipe.fat}g", Colors.amber),
         ],
       ),
     );
   }
 
-  Widget _nutriItem(String label, String value, Color color) {
+  Widget _nutriDetail(String label, String value, Color color) {
     return Column(
       children: [
         Text(
           value,
           style: TextStyle(
             color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 11)),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
       ],
     );
   }
 
-  Widget _buildIngredientItem(RecipeIngredient ing) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey[200]!),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle_outline, size: 18, color: Colors.green),
-          const SizedBox(width: 12),
-          // Phần tên nguyên liệu chiếm phần không gian còn lại
-          Expanded(child: Text(ing.name, style: const TextStyle(fontSize: 15))),
-          const SizedBox(width: 8),
-          // Phần định lượng
-          Text(
-            "${ing.quantity} ${ing.unit}",
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-            textAlign: TextAlign.right,
-          ),
-        ],
-      ),
+  Widget _buildSectionTitle(IconData icon, String title, Color color) {
+    return Row(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+      ],
     );
   }
 
-  Widget _buildInstructions() {
-    if (_currentRecipe.instructionSteps == null) {
-      return const Text("Đang cập nhật hướng dẫn từ đầu bếp...");
-    }
-
+  Widget _buildIngredientList() {
+    if (_isLoading) return const LinearProgressIndicator();
+    final ings = _currentRecipe.ingredients ?? [];
     return Column(
-      children: _currentRecipe.instructionSteps!.asMap().entries.map((entry) {
+      children: ings
+          .map(
+            (ing) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade100),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.green, size: 18),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Text(ing.name, style: const TextStyle(fontSize: 15)),
+                  ),
+                  Text(
+                    "${ing.quantity} ${ing.unit}",
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildStepByStep() {
+    if (_isLoading) return const SizedBox();
+    final steps = _currentRecipe.instructionSteps ?? [];
+    return Column(
+      children: steps.asMap().entries.map((entry) {
         int idx = entry.key;
-        var step = entry.value;
-
-        // Xử lý dữ liệu linh hoạt (vì Backend trả về Union: có thể là String hoặc Object)
-        String text = step is String ? step : (step['text'] ?? '');
-        int stepNumber = step is Map && step.containsKey('step')
-            ? step['step']
-            : idx + 1;
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 20),
+        String text = entry.value is String
+            ? entry.value
+            : (entry.value['text'] ?? '');
+        return IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  "$stepNumber",
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+              Column(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Colors.blue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      "${idx + 1}",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ),
+                  if (idx != steps.length - 1)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        color: Colors.blue.withOpacity(0.1),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: 15),
               Expanded(
-                child: Text(
-                  text,
-                  style: const TextStyle(fontSize: 15, height: 1.5),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Text(
+                    text,
+                    style: const TextStyle(fontSize: 15, height: 1.6),
+                  ),
                 ),
               ),
             ],
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildCircleBtn(
+    IconData icon,
+    VoidCallback onTap, {
+    Color iconColor = Colors.black87,
+  }) {
+    return Container(
+      margin: const EdgeInsets.all(8),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: iconColor, size: 20),
+        onPressed: onTap,
+      ),
     );
   }
 }

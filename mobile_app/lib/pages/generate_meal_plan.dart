@@ -494,11 +494,11 @@ class _GenerateMealPlanScreenState extends State<GenerateMealPlanScreen> {
       }
 
       // 3. Gọi API Service với đầy đủ tham số
-      String timestamp = DateFormat('HH:mm:ss').format(DateTime.now());
+      String timestamp = DateFormat('HH:mm').format(DateTime.now());
       final result = await ApiService().generateSmartMealPlan(
         planName: "Kế hoạch $_selectedDuration ngày ($timestamp)",
         days: _selectedDuration,
-        tags: tagsList, // Đã đổi thành List
+        tags: tagsList,
         budget: _budget,
         maxTime: maxTime,
         useAvailableIngredients: _useAvailableIngredients,
@@ -520,18 +520,83 @@ class _GenerateMealPlanScreenState extends State<GenerateMealPlanScreen> {
           (route) => false,
         );
       } else {
+        // Ném lỗi ra để khối catch bắt lấy
         throw Exception(result['message'] ?? "Không thể tạo kế hoạch");
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Lỗi: ${e.toString().replaceAll('Exception: ', '')}"),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      if (!mounted) return;
+
+      String errorMsg = e.toString();
+
+      // 💡 XỬ LÝ LỖI 400 - THIẾU MỤC TIÊU (GOAL)
+      if (errorMsg.contains("User must have an active goal") ||
+          errorMsg.toLowerCase().contains("goal")) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.assignment_late, color: Colors.orange),
+                SizedBox(width: 8),
+                Text("Thiếu thông tin"),
+              ],
+            ),
+            content: const Text(
+              "NutriAI cần biết mục tiêu của bạn (tăng/giảm/giữ cân) để có thể tính toán lượng Calo chính xác cho thực đơn này.",
+              style: TextStyle(height: 1.5),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Hủy", style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context); // Đóng dialog
+                  // 🚀 CHUYỂN HƯỚNG TỚI TRANG CHỌN MỤC TIÊU
+                  // Chú ý: Bạn cần import class GoalSelectionPages ở đầu file
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(builder: (_) => const GoalSelectionPages())
+                  // );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        "Tính năng chuyển trang Mục tiêu đang phát triển!",
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  "Thiết lập ngay",
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        );
+      } else {
+        // Nếu là lỗi mạng, lỗi server khác thì vẫn hiện SnackBar đỏ như cũ
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Lỗi: ${errorMsg.replaceAll('Exception: ', '')}"),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+
       debugPrint("=== GENERATE MEAL PLAN ERROR ===");
-      debugPrint(e.toString());
+      debugPrint(errorMsg);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

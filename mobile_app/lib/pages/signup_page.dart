@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:demo/pages/login_page.dart';
 import 'package:demo/services/api_service.dart';
-
+import 'package:demo/pages/generate_meal_plan.dart';
 
 final Color gradientTop = const Color(0xFF9BE7D1);
 final Color gradientBottom = const Color(0xFF5CB0E8);
@@ -42,8 +42,6 @@ class _SignUpPageState extends State<SignUpPage> {
   Future<void> _register() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
-    // fullName đã được lưu trong UserDraft thông qua các bước trước đó,
-    // hoặc bạn có thể cập nhật lại draft.fullName = _fullNameController.text tại đây.
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -57,7 +55,7 @@ class _SignUpPageState extends State<SignUpPage> {
     });
 
     try {
-      // Gọi hàm tổng hợp: Register -> Login -> Profile -> Goal
+      // Gọi hàm tổng hợp: Register -> Login -> Profile -> Goal -> Generate Plan
       final result = await _apiService.registerWithDraft(email, password);
 
       if (!mounted) return;
@@ -65,15 +63,17 @@ class _SignUpPageState extends State<SignUpPage> {
       if (result['success']) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Đăng ký thành công! Vui lòng đăng nhập."),
+            content: Text("Chào mừng bạn đến với NutriAI!"),
             backgroundColor: Colors.green,
           ),
         );
 
-        // ĐÃ SỬA: Chuyển về trang Đăng nhập (LoginPage) thay vì MainApp
-        Navigator.pushReplacement(
+        // 💡 ĐÃ SỬA: Chuyển thẳng vào màn hình chính luôn (vì đã login ngầm có token rồi)
+        // Chú ý: Cần import 'package:demo/pages/meal_plan_pages.dart'; ở trên đầu file
+        Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (context) => const LoginPage()),
+          MaterialPageRoute(builder: (context) => const GenerateMealPlanScreen()),
+          (route) => false, // Xóa lịch sử trang đăng ký để không back lại được
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -36,6 +36,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   double _consumedCarbs = 0;
   double _consumedFat = 0;
 
+  // 💡 NÂNG CẤP: Lưu toàn bộ dữ liệu thực đơn để có thể chuyển ngày mà không cần gọi lại API
+  List<dynamic> _allMealItems = [];
+  DateTime _selectedDate = DateTime.now();
+
   List<Map<String, dynamic>> _breakfastItems = [];
   List<Map<String, dynamic>> _lunchItems = [];
   List<Map<String, dynamic>> _dinnerItems = [];
@@ -43,6 +47,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
 
   Map<String, dynamic> _userInfo = {};
   Map<String, dynamic> _userProfile = {};
+
+  // 💡 NÂNG CẤP 1: Thêm biến lưu trạng thái "Đã ăn" của các món
+  // Map này sẽ lưu: { "item_id": true/false }
+  Map<String, bool> _loggedItems = {};
 
   @override
   void initState() {
@@ -75,7 +83,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         if (profileData != null && profileData['success'] == true) {
           _userProfile = profileData['data'] ?? {};
         }
-        // 1. Cập nhật Mục tiêu Calo (Phần này đang chạy tốt)
+
         if (goalData != null) {
           _targetCalories = goalData['daily_calorie_target']?.toInt() ?? 2000;
           _targetProtein = (_targetCalories * 0.3) / 4;
@@ -83,90 +91,225 @@ class _MealPlanPagesState extends State<MealPlanPages> {
           _targetFat = (_targetCalories * 0.25) / 9;
         }
 
-        // Reset dữ liệu cũ
-        _breakfastItems.clear();
-        _lunchItems.clear();
-        _dinnerItems.clear();
-        _snackItems.clear();
-        _consumedProtein = 0;
-        _consumedCarbs = 0;
-        _consumedFat = 0;
-
-        // 2. Xử lý món ăn từ API
+        // Lưu trữ lại toàn bộ items từ API
         if (planData != null && planData['success'] == true) {
           final plan = planData['data'];
-          final items = plan['items'] as List<dynamic>? ?? [];
+          _allMealItems = plan['items'] as List<dynamic>? ?? [];
 
-          if (items.isNotEmpty) {
+          // Tìm ngày hợp lệ đầu tiên để hiển thị (Ưu tiên hôm nay)
+          if (_allMealItems.isNotEmpty) {
             String todayStr = DateTime.now().toIso8601String().split('T')[0];
-
-            // 💡 LOGIC THÔNG MINH:
-            // Ưu tiên ngày hôm nay. Nếu hôm nay không có món nào (do lệch múi giờ),
-            // thì tự động lấy ngày đầu tiên của Kế hoạch để hiển thị.
-            bool hasToday = items.any(
+            bool hasToday = _allMealItems.any(
               (item) =>
                   (item['day_date'] ?? '').toString().split('T')[0] == todayStr,
             );
-            String targetDate = hasToday
-                ? todayStr
-                : (items[0]['day_date'] ?? '').toString().split('T')[0];
 
-            for (var item in items) {
-              String itemDate = (item['day_date'] ?? '').toString().split(
-                'T',
-              )[0];
-
-              // Chỉ lấy món ăn của ngày mục tiêu
-              if (itemDate != targetDate) continue;
-
-              String rawNotes = item['notes'] ?? '';
-              String foodName = rawNotes.replaceAll('Recipe: ', '');
-              if (foodName.isEmpty) foodName = "Món ăn";
-
-              double qty = (item['quantity'] ?? 1.0).toDouble();
-              String unit = item['unit'] ?? 'phần';
-              int cal = (item['calories'] ?? 0).toInt();
-
-              // Cộng dồn Macro
-              _consumedProtein += (item['protein_g'] ?? 0).toDouble();
-              _consumedCarbs += (item['carbs_g'] ?? 0).toDouble();
-              _consumedFat += (item['fat_g'] ?? 0).toDouble();
-
-              Map<String, dynamic> parsedItem = {
-                "name": foodName,
-                "amount": "${qty.toStringAsFixed(1)} $unit",
-                "cal": cal,
-              };
-
-              switch (item['meal_type']) {
-                case 'breakfast':
-                  _breakfastItems.add(parsedItem);
-                  break;
-                case 'lunch':
-                  _lunchItems.add(parsedItem);
-                  break;
-                case 'dinner':
-                  _dinnerItems.add(parsedItem);
-                  break;
-                case 'snack':
-                  _snackItems.add(parsedItem);
-                  break;
-              }
+            if (!hasToday) {
+              String firstDateStr = (_allMealItems[0]['day_date'] ?? '')
+                  .toString()
+                  .split('T')[0];
+              _selectedDate = DateTime.parse(firstDateStr);
+            } else {
+              _selectedDate = DateTime.now();
             }
           }
         }
+
+        // Cập nhật giao diện cho ngày được chọn
+        _updateMealsForSelectedDate();
         _isLoading = false;
       });
+      
+      // 🔄 NGAY SAU ĐÓ, LẤY DANH SÁCH FOODLOG ĐỂ CẬP NHẬT TRẠNG THÁI TICK
+      await _refreshLoggedItemsForDate();
+      
+      if (mounted) {
+        setState(() {
+          // Không cần setState vì _refreshLoggedItemsForDate() sẽ update _loggedItems
+          // Nhưng gọi setState để rebuild UI với dữ liệu mới
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<void> _toggleFoodLog(Map<String, dynamic> item) async {
+    String itemId = item['id'];
+    bool isCurrentlyLogged = _loggedItems[itemId] ?? false;
+
+    // Cập nhật UI ngay lập tức cho mượt (Optimistic UI Update)
+    setState(() {
+      _loggedItems[itemId] = !isCurrentlyLogged;
+      _updateMealsForSelectedDate(); // Chạy lại hàm này để cộng/trừ Calo trên biểu đồ
+    });
+
+    // Gọi API chạy ngầm
+    if (!isCurrentlyLogged) {
+      final result = await _apiService.logFood(
+        // 💡 ĐÃ SỬA: Chỉ lấy item['food_id'], nếu không có thì để nó tự truyền null
+        foodId: item['food_id'],
+        mealType: item['meal_type'],
+        quantity: item['quantity'],
+        mealDate: item['date'],
+
+        // Truyền thêm data để Backend lưu nhật ký dạng "Chụp nhanh"
+        customName: item['name'],
+        customCalories: item['cal'].toDouble(),
+        customProtein: item['protein'],
+        customCarbs: item['carbs'],
+        customFat: item['fat'],
+      );
+
+      if (!result['success']) {
+        // Nếu API lỗi, revert lại UI
+        if (!mounted) return;
+        setState(() {
+          _loggedItems[itemId] = false;
+          _updateMealsForSelectedDate();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? "Lỗi lưu nhật ký")),
+        );
+      }
+    } else {
+      // Nếu từ "Đã ăn" -> "Bỏ ăn" => Gọi API xóa Food Log (Bạn cần viết thêm API này)
+      // await _apiService.deleteFoodLog(logId);
+    }
+  }
+
+  // 💡 NÂNG CẤP: Hàm lọc danh sách món ăn dựa theo _selectedDate
+  Future<void> _refreshLoggedItemsForDate() async {
+    String targetDateStr = _selectedDate.toIso8601String().split('T')[0];
+    
+    // 🔄 GỌI API LẤY DANH SÁCH FOODLOG CHO NGÀY ĐÓ
+    final foodLogs = await _apiService.getFoodLogsForDate(targetDateStr);
+    
+    // 🔍 CLEAR CÁC ITEM ĐÃ LOGGED RỒI REPOPULATE DỰA VÀO API
+    _loggedItems.clear();
+    
+    for (var item in _allMealItems) {
+      String itemDate = (item['day_date'] ?? '').toString().split('T')[0];
+      if (itemDate != targetDateStr) continue;
+      
+      String itemId = item['item_id'] ?? item.hashCode.toString();
+      
+      // 🎯 TÌM X看 MÓN NÀY CÓ FOODLOG TƯƠNG ỨNG KHÔNG
+      // Match dựa trên: meal_type + food_name + calories (tương đối)
+      String mealPlanFoodName = (item['notes'] ?? '').replaceAll('Recipe: ', '').toLowerCase();
+      int mealPlanCal = (item['calories'] ?? 0).toInt();
+      String mealType = item['meal_type'] ?? '';
+      
+      bool isLogged = false;
+      if (mealPlanFoodName.isNotEmpty && foodLogs.isNotEmpty) {
+        isLogged = foodLogs.any((log) {
+          String logFoodName = (log['food_name'] ?? '').toLowerCase();
+          int logCal = (log['calories'] ?? 0).toInt();
+          String logMealType = log['meal_type'] ?? '';
+          
+          // Match: tên mụn gần giống + calories gần giống + cùng meal_type
+          bool nameMatch = mealPlanFoodName.contains(logFoodName) || 
+                          logFoodName.contains(mealPlanFoodName) ||
+                          (logFoodName.isNotEmpty && mealPlanFoodName.contains(logFoodName.split(' ')[0]));
+          bool calMatch = (mealPlanCal - logCal).abs() < 50; // Sai lệch calo < 50
+          bool mealTypeMatch = mealType == logMealType;
+          
+          return nameMatch && calMatch && mealTypeMatch;
+        });
+      }
+      
+      _loggedItems[itemId] = isLogged;
+      debugPrint("✅ Item $itemId ($mealPlanFoodName): isLogged=$isLogged");
+    }
+  }
+
+  void _updateMealsForSelectedDate() {
+    _breakfastItems.clear();
+    _lunchItems.clear();
+    _dinnerItems.clear();
+    _snackItems.clear();
+
+    // Reset macro vì ta sẽ tính lại dựa trên những món ĐÃ TICK
+    _consumedProtein = 0;
+    _consumedCarbs = 0;
+    _consumedFat = 0;
+
+    String targetDateStr = _selectedDate.toIso8601String().split('T')[0];
+
+    for (var item in _allMealItems) {
+      String itemDate = (item['day_date'] ?? '').toString().split('T')[0];
+      if (itemDate != targetDateStr) continue;
+
+      String rawNotes = item['notes'] ?? '';
+      String foodName = rawNotes.replaceAll('Recipe: ', '');
+      if (foodName.isEmpty) foodName = "Món ăn";
+
+      double qty = (item['quantity'] ?? 1.0).toDouble();
+      String unit = item['unit'] ?? 'phần';
+      int cal = (item['calories'] ?? 0).toInt();
+
+      // Lấy item_id để phân biệt các món
+      String itemId = item['item_id'] ?? item.hashCode.toString();
+
+      // ✅ NẾU CHƯA CÓ TRONG _loggedItems, SET DEFAULT FALSE
+      // (hàm _refreshLoggedItemsForDate() sẽ populate giá trị thực)
+      _loggedItems.putIfAbsent(itemId, () => false);
+
+      Map<String, dynamic> parsedItem = {
+        "id": itemId, // Thêm ID vào map
+        "food_id": item['food_id'], // Cần food_id để gọi API logFood
+        "name": foodName,
+        "amount": "${qty.toStringAsFixed(1)} $unit",
+        "cal": cal,
+        "quantity": qty,
+        "meal_type": item['meal_type'],
+        "date": targetDateStr,
+        // Dữ liệu macro
+        "protein": (item['protein_g'] ?? 0).toDouble(),
+        "carbs": (item['carbs_g'] ?? 0).toDouble(),
+        "fat": (item['fat_g'] ?? 0).toDouble(),
+      };
+
+      // 💡 CHỈ CỘNG DỒN MACRO NẾU MÓN ĐÓ ĐÃ ĐƯỢC TICK ✅
+      if (_loggedItems[itemId] == true) {
+        _consumedProtein += parsedItem['protein'];
+        _consumedCarbs += parsedItem['carbs'];
+        _consumedFat += parsedItem['fat'];
+      }
+
+      switch (item['meal_type']) {
+        case 'breakfast':
+          _breakfastItems.add(parsedItem);
+          break;
+        case 'lunch':
+          _lunchItems.add(parsedItem);
+          break;
+        case 'dinner':
+          _dinnerItems.add(parsedItem);
+          break;
+        case 'snack':
+          _snackItems.add(parsedItem);
+          break;
+      }
+    }
+  }
+
   int _calculateTotal(List<Map<String, dynamic>> items) {
+    return items.fold(0, (sum, item) {
+      if (_loggedItems[item['id']] == true) {
+        return sum + (item['cal'] as int);
+      }
+      return sum;
+    });
+  }
+
+  int _calculatePlannedTotal(List<Map<String, dynamic>> items) {
+    // Hàm tính tổng Calo DỰ KIẾN của bữa đó (dù chưa tick) để hiện trên chữ "Bữa Sáng: 400 kcal"
     return items.fold(0, (sum, item) => sum + (item['cal'] as int));
   }
 
   void _handleLogout(BuildContext context) {
+    // ... [GIỮ NGUYÊN CODE CŨ CỦA BẠN]
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -231,6 +374,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
       drawer: _buildDrawer(context),
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
+        // ... [GIỮ NGUYÊN CODE CŨ CỦA BẠN]
         backgroundColor: Colors.white,
         elevation: 0,
         leading: Builder(
@@ -248,11 +392,9 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         ),
         centerTitle: false,
         actions: [
-          // 💡 THÊM NÚT QUÉT ẢNH TRUY CẬP NHANH
           IconButton(
             icon: const Icon(Icons.document_scanner, color: Color(0xFF27AE60)),
             onPressed: () {
-              // Bấm vào đây sẽ nhảy sang màn hình AI luôn không cần qua menu
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const AiVisionPage()),
@@ -319,7 +461,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
           _buildCalorieCard(),
           const SizedBox(height: 25),
           const Text(
-            "Kế hoạch bữa ăn hôm nay",
+            "Kế hoạch bữa ăn",
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 15),
@@ -363,19 +505,51 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   // ==========================================
   // 4. CÁC WIDGET THÀNH PHẦN
   // ==========================================
+
+  // 💡 NÂNG CẤP: Gắn logic xử lý chuyển ngày
   Widget _buildDateSelector() {
+    DateTime now = DateTime.now();
+    DateTime today = DateTime(now.year, now.month, now.day);
+    DateTime selected = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+    );
+    int diffDays = selected.difference(today).inDays;
+
+    String dateText;
+    if (diffDays == 0) {
+      dateText = "HÔM NAY";
+    } else if (diffDays == 1) {
+      dateText = "NGÀY MAI";
+    } else if (diffDays == -1) {
+      dateText = "HÔM QUA";
+    } else {
+      dateText =
+          "${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}";
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(
           icon: const Icon(Icons.chevron_left, color: Colors.grey),
-          onPressed: () {},
+          onPressed: () {
+            setState(() {
+              _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+              _updateMealsForSelectedDate();
+            });
+            // 🔄 LẤY FOODLOG CHO NGÀY MỚI VỪA CHUYỂN TỚI
+            _refreshLoggedItemsForDate().then((_) {
+              if (mounted) setState(() {});
+            });
+          },
         ),
         Column(
           children: [
-            const Text(
-              "HÔM NAY",
-              style: TextStyle(
+            Text(
+              dateText,
+              style: const TextStyle(
                 color: Color(0xFF27AE60),
                 fontWeight: FontWeight.bold,
               ),
@@ -393,22 +567,29 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         ),
         IconButton(
           icon: const Icon(Icons.chevron_right, color: Colors.grey),
-          onPressed: () {},
+          onPressed: () {
+            setState(() {
+              _selectedDate = _selectedDate.add(const Duration(days: 1));
+              _updateMealsForSelectedDate();
+            });
+            // 🔄 LẤY FOODLOG CHO NGÀY MỚI VỪA CHUYỂN TỚI
+            _refreshLoggedItemsForDate().then((_) {
+              if (mounted) setState(() {});
+            });
+          },
         ),
       ],
     );
   }
 
+  // ... [CÁC WIDGET KHÁC BÊN DƯỚI GIỮ NGUYÊN HOÀN TOÀN NHƯ CODE CŨ CỦA BẠN]
   Widget _buildCalorieCard() {
     int consumedCalories =
         _calculateTotal(_breakfastItems) +
         _calculateTotal(_lunchItems) +
         _calculateTotal(_dinnerItems) +
         _calculateTotal(_snackItems);
-
     int remaining = _targetCalories - consumedCalories;
-
-    // Đảm bảo không bị sập app nếu _targetCalories = 0
     double percent = _targetCalories > 0
         ? (consumedCalories / _targetCalories)
         : 0.0;
@@ -513,7 +694,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     double total,
     Color color,
   ) {
-    // Tránh lỗi chia cho 0
     double progress = total > 0 ? (current / total) : 0.0;
     if (progress > 1.0) progress = 1.0;
     if (progress < 0.0) progress = 0.0;
@@ -559,7 +739,9 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     required Color color,
     required IconData icon,
   }) {
-    int totalCalories = _calculateTotal(items);
+    int plannedCalories = _calculatePlannedTotal(items); // Tổng dự kiến
+    int consumedCalories = _calculateTotal(items); // Tổng đã ăn (đã tick)
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -589,55 +771,88 @@ class _MealPlanPagesState extends State<MealPlanPages> {
               title,
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
+            // Hiển thị cả Đã ăn / Dự kiến
             trailing: Text(
-              "$totalCalories kcal",
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              "$consumedCalories / $plannedCalories kcal",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: consumedCalories > 0 ? color : Colors.grey,
+              ),
             ),
           ),
           if (items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Column(
-                children: items
-                    .map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 3,
-                              backgroundColor: Colors.grey,
+                children: items.map((item) {
+                  bool isLogged = _loggedItems[item['id']] ?? false;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        // 💡 THÊM NÚT CHECKBOX Ở ĐÂY
+                        InkWell(
+                          onTap: () => _toggleFoodLog(item),
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: isLogged ? color : Colors.transparent,
+                              border: Border.all(
+                                color: isLogged ? color : Colors.grey.shade400,
+                                width: 2,
+                              ),
+                              shape: BoxShape.circle,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                "${item['name']} ",
-                                style: const TextStyle(
-                                  color: Colors.black87,
+                            child: isLogged
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 16,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item['name'],
+                                style: TextStyle(
+                                  color: isLogged
+                                      ? Colors.black87
+                                      : Colors.black54,
                                   fontWeight: FontWeight.w500,
+                                  decoration: isLogged
+                                      ? TextDecoration.lineThrough
+                                      : null, // Gạch ngang nếu đã ăn
                                 ),
                               ),
-                            ),
-                            Text(
-                              "(${item['amount']})",
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 12,
+                              Text(
+                                item['amount'],
+                                style: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 12,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              "${item['cal']} kcal",
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(),
+                        Text(
+                          "${item['cal']} kcal",
+                          style: TextStyle(
+                            color: isLogged ? color : Colors.grey,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
               ),
             )
           else
@@ -651,10 +866,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                 ),
               ),
             ),
+
+          // Nút thêm món giữ nguyên
           InkWell(
-            onTap: () {
-              setState(() => _selectedIndex = 1);
-            },
+            onTap: () => setState(() => _selectedIndex = 1),
             child: Container(
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               height: 40,
@@ -672,7 +887,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                   children: [
                     Icon(Icons.add, size: 18, color: Color(0xFF27AE60)),
                     Text(
-                      " Thêm món",
+                      " Thêm món phụ",
                       style: TextStyle(
                         color: Color(0xFF27AE60),
                         fontWeight: FontWeight.w600,
@@ -815,10 +1030,8 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     );
   }
 
-  // ==========================================
-  // 5. GIAO DIỆN SIDEBAR (DRAWER)
-  // ==========================================
   Widget _buildDrawer(BuildContext context) {
+    // ... [GIỮ NGUYÊN CODE CŨ CỦA BẠN]
     String fullName = _userInfo['full_name'] ?? "Người dùng NutriAI";
     String? avatarUrl = _userProfile['profile_image_url'];
     return Drawer(
@@ -840,7 +1053,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      // 💡 2. Cập nhật Ảnh đại diện (Avatar)
                       Container(
                         width: 56,
                         height: 56,
@@ -861,7 +1073,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                               ? Image.network(
                                   avatarUrl,
                                   fit: BoxFit.cover,
-                                  // Hiển thị icon mặc định nếu link ảnh bị lỗi
                                   errorBuilder: (context, error, stackTrace) =>
                                       Icon(
                                         Icons.person,
@@ -907,7 +1118,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 4),
-                        // 💡 3. Hiển thị Tên người dùng
                         Text(
                           fullName,
                           style: const TextStyle(
@@ -915,7 +1125,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
                             fontWeight: FontWeight.bold,
                             color: Colors.black87,
                           ),
-                          maxLines: 1, // Tránh tên quá dài bị rớt dòng
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         InkWell(
@@ -1046,7 +1256,6 @@ class _MealPlanPagesState extends State<MealPlanPages> {
   }) {
     final bool isSelected = _selectedIndex == index;
     const Color primaryColor = Color(0xFF27AE60);
-
     return InkWell(
       onTap: () {
         setState(() => _selectedIndex = index);

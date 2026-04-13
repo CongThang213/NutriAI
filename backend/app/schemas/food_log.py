@@ -18,7 +18,7 @@ from decimal import Decimal
 class FoodLogCreate(BaseModel):
     """Schema for creating food log"""
     
-    food_id: UUID
+    food_id: Optional[UUID] = None  # 👈 Sửa thành Optional (Không bắt buộc)
     serving_id: Optional[UUID] = None
     meal_type: str = Field(
         ...,
@@ -33,6 +33,13 @@ class FoodLogCreate(BaseModel):
     ai_confidence: Optional[Decimal] = Field(None, ge=0, le=1)
     ai_prediction_correct: Optional[bool] = None
     was_ai_recognized: bool = Field(default=False)
+
+    # 💡 THÊM CÁC TRƯỜNG NÀY ĐỂ LƯU "QUICK ADD" TỪ THỰC ĐƠN AI
+    food_name: Optional[str] = None 
+    calories: Optional[float] = None
+    protein_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    fat_g: Optional[float] = None
     
     model_config = {
         "json_schema_extra": {

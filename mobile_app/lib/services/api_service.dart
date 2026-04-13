@@ -93,20 +93,35 @@ class ApiService {
       if (regRes.statusCode == 201 || regRes.statusCode == 200) {
         final loginRes = await login(email, password);
         if (loginRes['success']) {
-          await Future.wait([
-            updateProfile(
-              height: draft.height,
-              gender: draft.gender,
-              dob: draft.dob ?? DateTime(2000, 1, 1),
-              activityLevel: draft.activityLevel,
-            ),
-            createUserGoal(
-              goalType: draft.goalType,
-              targetWeight: draft.targetWeight,
-              currentWeight: draft.currentWeight,
-              dailyCalorieTarget: draft.dailyCalorieTarget ?? 2000,
-            ),
-          ]);
+          debugPrint(
+            "✅ Đăng ký & Đăng nhập thành công. Bắt đầu tạo Profile...",
+          );
+          // 1. Tạo Profile
+          await updateProfile(
+            height: draft.height,
+            gender: draft.gender,
+            dob: draft.dob ?? DateTime(2000, 1, 1),
+            activityLevel: draft.activityLevel,
+          );
+
+          debugPrint("✅ Tạo Profile thành công. Bắt đầu tạo Goal...");
+          // 2. Tạo Goal (Bây giờ nếu lỗi nó sẽ văng thẳng xuống phần catch bên dưới)
+          String safeTargetDate =
+              draft.targetDate ??
+              DateTime.now()
+                  .add(const Duration(days: 30))
+                  .toIso8601String()
+                  .split('T')[0];
+
+          await createUserGoal(
+            goalType: draft.goalType,
+            targetWeight: draft.targetWeight,
+            currentWeight: draft.currentWeight,
+            dailyCalorieTarget: draft.dailyCalorieTarget ?? 2000,
+            targetDate: safeTargetDate,
+          );
+
+          debugPrint("🎉 TẤT CẢ DATA ĐÃ LƯU THÀNH CÔNG VÀO DB!");
           return {"success": true, "message": "Thành công"};
         }
       }
@@ -178,13 +193,18 @@ class ApiService {
     }
   }
 
+  // Trong api_service.dart
   Future<bool> createUserGoal({
     required String goalType,
     required double targetWeight,
     required double currentWeight,
     required int dailyCalorieTarget,
+    required String targetDate,
   }) async {
     try {
+      debugPrint(
+        "Đang tạo Goal với data: type=$goalType, target=$targetWeight, date=$targetDate",
+      );
       final response = await _dio.post(
         '/api/v1/users/me/goals',
         data: {
@@ -192,11 +212,37 @@ class ApiService {
           'target_weight_kg': targetWeight.round(),
           'current_weight_kg': currentWeight.round(),
           'daily_calorie_target': dailyCalorieTarget,
+          'target_date': targetDate,
         },
       );
-      return response.statusCode == 201;
-    } catch (e) {
-      return false;
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        debugPrint("✅ Tạo Goal thành công!");
+        return true;
+      }
+
+      // Nếu server trả về lỗi 400, 422 nhưng không văng vào catch
+      debugPrint("❌ Tạo Goal thất bại với code: ${response.statusCode}");
+      debugPrint("Chi tiết: ${response.data}");
+      throw Exception("Lỗi server: ${response.data}");
+    } on DioException catch (e) {
+      // 💡 BẮT CHÍNH XÁC LỖI TỪ BACKEND ĐỂ FIX
+      String errorMsg = "Lỗi kết nối";
+      if (e.response != null) {
+        if (e.response?.data is Map && e.response?.data['detail'] != null) {
+          var detail = e.response?.data['detail'];
+          if (detail is List) {
+            errorMsg =
+                "Sai định dạng ở trường: ${detail[0]['loc']} - ${detail[0]['msg']}";
+          } else {
+            errorMsg = detail.toString();
+          }
+        } else {
+          errorMsg = e.response?.data.toString() ?? "Lỗi không xác định";
+        }
+      }
+      debugPrint("🚨 DIO ERROR KHI TẠO GOAL: $errorMsg");
+      throw Exception(errorMsg); // Ném thẳng ra ngoài cho Register bắt
     }
   }
 
@@ -296,6 +342,26 @@ class ApiService {
 
   // Hàm mới để lấy kế hoạch hiện tại của người dùng
   // Hàm mới để lấy kế hoạch hiện tại của người dùng
+  Future<List<dynamic>> getFoodLogsForDate(String mealDate) async {
+    try {
+      debugPrint("=== ĐANG LẤY FOOD LOGS CHO NGÀY: $mealDate ===");
+      final response = await _dio.get(
+        '/api/v1/food-logs/',
+        queryParameters: {'meal_date': mealDate},
+      );
+
+      if (response.statusCode == 200) {
+        final logs = response.data is List ? response.data : [];
+        debugPrint("✅ LẤY ${ logs.length} FOOD LOGS");
+        return logs;
+      }
+      return [];
+    } catch (e) {
+      debugPrint("❌ LỖI GET FOOD LOGS: $e");
+      return [];
+    }
+  }
+
   Future<Map<String, dynamic>> getActiveMealPlan() async {
     try {
       debugPrint("=== 1. ĐANG GỌI API LẤY DANH SÁCH KẾ HOẠCH ===");
@@ -390,24 +456,39 @@ class ApiService {
 
   // ================= THÊM MÓN VÀO NHẬT KÝ =================
   Future<Map<String, dynamic>> logFood({
-    required String foodId,
+    String? foodId,
     String? servingId,
     required String mealType,
     required double quantity,
     required String mealDate,
+
+    String? customName,
+    double? customCalories,
+    double? customProtein,
+    double? customCarbs,
+    double? customFat,
   }) async {
     try {
       final response = await _dio.post(
         '/api/v1/food-logs/', // Đảm bảo có dấu '/' ở cuối
         data: {
-          "food_id": foodId,
-          "serving_id": servingId, // Có thể truyền null
+          if (foodId != null && foodId.isNotEmpty && foodId != 'placeholder-id-for-recipe')
+            "food_id": foodId,
+          if (servingId != null) 
+            "serving_id": servingId,
           "meal_type": mealType,
           "meal_date": mealDate,
           "quantity": quantity,
           "was_ai_recognized": false,
+
+          if (customName != null) "food_name": customName,
+          if (customCalories != null) "calories": customCalories,
+          if (customProtein != null) "protein_g": customProtein,
+          if (customCarbs != null) "carbs_g": customCarbs,
+          if (customFat != null) "fat_g": customFat,
         },
       );
+      
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return {"success": true, "data": response.data};

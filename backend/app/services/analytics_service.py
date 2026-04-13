@@ -61,7 +61,8 @@ def get_nutrition_trends(
     ).filter(
         FoodLog.user_id == user_id,
         FoodLog.meal_date >= start_date,
-        FoodLog.meal_date <= end_date
+        FoodLog.meal_date <= end_date,
+        FoodLog.is_deleted == False  # 💡 THÊM DÒNG NÀY ĐỂ LỌC BỎ CÁC MÓN ĐÃ XÓA
     ).group_by(date_field).order_by(date_field).all()
     
     # Format response

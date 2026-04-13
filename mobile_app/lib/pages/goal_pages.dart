@@ -20,14 +20,36 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
   bool _hasSpecialDiet = false;
   bool _hasHealthIssue = false;
 
+  // --- THÊM BIẾN LƯU LỖI ---
+  String? _errorMessage;
+
   final Color primaryColor = const Color(0xFF10B981);
   final Color bgLight = const Color(0xFFF9FAFB);
 
   @override
   void initState() {
     super.initState();
-    // Khởi tạo giá trị mặc định dựa trên cân nặng hiện tại
     _updateSuggestedWeight('lose');
+
+    // Lắng nghe sự kiện người dùng gõ phím để xóa dòng báo lỗi
+    _targetWeightController.addListener(_clearError);
+    _durationController.addListener(_clearError);
+  }
+
+  @override
+  void dispose() {
+    _targetWeightController.dispose();
+    _durationController.dispose();
+    _allergyController.dispose();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_errorMessage != null) {
+      setState(() {
+        _errorMessage = null;
+      });
+    }
   }
 
   // --- LOGIC TÍNH TOÁN GỢI Ý ---
@@ -43,16 +65,10 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
 
     switch (goalId) {
       case 'lose':
-        // Gợi ý giảm về mức BMI lý tưởng
         suggestedWeight = idealWeight;
-
-        // SỬA LỖI Ở ĐÂY: Nếu lý tưởng lại cao hơn hiện tại,
-        // thì gợi ý giảm 5% cân nặng hiện tại để có mục tiêu "giảm" thực sự.
         if (suggestedWeight >= currentWeight) {
           suggestedWeight = currentWeight * 0.95;
         }
-
-        // Giới hạn không giảm quá 15% để an toàn
         if (suggestedWeight < currentWeight * 0.85) {
           suggestedWeight = currentWeight * 0.85;
         }
@@ -60,7 +76,6 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
         break;
 
       case 'gain':
-        // Tương tự cho tăng cân: gợi ý phải lớn hơn hiện tại
         suggestedWeight = idealWeight;
         if (suggestedWeight <= currentWeight) {
           suggestedWeight = currentWeight * 1.05;
@@ -78,12 +93,75 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
     setState(() {
       _targetWeightController.text = suggestedWeight.toStringAsFixed(1);
       _selectedGoal = goalId;
+      _errorMessage = null; // Xóa lỗi cũ khi đổi mục tiêu
     });
+  }
+
+  // --- LOGIC VALIDATION (GIỐNG BACKEND) ---
+  bool _validateGoal() {
+    final targetStr = _targetWeightController.text;
+    final durationStr = _durationController.text;
+
+    if (targetStr.isEmpty || durationStr.isEmpty) {
+      setState(
+        () => _errorMessage = "Vui lòng nhập đầy đủ cân nặng và thời gian.",
+      );
+      return false;
+    }
+
+    final targetWeight = double.tryParse(targetStr);
+    final duration = int.tryParse(durationStr);
+    final currentWeight = UserDraft().currentWeight;
+
+    if (targetWeight == null || duration == null || duration <= 0) {
+      setState(() => _errorMessage = "Vui lòng nhập số hợp lệ.");
+      return false;
+    }
+
+    // Quy đổi thời gian ra số tuần
+    double weeks = _durationUnit == 'tuần'
+        ? duration.toDouble()
+        : duration * 4.0;
+    double delta = targetWeight - currentWeight;
+
+    // 1. Kiểm tra logic chiều hướng (Giảm phải < hiện tại, Tăng phải > hiện tại)
+    if (_selectedGoal == 'lose' && delta >= 0) {
+      setState(
+        () => _errorMessage =
+            "Mục tiêu giảm cân yêu cầu cân nặng đích phải NHỎ HƠN cân nặng hiện tại.",
+      );
+      return false;
+    }
+
+    if (_selectedGoal == 'gain' && delta <= 0) {
+      setState(
+        () => _errorMessage =
+            "Mục tiêu tăng cân yêu cầu cân nặng đích phải LỚN HƠN cân nặng hiện tại.",
+      );
+      return false;
+    }
+
+    // 2. Kiểm tra tốc độ an toàn (Max 1.5kg / tuần)
+    if (delta.abs() > 0.05) {
+      double kgPerWeek = delta.abs() / weeks;
+      if (kgPerWeek > 1.5) {
+        setState(
+          () => _errorMessage =
+              "Mục tiêu quá nhanh! Để đảm bảo an toàn sức khỏe, tốc độ thay đổi không nên vượt quá 1.5kg/tuần.",
+        );
+        return false;
+      }
+    }
+
+    setState(() => _errorMessage = null);
+    return true;
   }
 
   // --- XỬ LÝ SỰ KIỆN ---
 
   Future<void> _handleContinue() async {
+    if (!_validateGoal()) return;
+
     final Map<String, String> goalMapping = {
       'lose': 'weight_loss',
       'gain': 'weight_gain',
@@ -95,16 +173,24 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
         double.tryParse(_targetWeightController.text)?.round().toDouble() ??
         UserDraft().currentWeight.roundToDouble();
 
-    // Lưu vào Singleton UserDraft để mang sang trang Summary
+    // 💡 TÍNH TOÁN NGÀY ĐÍCH (TARGET DATE)
+    final duration = int.tryParse(_durationController.text) ?? 4;
+    int totalDays = _durationUnit == 'tuần' ? duration * 7 : duration * 30;
+    String targetDateStr = DateTime.now()
+        .add(Duration(days: totalDays))
+        .toIso8601String()
+        .split('T')[0];
+
+    // Lưu vào Singleton UserDraft
     final draft = UserDraft();
     draft.goalType = goalMapping[_selectedGoal] ?? 'maintain';
     draft.targetWeight = targetWeight;
 
-    // Lưu ý: Đảm bảo class UserDraft của bạn có các thuộc tính này nếu muốn dùng tiếp
-    // draft.allergies = _hasAllergy ? _allergyController.text : null;
+    // 💡 THÊM DÒNG NÀY (Nhớ đảm bảo class UserDraft có thuộc tính targetDate)
+    draft.targetDate = targetDateStr;
 
     debugPrint(
-      "Đã lưu nháp mục tiêu: ${draft.goalType} - Đích: $targetWeight kg",
+      "Đã lưu nháp mục tiêu: ${draft.goalType} - Đích: $targetWeight kg - Ngày: $targetDateStr",
     );
 
     if (!mounted) return;
@@ -122,12 +208,7 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
       body: Stack(
         children: [
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              24,
-              8,
-              24,
-              150,
-            ), // Tăng padding bottom để không bị che bởi footer
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 150),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -147,7 +228,65 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
     );
   }
 
-  // --- CÁC WIDGET COMPONENT ---
+  // --- CÁC WIDGET COMPONENT KHÁC GIỮ NGUYÊN ... ---
+  // (Tôi chỉ cập nhật phần _buildGoalDetails để hiện dòng lỗi)
+
+  Widget _buildGoalDetails() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "CHI TIẾT MỤC TIÊU",
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildInputField(
+                "Cân nặng đích",
+                _targetWeightController,
+                "kg",
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: _buildDurationField()),
+          ],
+        ),
+        // HIỂN THỊ DÒNG CHỮ LỖI MÀU ĐỎ TẠI ĐÂY NẾU CÓ LỖI
+        if (_errorMessage != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.red[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.red[200]!),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: Colors.red, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // ... (Tất cả các Widget bên dưới như _buildAppBar, _buildInputField, _buildDurationField, _buildExtraSettings, _toggleCard, _buildFooterButtons, _inputBorder giữ nguyên y hệt code của bạn)
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
@@ -253,7 +392,7 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
   }) {
     bool isSelected = _selectedGoal == id;
     return InkWell(
-      onTap: () => _updateSuggestedWeight(id), // Gọi logic gợi ý khi chọn
+      onTap: () => _updateSuggestedWeight(id),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -302,37 +441,6 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildGoalDetails() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "CHI TIẾT MỤC TIÊU",
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey,
-            letterSpacing: 1,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _buildInputField(
-                "Cân nặng đích",
-                _targetWeightController,
-                "kg",
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(child: _buildDurationField()),
-          ],
-        ),
-      ],
     );
   }
 
@@ -391,7 +499,12 @@ class _GoalSelectionPagesState extends State<GoalSelectionPages> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _durationUnit = v!),
+                  onChanged: (v) {
+                    setState(() {
+                      _durationUnit = v!;
+                      _clearError(); // Xóa lỗi khi đổi đơn vị
+                    });
+                  },
                 ),
               ),
             ),

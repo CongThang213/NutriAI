@@ -35,34 +35,55 @@ def log_food(
     db: Session = Depends(get_db)
 ):
     """
-    Log a meal (Snapshot-based)
-
-    - Nutrition values are calculated at log time
-    - Uses Decimal-safe service logic
-    - If serving_id not provided, uses serving_size_g or default serving
+    Log a meal (Hỗ trợ cả Thực phẩm DB và Món ăn AI)
     """
     try:
-        # Determine serving_id if not provided
+        # ==========================================
+        # NGÃ RẼ 1: MÓN ĂN TỪ AI (KHÔNG CÓ FOOD_ID) -> LƯU THẲNG
+        # ==========================================
+        if not log_data.food_id:
+            print(f"🎯 BACKEND NHẬN ĐƯỢC: {log_data.food_name} - Calo: {log_data.calories}")
+            from app.models.food_log import FoodLog
+            
+            new_log = FoodLog(
+                user_id=current_user.user_id,
+                food_id=None,
+                serving_id=None,
+                food_name=log_data.food_name or "Món ăn từ AI",
+                serving_size_g=log_data.serving_size_g or 100.0,
+                quantity=log_data.quantity,
+                calories=log_data.calories or 0.0,
+                protein_g=log_data.protein_g or 0.0,
+                carbs_g=log_data.carbs_g or 0.0,
+                fat_g=log_data.fat_g or 0.0,
+                meal_type=log_data.meal_type,
+                meal_date=log_data.meal_date,
+                was_ai_recognized=log_data.was_ai_recognized
+            )
+            db.add(new_log)
+            db.commit()
+            db.refresh(new_log)
+            return new_log
+
+        # ==========================================
+        # NGÃ RẼ 2: THỰC PHẨM CÓ SẴN (CÓ FOOD_ID) -> LOGIC CŨ
+        # ==========================================
         serving_id = log_data.serving_id
         serving_size_g = log_data.serving_size_g
         
         if not serving_id:
-            # If no serving_id, try to find or create one
             from app.models.food import FoodServing
             
             if serving_size_g:
-                # Find serving with matching size, or use closest one
                 servings = db.query(FoodServing).filter(
                     FoodServing.food_id == log_data.food_id
                 ).all()
                 
                 if servings:
-                    # Find exact match or closest
                     exact_match = next((s for s in servings if abs(float(s.serving_size_g) - float(serving_size_g)) < 0.1), None)
                     if exact_match:
                         serving_id = exact_match.serving_id
                     else:
-                        # Use first serving and adjust quantity proportionally
                         first_serving = servings[0]
                         serving_id = first_serving.serving_id
                         log_data.quantity = log_data.quantity * (serving_size_g / first_serving.serving_size_g)
@@ -72,8 +93,6 @@ def log_food(
                         detail=f"No servings found for food {log_data.food_id}"
                     )
             else:
-                # Use default serving (usually 100g or first available)
-                from app.models.food import FoodServing
                 default_serving = db.query(FoodServing).filter(
                     FoodServing.food_id == log_data.food_id
                 ).first()
@@ -85,6 +104,7 @@ def log_food(
                     )
                 serving_id = default_serving.serving_id
         
+        # Gọi service.log_meal như cũ cho các món có trong CSDL
         food_log = service.log_meal(
             db=db,
             user_id=current_user.user_id,
@@ -93,15 +113,16 @@ def log_food(
             meal_type=log_data.meal_type,
             meal_date=log_data.meal_date,
             quantity=log_data.quantity,
-            meal_time=log_data.meal_time,
-            notes=log_data.notes,
-            image_url=log_data.image_url
+            meal_time=getattr(log_data, 'meal_time', None),
+            notes=getattr(log_data, 'notes', None),
+            image_url=getattr(log_data, 'image_url', None)
         )
         return food_log
 
     except ValueError as e:
+        # 💡 Đã đổi từ 404 thành 400 cho đúng tính chất lỗi dữ liệu
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
 

@@ -25,26 +25,9 @@ def create_goal(
 ):
     """
     Create a new goal for current user
-    
-    - Automatically deactivates any existing active goals
-    - Calculates calorie targets if not provided (using BMR/TDEE)
-    - Calculates macro targets (protein, carbs, fat) based on goal type
-    - Only one active goal allowed per user
-    
-    **Goal Types:**
-    - `weight_loss`: Calorie deficit (-500 cal/day, ~0.5kg/week)
-    - `weight_gain`: Calorie surplus (+500 cal/day, ~0.5kg/week)
-    - `maintain`: Maintenance calories (TDEE)
-    - `healthy_lifestyle`: Balanced nutrition (TDEE)
-    
-    **Activity Levels:**
-    - `sedentary`: Little/no exercise
-    - `lightly_active`: Exercise 1-3 days/week
-    - `moderately_active`: Exercise 3-5 days/week
-    - `very_active`: Exercise 6-7 days/week
-    - `extra_active`: Physical job or 2x/day training
     """
     try:
+        # Service sẽ tự động gọi validate_goal_realism bên trong
         new_goal = goal_service.create_user_goal(db, current_user.user_id, goal_data)
         return new_goal
     except ValueError as e:
@@ -60,12 +43,7 @@ def get_my_goals(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Get all goals for current user
-    
-    - Returns goals sorted by created_at (newest first)
-    - Use `active_only=true` to get only active goal
-    """
+    """Get all goals for current user"""
     goals = goal_service.get_user_goals(db, current_user.user_id, active_only)
     return goals
 
@@ -75,11 +53,7 @@ def get_active_goal(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Get current user's active goal
-    
-    Returns 404 if no active goal found
-    """
+    """Get current user's active goal"""
     active_goal = goal_service.get_active_goal(db, current_user.user_id)
     
     if not active_goal:
@@ -98,26 +72,71 @@ def update_goal(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Update a specific goal
-    
-    - Can update any field (partial update)
-    - Goal must belong to current user
-    """
-    
+    """Update a specific goal (Partial update)"""
     try:
         updated_goal = goal_service.update_goal(
-        db, 
-        current_user.user_id, 
-        goal_id,
-        goal_update
+            db, 
+            current_user.user_id, 
+            goal_id,
+            goal_update
         )
         return updated_goal
     except ValueError as e:
+        msg = str(e)
+        if msg == "Goal not found":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=msg,
+            )
+        # Bắt lỗi validation (400) để App Flutter show SnackBar
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=msg,
+        )
+
+
+@router.put("/{goal_id}", response_model=UserGoalResponse)
+def replace_goal(
+    goal_id: UUID,
+    goal_data: UserGoalCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Full update/replace a goal"""
+    from app.models.user import UserGoal
+    
+    goal = db.query(UserGoal).filter(
+        UserGoal.goal_id == goal_id,
+        UserGoal.user_id == current_user.user_id
+    ).first()
+    
+    if not goal:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e)
+            detail="Goal not found"
         )
+
+    try:
+        # Tái sử dụng logic kiểm tra tính thực tế từ Service
+        goal_service.validate_goal_create_payload(goal_data)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+    goal.goal_type = goal_data.goal_type
+    goal.target_weight_kg = goal_data.target_weight_kg
+    goal.target_date = goal_data.target_date
+    goal.daily_calorie_target = goal_data.daily_calorie_target
+    goal.protein_target_g = goal_data.protein_target_g
+    goal.carbs_target_g = goal_data.carbs_target_g
+    goal.fat_target_g = goal_data.fat_target_g
+    
+    db.commit()
+    db.refresh(goal)
+    
+    return goal
 
 
 @router.delete("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -126,15 +145,8 @@ def deactivate_goal(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Deactivate a goal (soft delete)
-    
-    - Sets is_active = False instead of deleting
-    - Goal must belong to current user
-    """
-    
+    """Deactivate a goal (soft delete)"""
     try:
-        # Service sẽ xử lý logic soft_delete()
         goal_service.deactivate_goal(db, current_user.user_id, goal_id)
         return None
     except ValueError as e:
