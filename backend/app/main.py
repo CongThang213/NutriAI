@@ -33,6 +33,11 @@ from app.routes import uploads
 from app.routes import recipe
 from app.routes import recommend
 from app.routes import nutrition
+from app.routes import chat
+from app.routes import chat_insight
+from app.routes import chat_history_search
+from app.routes import chat_reminder
+from app.routes import user_memory
 
 
 
@@ -182,7 +187,12 @@ app.include_router(meal_plan.router, prefix=API_V1_PREFIX) # Meal planning
 app.include_router(analytics.router, prefix=f"{API_V1_PREFIX}/analytics", tags=["Analytics"]) # Analytics
 app.include_router(uploads.router, prefix=API_V1_PREFIX)   # File uploads
 app.include_router(recommend.router, prefix=API_V1_PREFIX) # Food recommendation
+app.include_router(chat.router, prefix=API_V1_PREFIX)      # Chatbot
+app.include_router(chat_insight.router, prefix=API_V1_PREFIX)  # Chatbot insight dashboard
 app.include_router(admin.router, prefix=API_V1_PREFIX)     # Admin routes
+app.include_router(chat_history_search.router, prefix=API_V1_PREFIX)  # Chat history search
+app.include_router(chat_reminder.router, prefix=API_V1_PREFIX)  # Chatbot reminder/gợi ý
+app.include_router(user_memory.router, prefix=API_V1_PREFIX)  # User memory management
 
 # Legacy compatibility routes hidden from schema.
 # This keeps current clients working while new integrations move to /api/v1/*.
@@ -194,6 +204,7 @@ app.include_router(nutrition.router, include_in_schema=False)
 app.include_router(food_log.router, include_in_schema=False)
 app.include_router(recipe.router, prefix="/api", include_in_schema=False)
 app.include_router(recommend.router, prefix="/api", include_in_schema=False)
+app.include_router(chat.router, include_in_schema=False)
 app.include_router(admin.router, include_in_schema=False)
 
 

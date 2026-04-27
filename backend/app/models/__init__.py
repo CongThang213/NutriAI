@@ -7,6 +7,8 @@ from app.models.food import Food, FoodServing, PortionPreset
 from app.models.food_log import FoodLog, WeightLog
 from .meal_plan import MealPlan, MealPlanItem
 from .recipe import Recipe, RecipeIngredient, RecipeFavorite
+from .chat_history import ChatHistory
+from .user_memory import UserMemory
 
 __all__ = [
     # User models
@@ -31,4 +33,8 @@ __all__ = [
     # Meal plan models
     "MealPlan",
     "MealPlanItem",
+
+    # Chatbot models
+    "ChatHistory",
+    "UserMemory",
 ]

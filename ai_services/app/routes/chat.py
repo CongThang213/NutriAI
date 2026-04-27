@@ -5,10 +5,11 @@ API endpoints for nutrition Q&A chatbot
 
 from fastapi import APIRouter, HTTPException, Depends, Header
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Any
 import logging
 import os
 import httpx
+from datetime import datetime, timezone
 
 from app.services.chat_service import ChatService, get_chat_service
 from app.services.retrieval_service import RetrievalService, get_retrieval_service
@@ -65,6 +66,62 @@ async def _resolve_authenticated_user_id(authorization: Optional[str]) -> Option
         raise HTTPException(status_code=502, detail="Auth response missing user identity")
 
     return str(user_id)
+
+
+async def _fetch_backend_conversation_context(
+    authorization: Optional[str],
+    session_id: Optional[str],
+    max_turns: int = 5,
+) -> str:
+    """Rebuild conversation context from backend chat history when local memory is empty."""
+    if not authorization or not session_id:
+        return ""
+
+    if not authorization.startswith("Bearer "):
+        return ""
+
+    token = authorization.replace("Bearer ", "", 1).strip()
+    if not token:
+        return ""
+
+    base = _build_backend_api_base()
+    url = f"{base}/chat/history/paginated"
+    params = {"session_id": session_id, "limit": max_turns, "offset": 0}
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(url, headers={"Authorization": f"Bearer {token}"}, params=params)
+    except Exception as exc:
+        logger.warning("⚠️  Failed to fetch backend chat history for session %s: %s", session_id, exc)
+        return ""
+
+    if response.status_code != 200:
+        logger.warning(
+            "⚠️  Backend history fetch returned %s for session %s",
+            response.status_code,
+            session_id,
+        )
+        return ""
+
+    try:
+        payload = response.json()
+    except Exception:
+        return ""
+
+    items = payload.get("items") or []
+    if not items:
+        return ""
+
+    lines = []
+    for item in reversed(items):
+        message = (item.get("message") or "").strip()
+        response_text = (item.get("response") or "").strip()
+        if message:
+            lines.append(f"User: {message}")
+        if response_text:
+            lines.append(f"Assistant: {response_text}")
+
+    return "\n".join(lines)
 
 
 def get_services():
@@ -133,6 +190,69 @@ class UserContext(BaseModel):
     goal_type: Optional[str] = Field(None, description="lose_weight, maintain, gain_weight, build_muscle")
     daily_target: Optional[int] = Field(None, description="Daily calorie target")
     consumed_today: Optional[int] = Field(None, description="Calories consumed today")
+    health_status: Optional[str] = Field(None, description="normal, sick_light, sick_moderate, recovery")
+    recovery_mode: Optional[bool] = Field(None, description="Whether recovery mode is active")
+    water_tracking: Optional[Dict[str, Any]] = Field(None, description="Hydration summary for current day")
+
+
+def _build_hydration_nudge_message(user_ctx: Optional[Dict[str, Any]]) -> str:
+    if not user_ctx:
+        return ""
+
+    health_status = str(user_ctx.get("health_status") or "").strip().lower()
+    water_tracking = user_ctx.get("water_tracking") or {}
+    remaining_ml = water_tracking.get("remaining_ml")
+
+    if health_status == "sick_moderate":
+        return "Nhac nhe: ban thu uong them 150-200ml nuoc am nhe, chia nho tung ngum se de chiu hon do."
+    if health_status in {"sick_light", "recovery"}:
+        return "Nhac vui: bo sung them 200ml nuoc am nha, co the se giup co the phuc hoi nhanh hon do."
+
+    if isinstance(remaining_ml, (int, float)) and remaining_ml > 800:
+        return "Nhac vui: hom nay minh con thieu kha nhieu nuoc, ban thu them 200ml ngay bay gio nhe."
+
+    return "Nhac vui: dung quen them mot it nuoc nua nha, co the se giup ban tinh tao hon do."
+
+
+def _should_attach_hydration_nudge(
+    session,
+    user_ctx: Optional[Dict[str, Any]],
+    max_daily_nudges: int = 3,
+) -> bool:
+    if not user_ctx:
+        return False
+
+    health_status = str(user_ctx.get("health_status") or "").strip().lower()
+    recovery_mode = bool(user_ctx.get("recovery_mode"))
+    water_tracking = user_ctx.get("water_tracking") or {}
+    completion_percent = water_tracking.get("completion_percent")
+    remaining_ml = water_tracking.get("remaining_ml")
+
+    low_hydration = False
+    if isinstance(completion_percent, (int, float)) and completion_percent < 75:
+        low_hydration = True
+    if isinstance(remaining_ml, (int, float)) and remaining_ml > 600:
+        low_hydration = True
+
+    needs_nudge = recovery_mode or health_status in {"sick_light", "sick_moderate", "recovery"} or low_hydration
+    if not needs_nudge:
+        return False
+
+    metadata = session.metadata or {}
+    hydration_nudges = metadata.get("hydration_nudges") or {}
+    today_key = datetime.now(timezone.utc).date().isoformat()
+    nudge_count_today = int(hydration_nudges.get(today_key, 0))
+
+    return nudge_count_today < max_daily_nudges
+
+
+def _mark_hydration_nudge_sent(session) -> None:
+    metadata = session.metadata or {}
+    hydration_nudges = metadata.get("hydration_nudges") or {}
+    today_key = datetime.now(timezone.utc).date().isoformat()
+    hydration_nudges[today_key] = int(hydration_nudges.get(today_key, 0)) + 1
+    metadata["hydration_nudges"] = hydration_nudges
+    session.metadata = metadata
 
 
 class ChatRequest(BaseModel):
@@ -259,10 +379,16 @@ async def ask_question(
         # Add user question to memory
         memory_service.add_message(session_id, "user", request.question)
         
-        # Get conversation context for prompt
+        # Get conversation context for prompt, falling back to backend history when local memory is empty.
         conversation_context = memory_service.get_conversation_context(
             session_id, max_turns=5
         )
+        if not conversation_context:
+            conversation_context = await _fetch_backend_conversation_context(
+                authorization=authorization,
+                session_id=session_id,
+                max_turns=5,
+            )
         
         # Convert user_context to dict
         user_ctx = None
@@ -282,6 +408,16 @@ async def ask_question(
             score_threshold=request.score_threshold,
             conversation_context=conversation_context  # NEW!
         )
+
+        answer_text = result["answer"]
+        # Standard product flow goes through backend /api/v1/chat/message, where persistent
+        # anti-spam nudge logic is applied per user. Keep ai_services nudge as fallback only.
+        if not authenticated_user_id and _should_attach_hydration_nudge(session=session, user_ctx=user_ctx):
+            hydration_nudge = _build_hydration_nudge_message(user_ctx)
+            if hydration_nudge:
+                answer_text = f"{answer_text}\n\n{hydration_nudge}"
+                _mark_hydration_nudge_sent(session)
+                result["answer"] = answer_text
         
         # Add assistant answer to memory
         memory_service.add_message(session_id, "assistant", result["answer"])
