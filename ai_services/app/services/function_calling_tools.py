@@ -239,6 +239,57 @@ TOOLS = {
                 },
                 "required": []
             }
+        },
+        {
+            "name": "get_health_meal_suggestions",
+            "description": "Get recovery-friendly meal suggestions when the user is sick or in recovery mode",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "type": "string",
+                        "description": "Language for suggestions: 'vi' or 'en'. Default: 'vi'"
+                    }
+                },
+                "required": []
+            }
+        },
+        {
+            "name": "set_health_status",
+            "description": "Update the user's health status for sick mode or recovery mode",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "health_status": {
+                        "type": "string",
+                        "enum": ["normal", "sick_light", "sick_moderate", "recovery"]
+                    }
+                },
+                "required": ["health_status"]
+            }
+        },
+        {
+            "name": "get_water_summary",
+            "description": "Get the user's hydration summary and water tracking status",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        },
+        {
+            "name": "add_water_log",
+            "description": "Log water intake for the current day",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "amount_ml": {
+                        "type": "number",
+                        "description": "Amount of water in milliliters"
+                    }
+                },
+                "required": ["amount_ml"]
+            }
         }
     ]
 }
@@ -948,6 +999,151 @@ class FunctionCallingTools:
                 "error": str(e),
                 "fallback": "Chưa có đủ dữ liệu để phân tích xu hướng" if language == "vi" else "Insufficient data for trend analysis"
             }
+
+    async def get_health_meal_suggestions(
+        self,
+        language: str = "vi",
+        user_id: Optional[str] = None,
+        user_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Get recovery-friendly meal suggestions from backend.
+        """
+        try:
+            logger.info(f"🩺 Tool: get_health_meal_suggestions(language='{language}')")
+
+            if not user_token:
+                return {
+                    "success": False,
+                    "error": "Authentication required to fetch recovery meal suggestions",
+                    "status_code": 401,
+                }
+
+            result = await self._request_backend(
+                "GET",
+                "/chat/health-meal-suggestions",
+                user_token=user_token,
+            )
+            if not result["success"]:
+                return result
+
+            return {
+                "success": True,
+                "data": result["data"],
+            }
+
+        except Exception as e:
+            logger.error(f"❌ get_health_meal_suggestions error: {str(e)}")
+            return {"success": False, "error": str(e)}
+
+    async def set_health_status(
+        self,
+        health_status: str,
+        user_id: Optional[str] = None,
+        user_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Update user health status via backend API.
+        """
+        try:
+            logger.info(f"🩺 Tool: set_health_status('{health_status}')")
+
+            if not user_token:
+                return {
+                    "success": False,
+                    "error": "Authentication required to update health status",
+                    "status_code": 401,
+                }
+
+            result = await self._request_backend(
+                "PATCH",
+                "/chat/health-status",
+                user_token=user_token,
+                json_payload={"health_status": health_status},
+            )
+            if not result["success"]:
+                return result
+
+            return {
+                "success": True,
+                "data": result["data"],
+            }
+
+        except Exception as e:
+            logger.error(f"❌ set_health_status error: {str(e)}")
+            return {"success": False, "error": str(e)}
+
+    async def get_water_summary(
+        self,
+        user_id: Optional[str] = None,
+        user_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Get the user's hydration summary from backend.
+        """
+        try:
+            logger.info("💧 Tool: get_water_summary()")
+
+            if not user_token:
+                return {
+                    "success": False,
+                    "error": "Authentication required to fetch water summary",
+                    "status_code": 401,
+                }
+
+            result = await self._request_backend(
+                "GET",
+                "/chat/water-summary",
+                user_token=user_token,
+            )
+            if not result["success"]:
+                return result
+
+            return {
+                "success": True,
+                "data": result["data"],
+            }
+
+        except Exception as e:
+            logger.error(f"❌ get_water_summary error: {str(e)}")
+            return {"success": False, "error": str(e)}
+
+    async def add_water_log(
+        self,
+        amount_ml: float,
+        user_id: Optional[str] = None,
+        user_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Log water intake via backend API.
+        """
+        try:
+            logger.info(f"💧 Tool: add_water_log({amount_ml}ml)")
+
+            if not user_token:
+                return {
+                    "success": False,
+                    "error": "Authentication required to log water",
+                    "status_code": 401,
+                }
+
+            result = await self._request_backend(
+                "POST",
+                "/chat/water-log",
+                user_token=user_token,
+                json_payload={"amount_ml": amount_ml},
+            )
+            if not result["success"]:
+                return result
+
+            return {
+                "success": True,
+                "data": result["data"],
+            }
+
+        except Exception as e:
+            logger.error(f"❌ add_water_log error: {str(e)}")
+            return {"success": False, "error": str(e)}
     
     def get_function_map(self):
         """
@@ -966,5 +1162,9 @@ class FunctionCallingTools:
             # ⭐ NEW - Task 11: Analytics Integration
             "get_weekly_insights": self.get_weekly_insights,
             "get_goal_analysis": self.get_goal_analysis,
-            "get_nutrition_trends": self.get_nutrition_trends
+            "get_nutrition_trends": self.get_nutrition_trends,
+            "get_health_meal_suggestions": self.get_health_meal_suggestions,
+            "set_health_status": self.set_health_status,
+            "get_water_summary": self.get_water_summary,
+            "add_water_log": self.add_water_log,
         }

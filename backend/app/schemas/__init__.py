@@ -15,6 +15,21 @@ from app.schemas.food_log import (
     FoodLogCreate, FoodLogResponse, DailySummaryResponse,
     WeightLogCreate, WeightLogResponse
 )
+from app.schemas.chat import (
+    ChatHealthResponse,
+    ChatHistoryListResponse,
+    HealthMealSuggestionsResponse,
+    HealthStatusUpdateRequest,
+    HealthStatusUpdateResponse,
+    ChatMessageRequest,
+    ChatMessageResponse,
+    ChatHistoryItemResponse,
+    ChatKeywordSummaryResponse,
+    WaterLogRequest,
+    WaterLogResponse,
+    WaterSummaryResponse,
+)
+from app.schemas.chat_reminder import ChatReminderResponse
 
 __all__ = [
     # User schemas
@@ -36,4 +51,19 @@ __all__ = [
     "DailySummaryResponse",
     "WeightLogCreate",
     "WeightLogResponse",
+
+    # Chat schemas
+    "ChatMessageRequest",
+    "ChatMessageResponse",
+    "ChatHistoryItemResponse",
+    "ChatHistoryListResponse",
+    "ChatHealthResponse",
+    "HealthStatusUpdateRequest",
+    "HealthStatusUpdateResponse",
+    "HealthMealSuggestionsResponse",
+    "ChatKeywordSummaryResponse",
+    "WaterLogRequest",
+    "WaterLogResponse",
+    "WaterSummaryResponse",
+    "ChatReminderResponse",
 ]

@@ -80,21 +80,35 @@ class ChatService:
             goal = user_context.get("goal_type")
             daily_target = user_context.get("daily_target")
             consumed_today = user_context.get("consumed_today")
+            health_status = user_context.get("health_status")
+            recovery_mode = user_context.get("recovery_mode")
             if goal:
                 context_parts.append(f"goal={goal}")
             if daily_target is not None:
                 context_parts.append(f"daily_target={daily_target}")
             if consumed_today is not None:
                 context_parts.append(f"consumed_today={consumed_today}")
+            if health_status:
+                context_parts.append(f"health_status={health_status}")
+            if recovery_mode is not None:
+                context_parts.append(f"recovery_mode={recovery_mode}")
+
+            water_tracking = user_context.get("water_tracking") or {}
+            if water_tracking:
+                total_water = water_tracking.get("total_water_ml")
+                daily_target_ml = water_tracking.get("daily_target_ml")
+                if total_water is not None and daily_target_ml is not None:
+                    context_parts.append(f"water={total_water}/{daily_target_ml}ml")
 
         auth_hint = "authenticated" if has_auth_token else "anonymous"
         context_line = ", ".join(context_parts) if context_parts else "none"
 
         return (
             "You are NutriAI assistant. Use tools when actions or data retrieval are needed. "
-            "If user asks to log food/update goals/meal plans/progress, call tool first.\n"
+            "If user asks to log food, log water, update health status, ask for recovery meals, update goals, meal plans, or progress, call the matching tool first.\n"
             f"User auth state: {auth_hint}.\n"
             f"User context: {context_line}.\n"
+            "When health_status indicates sickness or recovery_mode is true, prefer gentle recovery-first guidance and use health/water tools instead of pushing aggressive nutrition goals.\n"
             f"User query: {query}"
         )
     

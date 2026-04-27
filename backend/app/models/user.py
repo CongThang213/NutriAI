@@ -135,6 +135,20 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         order_by="MealPlan.start_date.desc()"
     )
 
+    chat_histories = relationship(
+        "ChatHistory",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="ChatHistory.created_at.desc()"
+    )
+
+    user_memory = relationship(
+        "UserMemory",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
     
     # ============ CONSTRAINTS ============
     __table_args__ = (
