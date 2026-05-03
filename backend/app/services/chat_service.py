@@ -32,11 +32,18 @@ def _build_ai_chat_url(path: str) -> str:
     - http://ai_service:8001
     - http://ai_service:8001/chat
     """
-    base = settings.AI_CHATBOT_SERVICE_URL.rstrip("/")
+    base = (settings.AI_CHATBOT_SERVICE_URL or "").rstrip("/")
     clean_path = path.lstrip("/")
 
-    if base.endswith("/chat"):
-        return f"{base}/{clean_path}"
+    if base and base not in {"http://localhost:8002", "http://127.0.0.1:8002"}:
+        if base.endswith("/chat"):
+            return f"{base}/{clean_path}"
+        return f"{base}/chat/{clean_path}"
+
+    fallback_base = (getattr(settings, "AI_SERVICE_URL", "") or "").rstrip("/")
+    if fallback_base:
+        return f"{fallback_base}/chat/{clean_path}"
+
     return f"{base}/chat/{clean_path}"
 
 
