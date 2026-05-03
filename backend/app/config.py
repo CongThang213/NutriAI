@@ -102,9 +102,10 @@ class Settings(BaseSettings):
     # ==========================================
     # AI Services (Microservices URLs)
     # ==========================================
-    AI_VISION_SERVICE_URL: str = "http://localhost:8001"
-    AI_CHATBOT_SERVICE_URL: str = "http://localhost:8002"
-    AI_MEAL_PLANNER_SERVICE_URL: str = "http://localhost:8003"
+    AI_SERVICE_URL: str = "http://ai_service:8001"
+    AI_VISION_SERVICE_URL: str = "http://ai_service:8001/vision"
+    AI_CHATBOT_SERVICE_URL: str = "http://ai_service:8001/chat"
+    AI_MEAL_PLANNER_SERVICE_URL: str = "http://ai_service:8001/meal-plan"
     
     # ==========================================
     # Celery (Async Tasks)
