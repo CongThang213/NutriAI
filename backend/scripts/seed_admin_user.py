@@ -1,0 +1,94 @@
+"""
+NutriAI - Admin User Seed Script
+
+Creates or updates a reusable admin account for testing/demo.
+"""
+
+import sys
+from pathlib import Path
+
+# Setup import path
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from app.database import SessionLocal
+from app.models.user import User, UserProfile
+from app.utils.security import get_password_hash
+
+
+ADMIN_EMAIL = "admin@nutriai.com"
+ADMIN_PASSWORD = "Admin123!"
+ADMIN_FULL_NAME = "NutriAI Admin"
+
+
+def seed_admin_user():
+    db = SessionLocal()
+
+    try:
+        existing = db.query(User).filter(User.email == ADMIN_EMAIL).first()
+
+        if existing:
+            existing.password_hash = get_password_hash(ADMIN_PASSWORD)
+            existing.full_name = ADMIN_FULL_NAME
+            existing.is_active = True
+            existing.is_admin = True
+            existing.email_verified = True
+
+            profile = db.query(UserProfile).filter(UserProfile.user_id == existing.user_id).first()
+            if profile:
+                profile.language = profile.language or "vi"
+                profile.timezone = profile.timezone or "Asia/Ho_Chi_Minh"
+            else:
+                db.add(
+                    UserProfile(
+                        user_id=existing.user_id,
+                        language="vi",
+                        timezone="Asia/Ho_Chi_Minh",
+                    )
+                )
+
+            db.commit()
+            print(f"UPDATED admin account: {ADMIN_EMAIL}")
+            return existing
+
+        admin = User(
+            email=ADMIN_EMAIL,
+            password_hash=get_password_hash(ADMIN_PASSWORD),
+            full_name=ADMIN_FULL_NAME,
+            is_active=True,
+            is_admin=True,
+            email_verified=True,
+        )
+        db.add(admin)
+        db.flush()
+
+        db.add(
+            UserProfile(
+                user_id=admin.user_id,
+                language="vi",
+                timezone="Asia/Ho_Chi_Minh",
+            )
+        )
+
+        db.commit()
+        db.refresh(admin)
+        print(f"CREATED admin account: {ADMIN_EMAIL}")
+        return admin
+
+    except Exception as exc:
+        db.rollback()
+        print(f"ERROR while seeding admin user: {exc}")
+        raise
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    print("=" * 60)
+    print("SEED ADMIN USER")
+    print("=" * 60)
+    user = seed_admin_user()
+    print("-" * 60)
+    print(f"Email: {ADMIN_EMAIL}")
+    print(f"Password: {ADMIN_PASSWORD}")
+    print(f"User ID: {user.user_id}")
+    print("=" * 60)
