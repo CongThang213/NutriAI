@@ -10,6 +10,7 @@ import 'package:demo/widgets/chat_component.dart';
 import 'profile_pages.dart';
 import 'package:demo/pages/recipe_list_page.dart';
 import 'ai_vision_page.dart';
+import 'package:demo/widgets/smart_recommendation_widget.dart';
 
 class MealPlanPages extends StatefulWidget {
   const MealPlanPages({super.key});
@@ -119,10 +120,10 @@ class _MealPlanPagesState extends State<MealPlanPages> {
         _updateMealsForSelectedDate();
         _isLoading = false;
       });
-      
+
       // 🔄 NGAY SAU ĐÓ, LẤY DANH SÁCH FOODLOG ĐỂ CẬP NHẬT TRẠNG THÁI TICK
       await _refreshLoggedItemsForDate();
-      
+
       if (mounted) {
         setState(() {
           // Không cần setState vì _refreshLoggedItemsForDate() sẽ update _loggedItems
@@ -178,46 +179,96 @@ class _MealPlanPagesState extends State<MealPlanPages> {
     }
   }
 
+  Future<void> _logRecommendedFood(Map<String, dynamic> foodData) async {
+    // 1. Hiện thông báo đang xử lý
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text("Đang lưu ${foodData['name']}...")));
+
+    // 2. Gọi API Log Food
+    final result = await _apiService.logFood(
+      foodId: foodData['food_id'],
+      mealType: foodData['meal_type'],
+      mealDate: foodData['date'],
+      quantity: foodData['quantity'] ?? 1.0,
+      customName: foodData['name'],
+      customCalories: foodData['cal']?.toDouble(),
+      customProtein: foodData['protein']?.toDouble(),
+      customCarbs: foodData['carbs']?.toDouble(),
+      customFat: foodData['fat']?.toDouble(),
+    );
+
+    // 3. Xử lý kết quả
+    if (result['success'] == true) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Đã thêm ${foodData['name']} vào nhật ký!"),
+          backgroundColor: const Color(0xFF27AE60),
+        ),
+      );
+
+      // 🔄 Gọi lại hàm fetch data để toàn bộ UI (Biểu đồ Calo, danh sách món) được cập nhật đồng bộ
+      setState(() {
+        _isLoading = true;
+      });
+      await _fetchDashboardData();
+    } else {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? "Lỗi lưu nhật ký"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   // 💡 NÂNG CẤP: Hàm lọc danh sách món ăn dựa theo _selectedDate
   Future<void> _refreshLoggedItemsForDate() async {
     String targetDateStr = _selectedDate.toIso8601String().split('T')[0];
-    
+
     // 🔄 GỌI API LẤY DANH SÁCH FOODLOG CHO NGÀY ĐÓ
     final foodLogs = await _apiService.getFoodLogsForDate(targetDateStr);
-    
+
     // 🔍 CLEAR CÁC ITEM ĐÃ LOGGED RỒI REPOPULATE DỰA VÀO API
     _loggedItems.clear();
-    
+
     for (var item in _allMealItems) {
       String itemDate = (item['day_date'] ?? '').toString().split('T')[0];
       if (itemDate != targetDateStr) continue;
-      
+
       String itemId = item['item_id'] ?? item.hashCode.toString();
-      
+
       // 🎯 TÌM X看 MÓN NÀY CÓ FOODLOG TƯƠNG ỨNG KHÔNG
       // Match dựa trên: meal_type + food_name + calories (tương đối)
-      String mealPlanFoodName = (item['notes'] ?? '').replaceAll('Recipe: ', '').toLowerCase();
+      String mealPlanFoodName = (item['notes'] ?? '')
+          .replaceAll('Recipe: ', '')
+          .toLowerCase();
       int mealPlanCal = (item['calories'] ?? 0).toInt();
       String mealType = item['meal_type'] ?? '';
-      
+
       bool isLogged = false;
       if (mealPlanFoodName.isNotEmpty && foodLogs.isNotEmpty) {
         isLogged = foodLogs.any((log) {
           String logFoodName = (log['food_name'] ?? '').toLowerCase();
           int logCal = (log['calories'] ?? 0).toInt();
           String logMealType = log['meal_type'] ?? '';
-          
+
           // Match: tên mụn gần giống + calories gần giống + cùng meal_type
-          bool nameMatch = mealPlanFoodName.contains(logFoodName) || 
-                          logFoodName.contains(mealPlanFoodName) ||
-                          (logFoodName.isNotEmpty && mealPlanFoodName.contains(logFoodName.split(' ')[0]));
-          bool calMatch = (mealPlanCal - logCal).abs() < 50; // Sai lệch calo < 50
+          bool nameMatch =
+              mealPlanFoodName.contains(logFoodName) ||
+              logFoodName.contains(mealPlanFoodName) ||
+              (logFoodName.isNotEmpty &&
+                  mealPlanFoodName.contains(logFoodName.split(' ')[0]));
+          bool calMatch =
+              (mealPlanCal - logCal).abs() < 50; // Sai lệch calo < 50
           bool mealTypeMatch = mealType == logMealType;
-          
+
           return nameMatch && calMatch && mealTypeMatch;
         });
       }
-      
+
       _loggedItems[itemId] = isLogged;
       debugPrint("✅ Item $itemId ($mealPlanFoodName): isLogged=$isLogged");
     }
@@ -490,6 +541,7 @@ class _MealPlanPagesState extends State<MealPlanPages> {
             icon: Icons.icecream,
           ),
           const SizedBox(height: 20),
+          SmartRecommendationWidget(onLogFood: _logRecommendedFood),
           const Text(
             "Chỉ số nhanh",
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),

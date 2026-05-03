@@ -32,6 +32,14 @@ from app.routes import meal_plan
 from app.routes import analytics
 from app.routes import uploads
 from app.routes import recipe
+from app.routes import recommend
+from app.routes import nutrition
+from app.routes import chat
+from app.routes import chat_insight
+from app.routes import chat_history_search
+from app.routes import chat_reminder
+from app.routes import user_memory
+
 
 
 # Khởi tạo Logger để ghi lại vết lỗi hệ thống
@@ -141,6 +149,13 @@ app.include_router(meal_plan.router, prefix="/api/v1") # Meal planning
 app.include_router(analytics.router, prefix="/api/v1") # Analytics
 app.include_router(uploads.router, prefix="/api/v1") # File uploads
 app.include_router(recipe.router, prefix="/api/v1") # Recipe management
+app.include_router(recommend.router, prefix="/api/v1") # Food recommendations
+app.include_router(nutrition.router, prefix="/api/v1") # Nutrition insights
+app.include_router(chat.router, prefix="/api/v1") # Chat interface
+app.include_router(chat_insight.router, prefix="/api/v1") # Chat insights
+app.include_router(chat_history_search.router, prefix="/api/v1") # Chat history search
+app.include_router(chat_reminder.router, prefix="/api/v1") # Chat reminders
+app.include_router(user_memory.router, prefix="/api/v1") # User memory management
 
 # Admin routes
 app.include_router(admin.router)

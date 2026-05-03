@@ -352,7 +352,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final logs = response.data is List ? response.data : [];
-        debugPrint("✅ LẤY ${ logs.length} FOOD LOGS");
+        debugPrint("✅ LẤY ${logs.length} FOOD LOGS");
         return logs;
       }
       return [];
@@ -472,10 +472,11 @@ class ApiService {
       final response = await _dio.post(
         '/api/v1/food-logs/', // Đảm bảo có dấu '/' ở cuối
         data: {
-          if (foodId != null && foodId.isNotEmpty && foodId != 'placeholder-id-for-recipe')
+          if (foodId != null &&
+              foodId.isNotEmpty &&
+              foodId != 'placeholder-id-for-recipe')
             "food_id": foodId,
-          if (servingId != null) 
-            "serving_id": servingId,
+          if (servingId != null) "serving_id": servingId,
           "meal_type": mealType,
           "meal_date": mealDate,
           "quantity": quantity,
@@ -488,7 +489,6 @@ class ApiService {
           if (customFat != null) "fat_g": customFat,
         },
       );
-      
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return {"success": true, "data": response.data};
@@ -750,6 +750,196 @@ class ApiService {
         };
       }
       return {'success': false, 'message': 'Lỗi: $e'};
+    }
+  }
+
+  // Thêm vào ApiService
+  Future<Map<String, dynamic>?> getMealTimingSuggestion() async {
+    try {
+      final response = await _dio.get('/api/v1/recommendations/meal-timing');
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Lỗi lấy gợi ý bữa ăn: $e");
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> getNextMealRecommendations(
+    String mealType,
+  ) async {
+    try {
+      final response = await _dio.get(
+        '/api/v1/recommendations/next-meal',
+        queryParameters: {'meal_type': mealType},
+      );
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Lỗi lấy danh sách món gợi ý: $e");
+      return null;
+    }
+  }
+
+  // ==========================================
+  // API CHATBOT & NHẮC NHỞ (NUTRIAI CHEF)
+  // ==========================================
+
+  /// 1. Gửi tin nhắn cho AI và nhận câu trả lời
+  Future<Map<String, dynamic>> sendChatMessage(
+    String question, {
+    String? sessionId,
+  }) async {
+    try {
+      // Lưu ý: Đổi '/api/v1' thành prefix thực tế của Backend nếu cấu hình của bạn khác
+      final response = await _dio.post(
+        '/api/v1/chat/message',
+        data: {
+          "question": question,
+          "top_k": 3,
+          "score_threshold": 0.35,
+          // Chỉ gửi session_id nếu đã có (để giữ ngữ cảnh cuộc trò chuyện)
+          if (sessionId != null) "session_id": sessionId,
+        },
+      );
+
+      // Backend của bạn trả về HTTP_201_CREATED cho endpoint này
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {"success": true, "data": response.data};
+      } else {
+        return {
+          "success": false,
+          "message": "Lỗi từ server: ${response.statusCode}",
+        };
+      }
+    } catch (e) {
+      debugPrint("Lỗi gửi tin nhắn chat: $e");
+      return {
+        "success": false,
+        "message": "Không thể kết nối đến AI Chef. Vui lòng thử lại!",
+      };
+    }
+  }
+
+  /// 2. Lấy lịch sử đoạn chat (Hỗ trợ phân trang)
+  Future<Map<String, dynamic>> getChatHistory({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/v1/chat/history/paginated',
+        queryParameters: {"limit": limit, "offset": offset},
+      );
+
+      if (response.statusCode == 200) {
+        return {"success": true, "data": response.data};
+      } else {
+        return {"success": false, "message": "Không thể tải lịch sử chat."};
+      }
+    } catch (e) {
+      debugPrint("Lỗi lấy lịch sử chat: $e");
+      return {
+        "success": false,
+        "message": "Mất kết nối máy chủ khi tải lịch sử.",
+      };
+    }
+  }
+
+  /// 3. Lấy nhắc nhở/gợi ý thông minh (Dựa trên lịch sử uống nước, sức khỏe...)
+  Future<Map<String, dynamic>> getChatReminders() async {
+    try {
+      // Backend của bạn định nghĩa prefix là /chat/reminder và route là /
+      // Nên endpoint sẽ là /chat/reminder/
+      final response = await _dio.get('/api/v1/chat/reminder/');
+
+      if (response.statusCode == 200) {
+        return {"success": true, "data": response.data};
+      } else {
+        return {"success": false, "message": "Không thể tải gợi ý."};
+      }
+    } catch (e) {
+      debugPrint("Lỗi lấy nhắc nhở: $e");
+      // Trả về false ngầm để UI bỏ qua phần nhắc nhở mà không làm crash app
+      return {"success": false};
+    }
+  }
+
+  /// Ghi nhận lượng nước uống
+  Future<Map<String, dynamic>> logWater(int amountMl) async {
+    try {
+      final response = await _dio.post(
+        '/api/v1/chat/water-log',
+        data: {"amount_ml": amountMl},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {"success": true, "data": response.data};
+      }
+      return {"success": false};
+    } catch (e) {
+      debugPrint("Lỗi ghi nước: $e");
+      return {"success": false};
+    }
+  }
+
+  /// Cập nhật tình trạng sức khỏe
+  Future<Map<String, dynamic>> updateHealthStatus(String status) async {
+    try {
+      final response = await _dio.patch(
+        '/api/v1/chat/health-status',
+        data: {"health_status": status},
+      );
+      if (response.statusCode == 200) {
+        return {"success": true, "data": response.data};
+      }
+      return {"success": false};
+    } catch (e) {
+      debugPrint("Lỗi cập nhật sức khỏe: $e");
+      return {"success": false};
+    }
+  }
+
+  // ==========================================
+  // API USER MEMORY (TRÍ NHỚ AI)
+  // ==========================================
+
+  /// Lấy thông tin bộ nhớ AI hiện tại
+  Future<Map<String, dynamic>> getUserMemory() async {
+    try {
+      final response = await _dio.get('/api/v1/chat/memory/');
+      return {"success": true, "data": response.data};
+    } catch (e) {
+      return {"success": false, "message": "Không thể tải bộ nhớ AI."};
+    }
+  }
+
+  /// Xuất (Export) dữ liệu bộ nhớ
+  Future<Map<String, dynamic>> exportUserMemory() async {
+    try {
+      final response = await _dio.get('/api/v1/chat/memory/export');
+      return {"success": true, "data": response.data};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi khi xuất dữ liệu."};
+    }
+  }
+
+  /// Nhập (Import) dữ liệu bộ nhớ
+  Future<Map<String, dynamic>> importUserMemory(Map<String, dynamic> knowledge, String? notes) async {
+    try {
+      final response = await _dio.post(
+        '/api/v1/chat/memory/import',
+        data: {
+          "knowledge": knowledge,
+          "notes": notes,
+        },
+      );
+      return {"success": true, "data": response.data};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi khi nhập dữ liệu."};
     }
   }
 
