@@ -4535,7 +4535,6 @@ def seed_recipes():
                 protein_per_serving=Decimal(str(data["protein_per_serving"])),
                 carbs_per_serving=Decimal(str(data["carbs_per_serving"])),
                 fat_per_serving=Decimal(str(data["fat_per_serving"])),
-                fiber_per_serving=Decimal(str(data["fiber_per_serving"])),
                 tags=data["tags"],
                 source="admin_seed_v1.0",
                 is_verified=True,

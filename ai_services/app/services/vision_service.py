@@ -150,14 +150,14 @@ class VisionService:
         return "low"
     """
     Service gọi Gemini Vision API để nhận diện món ăn
-    
+
     Features:
     - Vietnamese food optimized
     - JSON response guaranteed
     - Error handling & retry logic
     - Confidence scoring
     """
-    
+
     # Prompt template cho Gemini (tối ưu cho món Việt)
     # Updated: Không còn estimate portion nữa - user sẽ chọn từ presets
     FOOD_ANALYSIS_PROMPT = """Phân tích hình ảnh món ăn này (ưu tiên món Việt Nam):
@@ -213,11 +213,11 @@ Không thêm giải thích, không markdown, không JSON.
     GEMINI_CALL_TIMEOUT_SECONDS = 5
     PRIMARY_MAX_ATTEMPTS = 2
     BACKEND_LOOKUP_TIMEOUT_SECONDS = 4.0
-    
+
     def __init__(self):
         """Khởi tạo Gemini Vision + Redis Cache"""
         self.active_model_name = ""
-        
+
         # Validate API key
         if not settings.validate_api_key():
             logger.warning("⚠️  GOOGLE_API_KEY chưa được cấu hình!")
@@ -226,7 +226,7 @@ Không thêm giải thích, không markdown, không JSON.
 
         self._initialize_model()
         self._initialize_redis()
-    
+
     async def analyze_food_image(
         self,
         image_path: Path,
@@ -234,17 +234,17 @@ Không thêm giải thích, không markdown, không JSON.
     ) -> Dict[str, Any]:
         """
         Phân tích ảnh món ăn bằng Gemini Vision + Backend Database
-        
+
         New workflow (with portion presets):
         1. Gemini nhận diện món ăn
         2. Tìm kiếm trong backend database (recipes/foods)
         3. Lấy portion presets từ database
         4. Trả về kết quả + presets cho user chọn
-        
+
         Args:
             image_path: Đường dẫn ảnh đã nén
             user_hint: Gợi ý từ user (VD: "phở bò")
-        
+
         Returns:
             {
                 "is_food": bool,
@@ -278,40 +278,40 @@ Không thêm giải thích, không markdown, không JSON.
                     }
                 ]
             }
-        
+
         Raises:
             ValueError: Nếu phân tích thất bại
         """
-        
+
         start_time = time.time()
         deadline_ts = start_time + self.MAX_TOTAL_PROCESSING_SECONDS
-        
+
         try:
             # === BƯỚC 0: Check cache ===
             cache_key = self._get_cache_key(image_path, user_hint)
             cached_result = self._get_from_cache(cache_key)
-            
+
             if cached_result:
                 processing_time_ms = int((time.time() - start_time) * 1000)
                 cached_result["processing_time_ms"] = processing_time_ms
                 cached_result["from_cache"] = True
                 logger.info(f"✅ Cache hit! (time: {processing_time_ms}ms)")
                 return cached_result
-            
+
             # Ensure model is initialized
             self._ensure_model()
 
             # === BƯỚC 1: Load ảnh ===
             image = Image.open(image_path)
             logger.info(f"🔍 Đang phân tích ảnh: {image.size}")
-            
+
             # === BƯỚC 2: Build prompt (thêm user hint nếu có) ===
             prompt = self.FOOD_ANALYSIS_PROMPT
-            
+
             if user_hint:
                 prompt += f"\n\nGỢI Ý TỪ NGƯỜI DÙNG: {user_hint}"
                 logger.info(f"💡 User hint: {user_hint}")
-            
+
             # === BƯỚC 3: Gọi Gemini Vision API ===
             logger.info("📡 Đang gọi Gemini Vision API...")
 
@@ -337,7 +337,7 @@ Không thêm giải thích, không markdown, không JSON.
                         [prompt, image],
                         generation_config={
                             "temperature": temperature,
-                            "max_output_tokens": 320
+                            "max_output_tokens": 1024
                         },
                         request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
                     )
@@ -350,7 +350,7 @@ Không thêm giải thích, không markdown, không JSON.
                             continue
                     continue
 
-                raw_text = (getattr(response, "text", "") or "").strip()
+                raw_text = self._safe_get_response_text(response)
                 logger.info(f"📄 Raw Gemini response length: {len(raw_text)} chars")
                 logger.info(f"📄 Raw response: {raw_text[:500]}...")
 
@@ -474,11 +474,11 @@ Không thêm giải thích, không markdown, không JSON.
                     "from_cache": False,
                     "error": str(parse_error) if parse_error else "Invalid JSON response from Gemini"
                 }
-            
+
             # === BƯỚC 5: Validate Gemini result ===
             recovery_mode = result.get("_recovery_mode") if isinstance(result, dict) else None
             validated_result = self._validate_and_enhance_result(
-                result, 
+                result,
                 user_hint
             )
 
@@ -494,7 +494,7 @@ Không thêm giải thích, không markdown, không JSON.
             validated_result.setdefault("needs_retry", False)
             validated_result.setdefault("retry_suggestions", [])
             validated_result.setdefault("from_cache", False)
-            
+
             # === BƯỚC 6: Search database + Fetch portion presets ===
             allow_canonical_db_lookup = bool(
                 validated_result.get("food_type") == "recipe" and
@@ -516,7 +516,7 @@ Không thêm giải thích, không markdown, không JSON.
             if validated_result["is_food"] and not skip_db_enrichment:
                 food_name = validated_result.get("food_name", "")
                 food_type = validated_result.get("food_type", "recipe")
-                
+
                 # Search backend database (Top-K results)
                 db_matches = await self._search_food_in_backend(
                     food_name,
@@ -525,15 +525,15 @@ Không thêm giải thích, không markdown, không JSON.
                     components=validated_result.get("components"),
                     user_hint=user_hint
                 )
-                
+
                 if db_matches:
                     # Primary match (best result)
                     primary = db_matches[0]
                     validated_result["database_match"] = primary
-                    
+
                     # Alternatives (other matches)
                     validated_result["alternatives"] = db_matches[1:] if len(db_matches) > 1 else []
-                    
+
                     # Fetch portion presets for primary match
                     presets = await self._get_portion_presets(
                         primary["item_type"],
@@ -551,7 +551,7 @@ Không thêm giải thích, không markdown, không JSON.
                         validated_result["confidence"] = max(validated_result["confidence"], 0.94)
                     elif primary_score >= 0.8:
                         validated_result["confidence"] = max(validated_result["confidence"], 0.88)
-                    
+
                     logger.info(
                         f"✅ Database matches: primary='{primary['name_vi']}', "
                         f"alternatives={len(validated_result['alternatives'])}"
@@ -561,11 +561,11 @@ Không thêm giải thích, không markdown, không JSON.
                     validated_result["alternatives"] = []
                     validated_result["portion_presets"] = []
                     logger.warning(f"⚠️ '{food_name}' chưa có trong database")
-            
+
             # === BƯỚC 7: Tính processing time ===
             processing_time_ms = int((time.time() - start_time) * 1000)
             validated_result["processing_time_ms"] = processing_time_ms
-            
+
             # Log kết quả
             if validated_result["is_food"]:
                 presets_count = len(validated_result.get("portion_presets", []))
@@ -576,7 +576,7 @@ Không thêm giải thích, không markdown, không JSON.
                 )
             else:
                 logger.info(f"⚠️ Không phải món ăn (time: {processing_time_ms}ms)")
-            
+
             # === BƯỚC 8: Check confidence threshold & suggest retry ===
             validated_result = self.check_confidence_and_suggest_retry(validated_result)
 
@@ -584,16 +584,16 @@ Không thêm giải thích, không markdown, không JSON.
             if recovery_mode:
                 validated_result["recovery_mode"] = recovery_mode
             validated_result["result_quality"] = self._derive_result_quality(validated_result)
-            
+
             # === BƯỚC 9: Save to cache ===
             self._save_to_cache(cache_key, validated_result)
             validated_result["from_cache"] = False
-            
+
             return validated_result
-            
+
         except Exception as e:
             error_msg = str(e)
-            
+
             # Special handling for quota errors
             if "429" in error_msg or "quota" in error_msg.lower():
                 logger.error(f"❌ Gemini quota exceeded: {error_msg}")
@@ -601,9 +601,36 @@ Không thêm giải thích, không markdown, không JSON.
                     "Gemini API quota exceeded. Please try again in a few minutes. "
                     "Consider upgrading your API plan for higher limits."
                 )
-            
+
             logger.error(f"❌ Lỗi phân tích ảnh: {error_msg}", exc_info=True)
             raise ValueError(f"Gemini Vision error: {error_msg}")
+
+    def _safe_get_response_text(self, response) -> str:
+        """Safely extract generated text without using the legacy response.text accessor."""
+        try:
+            candidates = getattr(response, "candidates", None) or []
+
+            for candidate in candidates:
+                logger.info(
+                    f"🔎 Gemini finish_reason: {getattr(candidate, 'finish_reason', None)}"
+    )
+
+            parts = []
+            for candidate in candidates:
+                content = getattr(candidate, "content", None)
+                if not content:
+                    continue
+
+                for part in getattr(content, "parts", None) or []:
+                    text = getattr(part, "text", None)
+                    if text:
+                        parts.append(text)
+
+            return "".join(parts).strip()
+
+        except Exception as e:
+            logger.warning(f"⚠️ Không thể đọc Gemini response parts: {e}")
+            return ""
 
     def _attempt_minimal_recovery(
         self,
@@ -642,7 +669,7 @@ Không thêm giải thích, không markdown, không JSON.
                 else:
                     return None, model_error
 
-            raw_text = (getattr(response, "text", "") or "").strip()
+            raw_text = self._safe_get_response_text(response)
             logger.info(f"📄 Minimal recovery raw response length: {len(raw_text)} chars")
             if not raw_text:
                 return None, ValueError("Empty response from minimal recovery pass")
@@ -701,7 +728,7 @@ Không thêm giải thích, không markdown, không JSON.
                 },
                 request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
             )
-            raw_text = (getattr(response, "text", "") or "").strip()
+            raw_text = self._safe_get_response_text(response)
             logger.info(f"📄 Plaintext recovery raw response: {raw_text[:120]}")
 
             if not raw_text:
@@ -806,7 +833,7 @@ Không thêm giải thích, không markdown, không JSON.
         except Exception as e:
             logger.error(f"❌ Failed to switch fallback model: {e}")
             return False
-    
+
     def _initialize_redis(self) -> None:
         """Initialize Redis client for caching"""
         try:
@@ -926,10 +953,10 @@ Không thêm giải thích, không markdown, không JSON.
     def _repair_recovery_label(self, label: str) -> str:
         normalized = self._normalize_search_key(label)
         return RECOVERY_LABEL_REPAIRS.get(normalized, label)
-    
+
     async def _search_food_in_backend(
-        self, 
-        food_name: str, 
+        self,
+        food_name: str,
         food_type: str,
         top_k: int = 3,
         components: Optional[List[str]] = None,
@@ -937,12 +964,12 @@ Không thêm giải thích, không markdown, không JSON.
     ) -> List[Dict[str, Any]]:
         """
         Tìm kiếm food/recipe trong backend database (Top-K results)
-        
+
         Args:
             food_name: Tên món ăn từ Gemini
             food_type: "recipe" hoặc "ingredient"
             top_k: Số lượng kết quả trả về (default: 3)
-        
+
         Returns:
             List of Food/Recipe info (sorted by relevance), empty list nếu không tìm thấy
         """
@@ -954,7 +981,7 @@ Không thêm giải thích, không markdown, không JSON.
             user_hint=user_hint
         )
         aggregated: Dict[Tuple[str, str], Dict[str, Any]] = {}
-        
+
         try:
             async with httpx.AsyncClient(timeout=self.BACKEND_LOOKUP_TIMEOUT_SECONDS) as client:
                 logger.info(
@@ -1073,7 +1100,7 @@ Không thêm giải thích, không markdown, không JSON.
         except Exception as e:
             logger.error(f"❌ Backend search error: {str(e)}")
             return []
-    
+
     async def _get_portion_presets(
         self,
         item_type: str,
@@ -1081,11 +1108,11 @@ Không thêm giải thích, không markdown, không JSON.
     ) -> List[Dict[str, Any]]:
         """
         Lấy portion presets từ backend
-        
+
         Args:
             item_type: "recipe" hoặc "food"
             item_id: UUID của recipe/food
-        
+
         Returns:
             List of portion presets (có thể empty nếu chưa có)
         """
@@ -1096,10 +1123,10 @@ Không thêm giải thích, không markdown, không JSON.
                     url = f"{settings.BACKEND_API_URL}/api/v1/recipes/{item_id}/portions"
                 else:
                     url = f"{settings.BACKEND_API_URL}/api/v1/foods/{item_id}/portions"
-                
+
                 logger.info(f"📦 Fetching portion presets: {item_type}/{item_id}")
                 response = await client.get(url)
-                
+
                 if response.status_code == 200:
                     presets = response.json()
                     logger.info(f"✅ Found {len(presets)} portion presets")
@@ -1110,15 +1137,15 @@ Không thêm giải thích, không markdown, không JSON.
                 else:
                     logger.error(f"❌ Backend error: {response.status_code}")
                     return []
-                    
+
         except Exception as e:
             logger.error(f"❌ Portion presets fetch error: {str(e)}")
             return []
-    
+
     def _extract_json_from_text(self, text: str) -> Dict[str, Any]:
         """
         Extract JSON từ text response (fallback method)
-        
+
         Xử lý trường hợp Gemini trả về text kèm JSON
         """
         cleaned = text.strip()
@@ -1149,7 +1176,7 @@ Không thêm giải thích, không markdown, không JSON.
             except json.JSONDecodeError:
                 logger.error(f"❌ Không parse được JSON: {cleaned[:200]}...")
                 raise ValueError(f"Invalid JSON response: {str(e)}")
-    
+
     def _validate_and_enhance_result(
         self,
         result: Dict[str, Any],
@@ -1157,25 +1184,25 @@ Không thêm giải thích, không markdown, không JSON.
     ) -> Dict[str, Any]:
         """
         Validate kết quả từ Gemini và bổ sung confidence score
-        
+
         Args:
             result: Raw result từ Gemini
             user_hint: User hint (dùng để tính confidence)
-        
+
         Returns:
             Enhanced result với confidence score
         """
-        
+
         # === VALIDATE REQUIRED FIELDS ===
         if "is_food" not in result:
             result["is_food"] = False
-        
+
         # Nếu không phải món ăn, return luôn
         if not result["is_food"]:
             result.pop("_recovery_mode", None)
             result["confidence"] = 0.0
             return result
-        
+
         # Validate các field bắt buộc (updated: food_type, description thay vì portion_estimate)
         required_fields = {
             "food_name": "",
@@ -1183,7 +1210,7 @@ Không thêm giải thích, không markdown, không JSON.
             "components": [],
             "description": ""
         }
-        
+
         for field, default_value in required_fields.items():
             if field not in result:
                 logger.warning(f"⚠️ Missing field: {field}, using default")
@@ -1274,29 +1301,29 @@ Không thêm giải thích, không markdown, không JSON.
         # Remove internal-only field from API response payload.
         result.pop("_recovery_mode", None)
         result.pop("_canonicalized", None)
-        
+
         result["confidence"] = round(min(confidence, 1.0), 2)  # Cap at 1.0
-        
+
         return result
 
-    
+
     def check_confidence_and_suggest_retry(self, result: Dict[str, Any]) -> Dict[str, Any]:
         """
         Kiểm tra confidence threshold và suggest retry nếu cần
-        
+
         Args:
             result: Result từ analyze_food_image
-        
+
         Returns:
             Enhanced result với retry suggestions nếu confidence thấp
         """
         CONFIDENCE_THRESHOLD = 0.55
-        
+
         if not result.get("is_food"):
             return result
-        
+
         confidence = result.get("confidence", 0.0)
-        
+
         # Nếu confidence thấp và không có database match
         if confidence <= CONFIDENCE_THRESHOLD and not result.get("database_match"):
             result["needs_retry"] = True
@@ -1313,52 +1340,52 @@ Không thêm giải thích, không markdown, không JSON.
         else:
             result["needs_retry"] = False
             result["retry_suggestions"] = []
-        
+
         return result
-    
+
     def _get_cache_key(self, image_path: Path, user_hint: Optional[str] = None) -> str:
         """Generate cache key from image hash + user hint"""
         try:
             with open(image_path, 'rb') as f:
                 image_hash = hashlib.md5(f.read()).hexdigest()
-            
+
             if user_hint:
                 hint_hash = hashlib.md5(user_hint.encode()).hexdigest()[:8]
                 return f"vision:{image_hash}:{hint_hash}"
-            
+
             return f"vision:{image_hash}"
         except Exception as e:
             logger.warning(f"⚠️ Cache key generation failed: {e}")
             return None
-    
+
     def _get_from_cache(self, cache_key: Optional[str]) -> Optional[Dict[str, Any]]:
         """Get result from Redis cache"""
         if not cache_key or not self.redis_client:
             return None
-        
+
         try:
             cached = self.redis_client.get(cache_key)
             if cached:
                 return json.loads(cached)
         except Exception as e:
             logger.warning(f"⚠️ Cache read failed: {e}")
-        
+
         return None
-    
+
     def _save_to_cache(self, cache_key: Optional[str], result: Dict[str, Any]) -> None:
         """Save result to Redis cache (24h TTL)"""
         if not cache_key or not self.redis_client:
             return
-        
+
         try:
             # Don't cache errors or uncertain results
             if not result.get("is_food") or result.get("needs_retry"):
                 return
-            
+
             # Remove non-cacheable fields
-            cache_data = {k: v for k, v in result.items() 
+            cache_data = {k: v for k, v in result.items()
                          if k not in ["processing_time_ms", "from_cache"]}
-            
+
             self.redis_client.setex(
                 cache_key,
                 86400,  # 24 hours

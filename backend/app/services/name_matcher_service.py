@@ -42,6 +42,7 @@ def normalize_text(text: str) -> str:
     text = text.lower().strip()
     text = remove_diacritics(text)
     text = re.sub(r"[^\w\s]", " ", text)
+    text = text.replace("_", " ")
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -146,11 +147,16 @@ class NameMatcher:
         candidate_tokens = normalized_candidate.split()
         shared_tokens = set(query_tokens) & set(candidate_tokens)
 
-        sequence_score = SequenceMatcher(
-            None,
-            normalized_query,
-            normalized_candidate
-        ).ratio() * 100
+        # Prevent false positives when a long multi-word query
+        # is compared against a very short candidate name.
+        if len(query_tokens) >= 3 and len(candidate_tokens) == 1:
+            sequence_score = 0.0
+        else:
+            sequence_score = SequenceMatcher(
+                None,
+                normalized_query,
+                normalized_candidate
+            ).ratio() * 100
 
         orderless_score = SequenceMatcher(
             None,
@@ -165,12 +171,22 @@ class NameMatcher:
             ) * 100
 
         containment_score = 0.0
+
+        # Only treat containment as a match when the query/candidate
+        # boundaries are meaningful. Avoid substring false positives such
+        # as "mo" being found inside "xyz_mon_an_khong_ton_tai_999".
         if normalized_query in normalized_candidate or normalized_candidate in normalized_query:
             shorter = min(len(normalized_query), len(normalized_candidate))
             longer = max(len(normalized_query), len(normalized_candidate))
-            if len(query_tokens) == 1 and len(normalized_query) <= 4:
+
+            if len(query_tokens) == 1 and len(candidate_tokens) == 1:
                 containment_score = 84.0 + ((shorter / longer) * 3.0)
-            else:
+
+            elif (
+                normalized_candidate in normalized_query
+                and candidate_tokens
+                and all(token in query_tokens for token in candidate_tokens)
+            ):
                 containment_score = 92.0 + ((shorter / longer) * 6.0)
 
         startswith_score = 0.0

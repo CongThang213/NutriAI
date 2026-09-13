@@ -58,10 +58,21 @@ class RecipeCreate(RecipeBase):
 
 class RecipeUpdate(BaseModel):
     name_vi: Optional[str] = None
+    name_en: Optional[str] = None
+    description: Optional[str] = None
     category: Optional[str] = None
-    servings: Optional[int] = None
+    cuisine_type: Optional[str] = None
+    prep_time_minutes: Optional[int] = Field(None, ge=0)
+    cook_time_minutes: Optional[int] = Field(None, ge=0)
+    servings: Optional[int] = Field(None, gt=0)
+    difficulty_level: Optional[str] = Field(None, pattern="^(easy|medium|hard)$")
+    instructions: Optional[str] = None
+    instructions_steps: Optional[Union[List[str], List[InstructionStep], List[Dict[str, Any]]]] = None
+    image_url: Optional[str] = None
+    video_url: Optional[str] = None
+    is_public: Optional[bool] = None
+    tags: Optional[List[str]] = None
     ingredients: Optional[List[RecipeIngredientCreate]] = None
-    # Thêm các trường khác tùy nhu cầu
 
 class RecipeResponse(RecipeBase):
     recipe_id: UUID

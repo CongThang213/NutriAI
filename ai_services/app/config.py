@@ -65,8 +65,7 @@ class Settings(BaseSettings):
         """
         return (
             self.GOOGLE_API_KEY and
-            len(self.GOOGLE_API_KEY) > 30 and
-            self.GOOGLE_API_KEY.startswith("AIza")
+            len(self.GOOGLE_API_KEY) > 30
         )
 
 
