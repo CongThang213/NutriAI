@@ -29,3 +29,8 @@ export const getFoodDetailApi = async (foodId) => {
   const response = await authClient.get(`/foods/${foodId}`);
   return response.data;
 };
+
+export const listFoodCategoriesApi = async () => {
+  const response = await authClient.get('/foods/categories');
+  return response.data;
+};
