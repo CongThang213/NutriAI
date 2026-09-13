@@ -14,18 +14,33 @@ export const authClient = axios.create({
   timeout: REQUEST_TIMEOUT_MS,
 });
 
-export const getApiErrorMessage = (error, fallbackMessage = 'Co loi xay ra. Vui long thu lai.') => {
-  const detail = error?.response?.data?.detail;
+export const getApiErrorMessage = (error, fallbackMessage = 'Có lỗi xảy ra. Vui lòng thử lại.') => {
+  const data = error?.response?.data;
+  const errorDetails = data?.error?.details;
 
-  if (typeof detail === 'string' && detail.trim()) {
-    return detail;
+  if (Array.isArray(errorDetails) && errorDetails.length > 0) {
+    return errorDetails
+      .map((entry) => entry?.msg)
+      .filter(Boolean)
+      .join(', ');
   }
+
+  const detail = data?.detail;
 
   if (Array.isArray(detail) && detail.length > 0) {
     return detail
       .map((entry) => entry?.msg)
       .filter(Boolean)
       .join(', ');
+  }
+
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+
+  const message = data?.message || data?.error?.message;
+  if (typeof message === 'string' && message.trim()) {
+    return message;
   }
 
   return fallbackMessage;
