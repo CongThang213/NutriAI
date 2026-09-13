@@ -1,9 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import Navbar from './components/Navbar';
 import FullScreenLoader from './components/FullScreenLoader';
 import RequireAuth from './components/RequireAuth';
-import HomePage from './pages/HomePage';
+import DashboardPage from './pages/DashboardPage';
+import AppLayout from './layouts/AppLayout';
 import PlanPage from './pages/PlanPage';
 import StatsPage from './pages/StatsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -25,9 +25,6 @@ import OTPVerificationPage from './pages/OTPVerificationPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import SuccessPage from './pages/SuccessPage';
 
-// Auth pages that don't show Navbar
-const authPaths = ['/login', '/register', '/forgot-password', '/otp-verification', '/reset-password', '/success'];
-
 const AnimatedRoutes = () => {
   const location = useLocation();
 
@@ -36,20 +33,20 @@ const AnimatedRoutes = () => {
       <Routes location={location} key={location.pathname}>
         {/* Entry redirection */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<RequireAuth><HomePage /></RequireAuth>} />
+        <Route path="/dashboard" element={<RequireAuth><AppLayout><DashboardPage /></AppLayout></RequireAuth>} />
 
         {/* Core User Routes */}
-        <Route path="/foods" element={<RequireAuth><FoodsPage /></RequireAuth>} />
-        <Route path="/foods/:id" element={<RequireAuth><FoodDetailPage /></RequireAuth>} />
-        <Route path="/recipes" element={<RequireAuth><RecipesPage /></RequireAuth>} />
-        <Route path="/recipes/:id" element={<RequireAuth><RecipeDetailPage /></RequireAuth>} />
-        <Route path="/goals" element={<RequireAuth><GoalsPage /></RequireAuth>} />
-        <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route path="/foods" element={<RequireAuth><AppLayout><FoodsPage /></AppLayout></RequireAuth>} />
+        <Route path="/foods/:id" element={<RequireAuth><AppLayout><FoodDetailPage /></AppLayout></RequireAuth>} />
+        <Route path="/recipes" element={<RequireAuth><AppLayout><RecipesPage /></AppLayout></RequireAuth>} />
+        <Route path="/recipes/:id" element={<RequireAuth><AppLayout><RecipeDetailPage /></AppLayout></RequireAuth>} />
+        <Route path="/goals" element={<RequireAuth><AppLayout><GoalsPage /></AppLayout></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth><AppLayout><ProfilePage /></AppLayout></RequireAuth>} />
 
         {/* Supporting Existing Routes */}
-        <Route path="/plan" element={<RequireAuth><PlanPage /></RequireAuth>} />
-        <Route path="/stats" element={<RequireAuth><StatsPage /></RequireAuth>} />
-        <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+        <Route path="/plan" element={<RequireAuth><AppLayout><PlanPage /></AppLayout></RequireAuth>} />
+        <Route path="/stats" element={<RequireAuth><AppLayout><StatsPage /></AppLayout></RequireAuth>} />
+        <Route path="/settings" element={<RequireAuth><AppLayout><SettingsPage /></AppLayout></RequireAuth>} />
         <Route path="/admin/*" element={<RequireAuth><AdminLayout /></RequireAuth>} />
         
         {/* Auth Routes */}
@@ -65,17 +62,14 @@ const AnimatedRoutes = () => {
 };
 
 const AppContent = () => {
-  const location = useLocation();
-  const showNavbar = !authPaths.includes(location.pathname);
   const { isLoadingAuth } = useAuth();
 
   if (isLoadingAuth) {
-    return <FullScreenLoader message="Dang khoi tao phien dang nhap..." />;
+    return <FullScreenLoader message="Đang khởi tạo phiên đăng nhập..." />;
   }
 
   return (
     <div className="bg-[#0b1116] min-h-screen font-sans overflow-x-hidden">
-      {showNavbar && <Navbar />}
       <AnimatedRoutes />
     </div>
   );

@@ -18,3 +18,12 @@ export const createFoodLogApi = async (payload) => {
 export const deleteFoodLogApi = async (logId) => {
   await authClient.delete(`/food-logs/${logId}`);
 };
+
+export const getDailySummaryApi = async (mealDate) => {
+  const response = await authClient.get('/food-logs/summary', {
+    params: {
+      meal_date: mealDate,
+    },
+  });
+  return response.data;
+};
