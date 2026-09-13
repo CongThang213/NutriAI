@@ -1,7 +1,7 @@
 import React from 'react';
-import { Home, Calendar, BarChart2, User, Sun, Settings, LogOut, LogIn, UserPlus } from 'lucide-react';
+import { LayoutDashboard, Apple, ChefHat, Target, User, Sun, LogOut, LogIn, UserPlus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useAuth } from '../contexts/useAuth';
 
 const Navbar = () => {
@@ -10,11 +10,11 @@ const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuth();
 
   const navItems = [
-    { path: '/', label: 'Trang chủ', icon: Home },
-    { path: '/plan', label: 'Kế hoạch', icon: Calendar },
-    { path: '/stats', label: 'Thống kê', icon: BarChart2 },
+    { path: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+    { path: '/foods', label: 'Thực phẩm', icon: Apple },
+    { path: '/recipes', label: 'Công thức', icon: ChefHat },
+    { path: '/goals', label: 'Mục tiêu', icon: Target },
     { path: '/profile', label: 'Hồ sơ', icon: User },
-    { path: '/settings', label: 'Cài đặt', icon: Settings },
   ];
 
   const handleLogout = () => {
@@ -25,15 +25,15 @@ const Navbar = () => {
   return (
     <nav className="flex items-center justify-between px-8 py-4 bg-[#0b1116]/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-50">
       {/* Logo */}
-      <div className="flex items-center gap-2">
+      <Link to="/dashboard" className="flex items-center gap-2">
         <div className="w-8 h-8 bg-[#10b981] rounded-lg flex items-center justify-center text-white font-bold shadow-[0_0_15px_rgba(16,185,129,0.5)]">N</div>
         <span className="text-xl font-bold text-white tracking-tight">NutriSmartAI</span>
-      </div>
+      </Link>
 
       {/* Menu Links */}
       <div className="flex gap-2 bg-[#141c24]/50 p-1.5 rounded-2xl border border-gray-800/50">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = location.pathname === item.path || (item.path === '/dashboard' && location.pathname === '/');
           const Icon = item.icon;
 
           return (
@@ -43,7 +43,7 @@ const Navbar = () => {
               className={`relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium transition-colors z-10 ${isActive ? 'text-white' : 'text-gray-400 hover:text-gray-200'}`}
             >
               {isActive && (
-                <motion.div
+                <Motion.div
                   layoutId="navbar-indicator"
                   className="absolute inset-0 bg-[#1a2530] rounded-xl"
                   transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}

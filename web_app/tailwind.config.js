@@ -7,23 +7,35 @@ export default {
     theme: {
         extend: {
             colors: {
-                // Màu nền admin (xám nhạt)
+                // Dark theme colors used by user client
+                dark: {
+                    900: '#0f172a',
+                    800: '#1e293b',
+                    700: '#334155',
+                    600: '#475569',
+                },
+                // Admin background colors
                 admin: {
-                    bg: '#f8fafc', // Slate 50
+                    bg: '#f8fafc',
                     card: '#ffffff',
-                    text: '#1e293b', // Slate 800
-                    muted: '#64748b', // Slate 500
-                    border: '#e2e8f0', // Slate 200
+                    text: '#1e293b',
+                    muted: '#64748b',
+                    border: '#e2e8f0',
                 },
-                // Màu brand xanh lá (giống ảnh)
+                // Brand primary green
                 primary: {
-                    DEFAULT: '#10b981', // Emerald 500
+                    DEFAULT: '#10b981',
                     hover: '#059669',
-                    light: '#d1fae5', // Dùng cho background của badge
+                    light: '#d1fae5',
                 },
+                secondary: '#3b82f6',
+                accent: '#8b5cf6',
             },
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],
+            },
+            animation: {
+                'spin-slow': 'spin 3s linear infinite',
             },
         },
     },

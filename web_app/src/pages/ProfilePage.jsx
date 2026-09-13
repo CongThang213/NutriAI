@@ -64,8 +64,8 @@ const ProfilePage = () => {
     height: '',
     weight: '',
     activityLevel: 'moderately_active',
-    goalWeight: '65',
-    goalType: 'Giữ cân'
+    goalWeight: '',
+    goalType: '',
   });
 
   const [errors, setErrors] = useState({});
@@ -101,8 +101,8 @@ const ProfilePage = () => {
         height: profile?.height_cm ? String(profile.height_cm) : '',
         weight: latestWeight?.weight_kg ? String(latestWeight.weight_kg) : '',
         activityLevel: profile?.activity_level || 'moderately_active',
-        goalWeight: activeGoal?.target_weight_kg ? String(activeGoal.target_weight_kg) : prev.goalWeight,
-        goalType: goalTypeLabels[activeGoal?.goal_type] || prev.goalType,
+        goalWeight: activeGoal?.target_weight_kg ? String(activeGoal.target_weight_kg) : '',
+        goalType: activeGoal?.goal_type ? (goalTypeLabels[activeGoal.goal_type] || activeGoal.goal_type) : '',
       }));
 
       setProfileLoading(false);

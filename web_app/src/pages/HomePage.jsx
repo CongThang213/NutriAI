@@ -106,25 +106,28 @@ const HomePage = () => {
     return 'Chào buổi tối';
   };
 
-  const calorieTarget = Number(dashboardData.goalProgress?.daily_calorie_target || 2100);
-  const todayCalories = Math.round(Number(dashboardData.dailySummary?.total_calories || 1450));
-  const caloriesDiff = todayCalories - calorieTarget;
-  const calorieProgress = Math.min(100, Math.round((todayCalories / calorieTarget) * 100));
+  const hasActiveGoal = Boolean(dashboardData.goalProgress?.daily_calorie_target);
+  const calorieTarget = hasActiveGoal ? Number(dashboardData.goalProgress.daily_calorie_target) : null;
+  const todayCalories = Math.round(Number(dashboardData.dailySummary?.total_calories || 0));
+  const caloriesDiff = calorieTarget ? todayCalories - calorieTarget : 0;
+  const calorieProgress = calorieTarget ? Math.min(100, Math.round((todayCalories / calorieTarget) * 100)) : 0;
 
-  const currentWeight = Number(
-    dashboardData.goalProgress?.current_weight ??
-      dashboardData.goalProgress?.starting_weight ??
-      68.5
-  );
-  const weightChange = Number(dashboardData.goalProgress?.weight_change ?? -0.3);
+  const currentWeight = dashboardData.goalProgress?.current_weight != null
+    ? Number(dashboardData.goalProgress.current_weight)
+    : (dashboardData.goalProgress?.starting_weight != null
+      ? Number(dashboardData.goalProgress.starting_weight)
+      : null);
+  const weightChange = dashboardData.goalProgress?.weight_change != null
+    ? Number(dashboardData.goalProgress.weight_change)
+    : null;
 
   const weeklySummary = dashboardData.weeklySummary?.summary;
-  const weeklyCaloriesActual = Math.round(Number(weeklySummary?.avg_daily_calories || 1850) * 7);
-  const weeklyCaloriesTarget = calorieTarget * 7;
-  const weeklyDaysLogged = Number(weeklySummary?.days_logged || 4);
-  const weeklyMealsCount = Number(weeklySummary?.total_meals || 12);
+  const weeklyCaloriesActual = Math.round(Number(weeklySummary?.avg_daily_calories || 0) * 7);
+  const weeklyCaloriesTarget = calorieTarget ? calorieTarget * 7 : null;
+  const weeklyDaysLogged = Number(weeklySummary?.days_logged || 0);
+  const weeklyMealsCount = Number(weeklySummary?.total_meals || 0);
   const mealCountToday = Number(dashboardData.dailySummary?.meal_count || 0);
-  const remainingCalories = Math.max(calorieTarget - todayCalories, 0);
+  const remainingCalories = calorieTarget ? Math.max(calorieTarget - todayCalories, 0) : null;
 
   const mealBreakdown = useMemo(() => {
     const breakdown = dashboardData.dailySummary?.meals_breakdown || {};
@@ -142,32 +145,32 @@ const HomePage = () => {
 
   const quickActions = [
     {
-      title: 'Thêm món ăn',
-      subtitle: 'Đi tới trang kế hoạch',
+      title: 'Thêm bữa ăn',
+      subtitle: 'Ghi nhật ký ăn uống hôm nay',
       icon: <Plus size={20} />,
       color: 'bg-green-500 hover:bg-green-600',
       action: () => navigate('/plan'),
     },
     {
-      title: 'Xem thống kê',
-      subtitle: 'Tổng hợp dinh dưỡng',
+      title: 'Tra cứu thực phẩm',
+      subtitle: 'Xem dữ liệu dinh dưỡng món ăn',
       icon: <BarChart3 size={20} />,
       color: 'bg-blue-500 hover:bg-blue-600',
-      action: () => navigate('/stats'),
+      action: () => navigate('/foods'),
     },
     {
-      title: 'Cập nhật hồ sơ',
-      subtitle: 'Mục tiêu và chỉ số',
-      icon: <Target size={20} />,
+      title: 'Khám phá công thức',
+      subtitle: 'Gợi ý món ăn theo mục tiêu',
+      icon: <Utensils size={20} />,
       color: 'bg-purple-500 hover:bg-purple-600',
-      action: () => navigate('/profile'),
+      action: () => navigate('/recipes'),
     },
     {
-      title: 'Cài đặt',
-      subtitle: 'Tùy chọn ứng dụng',
-      icon: <Settings size={20} />,
+      title: 'Mục tiêu dinh dưỡng',
+      subtitle: 'Cấu hình mục tiêu calo & cân nặng',
+      icon: <Target size={20} />,
       color: 'bg-slate-600 hover:bg-slate-500',
-      action: () => navigate('/settings'),
+      action: () => navigate('/goals'),
     },
   ];
 
@@ -184,48 +187,63 @@ const HomePage = () => {
       notes.push({
         tone: 'warning',
         title: 'Chưa có bữa ăn nào được ghi hôm nay',
-        body: 'Bạn có thể vào trang Kế hoạch để thêm món và bắt đầu theo dõi trong ngày.',
+        body: 'Bạn có thể vào trang Kế hoạch để thêm món và bắt đầu theo dõi bữa ăn.',
       });
     }
 
-    notes.push({
-      tone: 'info',
-      title: 'Tổng hợp 7 ngày gần nhất',
-      body: `Đã ghi dữ liệu trong ${weeklyDaysLogged}/7 ngày, trung bình ${Math.round(Number(weeklySummary?.avg_daily_calories || 0)).toLocaleString('vi-VN')} kcal/ngày.`,
-    });
+    if (weeklyDaysLogged > 0) {
+      notes.push({
+        tone: 'info',
+        title: 'Tổng hợp 7 ngày gần nhất',
+        body: `Đã ghi dữ liệu trong ${weeklyDaysLogged}/7 ngày, trung bình ${Math.round(Number(weeklySummary?.avg_daily_calories || 0)).toLocaleString('vi-VN')} kcal/ngày.`,
+      });
+    } else {
+      notes.push({
+        tone: 'info',
+        title: 'Chưa có lịch sử 7 ngày',
+        body: 'Dữ liệu tổng hợp tuần sẽ tự động hiển thị sau khi bạn bắt đầu ghi nhật ký món ăn.',
+      });
+    }
 
-    if (dashboardData.goalProgress?.target_weight) {
+    if (dashboardData.goalProgress?.target_weight && currentWeight != null) {
       notes.push({
         tone: 'positive',
         title: 'Mục tiêu đang hoạt động',
         body: `Cân nặng hiện tại ${currentWeight.toFixed(1)} kg, mục tiêu ${Number(dashboardData.goalProgress.target_weight).toFixed(1)} kg.`,
       });
+    } else if (!hasActiveGoal) {
+      notes.push({
+        tone: 'warning',
+        title: 'Chưa thiết lập mục tiêu',
+        body: 'Hãy thiết lập mục tiêu trong trang Mục tiêu để hệ thống tính toán lượng calo hàng ngày phù hợp cho bạn.',
+      });
     }
 
     return notes;
-  }, [currentWeight, dashboardData.goalProgress, mealCountToday, todayCalories, weeklyDaysLogged, weeklySummary]);
+  }, [currentWeight, dashboardData.goalProgress, hasActiveGoal, mealCountToday, todayCalories, weeklyDaysLogged, weeklySummary]);
 
   const stats = [
     {
       title: 'Calo hôm nay',
       value: todayCalories.toLocaleString('vi-VN'),
-      target: calorieTarget.toLocaleString('vi-VN'),
+      target: calorieTarget ? calorieTarget.toLocaleString('vi-VN') : null,
       unit: 'kcal',
       icon: <Flame className="text-orange-500" size={24} />,
       color: 'from-orange-500 to-red-500',
       progress: calorieProgress,
-      trend: `${caloriesDiff > 0 ? '+' : ''}${caloriesDiff.toLocaleString('vi-VN')}`,
-      trendUp: caloriesDiff <= 0,
+      trend: calorieTarget ? `${caloriesDiff > 0 ? '+' : ''}${caloriesDiff.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu',
+      trendUp: calorieTarget ? caloriesDiff <= 0 : true,
     },
     {
       title: 'Cân nặng',
-      value: currentWeight.toFixed(1),
+      value: currentWeight != null ? currentWeight.toFixed(1) : '--',
+      target: dashboardData.goalProgress?.target_weight ? Number(dashboardData.goalProgress.target_weight).toFixed(1) : null,
       unit: 'kg',
       icon: <Weight className="text-blue-500" size={24} />,
       color: 'from-blue-500 to-cyan-500',
-      progress: Math.min(100, Math.max(10, Math.round(Number(dashboardData.goalProgress?.progress_percent || 0)))),
-      trend: `${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)}`,
-      trendUp: weightChange < 0,
+      progress: currentWeight != null ? Math.min(100, Math.max(0, Math.round(Number(dashboardData.goalProgress?.progress_percent || 0)))) : 0,
+      trend: weightChange != null ? `${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)} kg` : 'Chưa có lịch sử',
+      trendUp: weightChange != null ? weightChange <= 0 : true,
     },
     {
       title: 'Bữa đã ghi',
@@ -235,18 +253,18 @@ const HomePage = () => {
       icon: <Utensils className="text-cyan-500" size={24} />,
       color: 'from-cyan-500 to-blue-500',
       progress: Math.min(100, mealCountToday * 25),
-      trend: `${weeklyMealsCount} bữa / 7 ngày`,
+      trend: weeklyMealsCount > 0 ? `${weeklyMealsCount} bữa / 7 ngày` : 'Chưa có bữa tuần này',
       trendUp: weeklyMealsCount > 0,
     },
     {
       title: 'Calo còn lại',
-      value: remainingCalories.toLocaleString('vi-VN'),
-      target: calorieTarget.toLocaleString('vi-VN'),
+      value: remainingCalories != null ? remainingCalories.toLocaleString('vi-VN') : '--',
+      target: calorieTarget ? calorieTarget.toLocaleString('vi-VN') : null,
       unit: 'kcal',
       icon: <Droplets className="text-green-500" size={24} />,
       color: 'from-green-500 to-emerald-500',
-      progress: Math.max(0, 100 - calorieProgress),
-      trend: `${weeklyDaysLogged}/7 ngày có log`,
+      progress: calorieTarget ? Math.max(0, 100 - calorieProgress) : 0,
+      trend: weeklyDaysLogged > 0 ? `${weeklyDaysLogged}/7 ngày có log` : 'Chưa có log tuần này',
       trendUp: weeklyDaysLogged >= 4,
     }
   ];
@@ -482,7 +500,7 @@ const HomePage = () => {
                 <div className="rounded-2xl border border-dark-700 bg-dark-900/70 p-5">
                   <p className="text-sm text-gray-400">Calories trung bình</p>
                   <p className="mt-2 text-3xl font-bold text-white">{Math.round(Number(weeklySummary?.avg_daily_calories || 0)).toLocaleString('vi-VN')}</p>
-                  <p className="mt-1 text-xs text-gray-500">Mục tiêu ngày: {calorieTarget.toLocaleString('vi-VN')} kcal</p>
+                  <p className="mt-1 text-xs text-gray-500">Mục tiêu ngày: {calorieTarget ? `${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu'}</p>
                 </div>
 
                 <div className="rounded-2xl border border-dark-700 bg-dark-900/70 p-5">
@@ -501,10 +519,12 @@ const HomePage = () => {
               <div className="mt-6 rounded-2xl border border-dark-700 bg-dark-900/50 p-5">
                 <div className="flex items-center justify-between text-sm mb-2">
                   <span className="text-gray-400">Mức bám theo mục tiêu calo tuần</span>
-                  <span className="text-white">{weeklyCaloriesActual.toLocaleString('vi-VN')} / {weeklyCaloriesTarget.toLocaleString('vi-VN')} kcal</span>
+                  <span className="text-white">
+                    {weeklyCaloriesActual.toLocaleString('vi-VN')} / {weeklyCaloriesTarget ? `${weeklyCaloriesTarget.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu'}
+                  </span>
                 </div>
                 <div className="h-3 w-full rounded-full bg-dark-700">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.round((weeklyCaloriesActual / Math.max(weeklyCaloriesTarget, 1)) * 100))}%` }} />
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${weeklyCaloriesTarget ? Math.min(100, Math.round((weeklyCaloriesActual / Math.max(weeklyCaloriesTarget, 1)) * 100)) : 0}%` }} />
                 </div>
               </div>
             </div>
