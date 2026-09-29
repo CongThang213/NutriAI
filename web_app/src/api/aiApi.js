@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const AI_BASE_URL = import.meta.env.VITE_AI_SERVICE_URL || 'http://127.0.0.1:8001';
+const rawAiUrl = import.meta.env.VITE_AI_SERVICE_URL;
+const AI_BASE_URL = (typeof rawAiUrl === 'string' && rawAiUrl.trim())
+  ? rawAiUrl.trim().replace(/\/+$/, '')
+  : 'http://127.0.0.1:8001';
 const REQUEST_TIMEOUT_MS = 45000;
 
 export const aiClient = axios.create({
