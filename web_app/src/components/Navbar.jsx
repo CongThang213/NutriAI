@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Apple, ChefHat, Target, User, LogOut, LogIn, UserPlus, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Apple, ChefHat, Target, User, Sparkles, LogOut, LogIn, UserPlus, Menu, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 
@@ -11,6 +11,7 @@ const Navbar = () => {
 
   const navItems = [
     { path: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+    { path: '/ai', label: 'AI Nhận diện', icon: Sparkles },
     { path: '/foods', label: 'Thực phẩm', icon: Apple },
     { path: '/recipes', label: 'Công thức', icon: ChefHat },
     { path: '/goals', label: 'Mục tiêu', icon: Target },
