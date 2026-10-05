@@ -14,6 +14,7 @@ import RecipesPage from './pages/RecipesPage';
 import RecipeDetailPage from './pages/RecipeDetailPage';
 import GoalsPage from './pages/GoalsPage';
 import AiPage from './pages/AiPage';
+import FoodLogPage from './pages/FoodLogPage';
 import AdminLayout from './layouts/admin/AdminLayout';
 import { AuthProvider } from './contexts/AuthProvider';
 import { useAuth } from './contexts/useAuth';
@@ -44,6 +45,7 @@ const AnimatedRoutes = () => {
         <Route path="/goals" element={<RequireAuth><AppLayout><GoalsPage /></AppLayout></RequireAuth>} />
         <Route path="/profile" element={<RequireAuth><AppLayout><ProfilePage /></AppLayout></RequireAuth>} />
         <Route path="/ai" element={<RequireAuth><AppLayout><AiPage /></AppLayout></RequireAuth>} />
+        <Route path="/food-logs" element={<RequireAuth><AppLayout><FoodLogPage /></AppLayout></RequireAuth>} />
 
         {/* Supporting Existing Routes */}
         <Route path="/plan" element={<RequireAuth><AppLayout><PlanPage /></AppLayout></RequireAuth>} />

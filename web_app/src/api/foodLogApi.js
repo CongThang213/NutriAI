@@ -15,6 +15,11 @@ export const createFoodLogApi = async (payload) => {
   return response.data;
 };
 
+export const updateFoodLogApi = async (logId, payload) => {
+  const response = await authClient.patch(`/food-logs/${logId}`, payload);
+  return response.data;
+};
+
 export const deleteFoodLogApi = async (logId) => {
   await authClient.delete(`/food-logs/${logId}`);
 };
