@@ -4,6 +4,7 @@ FastAPI Application Entry Point
 
 from fastapi import FastAPI, Depends, Request, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.encoders import jsonable_encoder
 from app.config import settings
 from sqlalchemy.exc import IntegrityError, OperationalError
 from fastapi.exceptions import RequestValidationError
@@ -38,6 +39,7 @@ from app.routes import chat_insight
 from app.routes import chat_history_search
 from app.routes import chat_reminder
 from app.routes import user_memory
+from app.routes import ingredient
 
 
 
@@ -145,7 +147,7 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
         message="Invalid request payload or query parameters",
         request=request,
         error_code="REQUEST_VALIDATION_ERROR",
-        details=exc.errors(),
+        details=jsonable_encoder(exc.errors()),
     )
 
 
@@ -193,6 +195,7 @@ app.include_router(admin.router, prefix=API_V1_PREFIX)     # Admin routes
 app.include_router(chat_history_search.router, prefix=API_V1_PREFIX)  # Chat history search
 app.include_router(chat_reminder.router, prefix=API_V1_PREFIX)  # Chatbot reminder/gợi ý
 app.include_router(user_memory.router, prefix=API_V1_PREFIX)  # User memory management
+app.include_router(ingredient.router, prefix=API_V1_PREFIX)   # Ingredient matching
 
 # Legacy compatibility routes hidden from schema.
 # This keeps current clients working while new integrations move to /api/v1/*.
@@ -202,6 +205,7 @@ app.include_router(goal.router, include_in_schema=False)
 app.include_router(food.router, include_in_schema=False)
 app.include_router(nutrition.router, include_in_schema=False)
 app.include_router(food_log.router, include_in_schema=False)
+app.include_router(ingredient.router, include_in_schema=False)
 app.include_router(recipe.router, prefix="/api", include_in_schema=False)
 app.include_router(recommend.router, prefix="/api", include_in_schema=False)
 app.include_router(chat.router, include_in_schema=False)
