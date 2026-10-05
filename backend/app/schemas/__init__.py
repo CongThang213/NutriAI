@@ -12,7 +12,7 @@ from app.schemas.food import (
     FoodResponse, FoodServingResponse, FoodSearchResponse
 )
 from app.schemas.food_log import (
-    FoodLogCreate, FoodLogResponse, DailySummaryResponse,
+    FoodLogCreate, FoodLogUpdate, FoodLogResponse, DailySummaryResponse,
     WeightLogCreate, WeightLogResponse
 )
 from app.schemas.chat import (
@@ -47,6 +47,7 @@ __all__ = [
     
     # Food logging schemas
     "FoodLogCreate",
+    "FoodLogUpdate",
     "FoodLogResponse",
     "DailySummaryResponse",
     "WeightLogCreate",

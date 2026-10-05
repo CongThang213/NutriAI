@@ -123,6 +123,63 @@ class FoodLogCreate(BaseModel):
     }
 
 
+class FoodLogUpdate(BaseModel):
+    """Schema for updating an existing food log entry (partial updates supported)"""
+
+    quantity: Optional[Decimal] = Field(None, gt=0, description="Quantity multiplier (> 0)")
+    serving_size_g: Optional[Decimal] = Field(None, gt=0, description="Serving size in grams (> 0)")
+    portion_grams: Optional[Decimal] = Field(None, gt=0, description="Canonical grams-per-portion alias (> 0)")
+    meal_type: Optional[str] = Field(
+        None,
+        pattern="^(breakfast|lunch|dinner|snack)$",
+        description="Meal type (breakfast, lunch, dinner, snack)"
+    )
+    meal_time: Optional[time] = Field(None, description="Time of meal (optional)")
+    notes: Optional[str] = Field(None, description="User notes about this meal")
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def normalize_optional_strings(cls, value):
+        if value in ("", None):
+            return None
+        return str(value).strip()
+
+    @field_validator("portion_grams", "serving_size_g", "quantity", mode="before")
+    @classmethod
+    def normalize_decimal_inputs(cls, value):
+        if value == "":
+            return None
+        return value
+
+    @field_validator("meal_type", mode="before")
+    @classmethod
+    def normalize_meal_type(cls, value: Optional[str]) -> Optional[str]:
+        if value in ("", None):
+            return None
+        return str(value).strip().lower()
+
+    @model_validator(mode="after")
+    def resolve_portion_fields(self) -> "FoodLogUpdate":
+        if self.portion_grams is None and self.serving_size_g is not None:
+            self.portion_grams = self.serving_size_g
+        elif self.serving_size_g is None and self.portion_grams is not None:
+            self.serving_size_g = self.portion_grams
+        return self
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "quantity": 1.5,
+                "serving_size_g": 150.0,
+                "meal_type": "lunch",
+                "meal_time": "12:30:00",
+                "notes": "Cập nhật khẩu phần"
+            }
+        }
+    }
+
+
+
 class FoodLogResponse(BaseModel):
     """Schema for food log response"""
     

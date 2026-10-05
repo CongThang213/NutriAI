@@ -110,6 +110,47 @@ def get_food_logs_by_date(
     )
 
 
+@router.patch("/{log_id}", response_model=schemas.FoodLogResponse, status_code=status.HTTP_200_OK)
+def update_food_log(
+    log_id: UUID,
+    log_data: schemas.FoodLogUpdate,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Update a food log entry (partial updates supported).
+
+    Security:
+    - User can only update their own food logs.
+    - Soft-deleted or unowned logs return 404.
+
+    Nutrition recalculation:
+    - Automatically recalculated if quantity or serving_size_g/portion_grams changes.
+    - Remains untouched if only meal_type, meal_time, or notes changes.
+    """
+    try:
+        updated_log = service.update_food_log(
+            db=db,
+            log_id=log_id,
+            user_id=current_user.user_id,
+            log_update=log_data
+        )
+
+        if not updated_log:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Food log not found"
+            )
+
+        return updated_log
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+
 @router.delete("/{log_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_food_log(
     log_id: UUID,
