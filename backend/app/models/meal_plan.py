@@ -8,7 +8,7 @@ Tables:
 
 from sqlalchemy import (
     Column, String, Boolean, Date, Integer, Text,
-    DECIMAL, ForeignKey, CheckConstraint
+    DECIMAL, ForeignKey, CheckConstraint, Index, text
 )
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
@@ -170,6 +170,12 @@ class MealPlan(Base, TimestampMixin, SoftDeleteMixin):
             "difficulty_level IN ('easy', 'medium', 'hard')",
             name="valid_meal_plan_difficulty"
         ),
+        Index(
+            "one_active_meal_plan_per_user_idx",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_active IS TRUE AND is_deleted IS FALSE")
+        ),
     )
     
     # ============ METHODS ============
@@ -249,7 +255,15 @@ class MealPlanItem(Base, TimestampMixin, SoftDeleteMixin):
         UUID(as_uuid=True),
         ForeignKey("foods.food_id", ondelete="CASCADE"),
         nullable=True,
-        comment="Reference to food (optional, can use recipes instead)"
+        comment="Reference to food (optional, mutually exclusive with recipe_id)"
+    )
+
+    recipe_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("recipes.recipe_id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+        comment="Reference to recipe (optional, mutually exclusive with food_id)"
     )
     
     # ============ MEAL INFO ============
@@ -338,6 +352,11 @@ class MealPlanItem(Base, TimestampMixin, SoftDeleteMixin):
         "Food",
         foreign_keys=[food_id]
     )
+
+    recipe = relationship(
+        "Recipe",
+        foreign_keys=[recipe_id]
+    )
     
     # ============ CONSTRAINTS ============
     __table_args__ = (
@@ -361,6 +380,10 @@ class MealPlanItem(Base, TimestampMixin, SoftDeleteMixin):
             "order_index >= 0",
             name="valid_order_index"
         ),
+        CheckConstraint(
+            "(food_id IS NOT NULL AND recipe_id IS NULL) OR (food_id IS NULL AND recipe_id IS NOT NULL)",
+            name="check_meal_plan_item_food_or_recipe_not_both"
+        ),
     )
     
     # ============ METHODS ============
@@ -373,6 +396,7 @@ class MealPlanItem(Base, TimestampMixin, SoftDeleteMixin):
             "item_id": str(self.item_id),
             "meal_plan_id": str(self.meal_plan_id),
             "food_id": str(self.food_id) if self.food_id else None,
+            "recipe_id": str(self.recipe_id) if self.recipe_id else None,
             "day_date": self.day_date.isoformat(),
             "meal_type": self.meal_type,
             "serving_size_g": float(self.serving_size_g) if self.serving_size_g else None,

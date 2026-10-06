@@ -25,9 +25,24 @@ def _create_user(db_session, email: str):
 
 def test_meal_plan_analysis_and_regeneration_are_owner_scoped(db_session, test_user):
     from app.models.meal_plan import MealPlan, MealPlanItem
+    from app.models.recipe import Recipe
     from app.services.meal_plan_generator import analyze_meal_plan, regenerate_day, generate_shopping_list
 
     other_user = _create_user(db_session, "other@example.com")
+
+    recipe = Recipe(
+        recipe_id=uuid4(),
+        name_vi="Test",
+        category="Mon chinh",
+        servings=1,
+        calories_per_serving=Decimal("500"),
+        protein_per_serving=Decimal("30"),
+        carbs_per_serving=Decimal("40"),
+        fat_per_serving=Decimal("15"),
+        is_verified=True,
+    )
+    db_session.add(recipe)
+    db_session.commit()
 
     meal_plan = MealPlan(
         user_id=test_user.user_id,
@@ -43,6 +58,7 @@ def test_meal_plan_analysis_and_regeneration_are_owner_scoped(db_session, test_u
     db_session.add(
         MealPlanItem(
             meal_plan_id=meal_plan.plan_id,
+            recipe_id=recipe.recipe_id,
             day_date=date.today(),
             meal_type="lunch",
             serving_size_g=Decimal("100"),

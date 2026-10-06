@@ -30,6 +30,10 @@ from app.schemas.chat import (
     WaterSummaryResponse,
 )
 from app.schemas.chat_reminder import ChatReminderResponse
+from app.schemas.meal_plan import (
+    MealPlanCreate, MealPlanUpdate, MealPlanResponse, MealPlanWithItems,
+    MealPlanItemCreate, MealPlanItemUpdate, MealPlanItemResponse
+)
 
 __all__ = [
     # User schemas
@@ -67,4 +71,13 @@ __all__ = [
     "WaterLogResponse",
     "WaterSummaryResponse",
     "ChatReminderResponse",
+
+    # Meal plan schemas
+    "MealPlanCreate",
+    "MealPlanUpdate",
+    "MealPlanResponse",
+    "MealPlanWithItems",
+    "MealPlanItemCreate",
+    "MealPlanItemUpdate",
+    "MealPlanItemResponse",
 ]

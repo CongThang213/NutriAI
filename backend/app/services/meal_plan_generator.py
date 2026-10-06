@@ -204,6 +204,7 @@ def generate_meal_plan(
             item = MealPlanItem(
                 meal_plan_id=meal_plan.plan_id,
                 food_id=None,  # Recipe-based, not food-based
+                recipe_id=recipe.recipe_id,
                 day_date=current_date,
                 meal_type=meal_type,
                 serving_size_g=Decimal("100"),  # Placeholder
@@ -421,18 +422,19 @@ def generate_shopping_list(
     ingredient_totals = {}
     
     for item in items:
-        # Extract recipe name from notes
-        if not item.notes or not item.notes.startswith("Recipe: "):
-            continue
-        
-        recipe_name = item.notes.replace("Recipe: ", "")
-        
-        # Find recipe
-        recipe = db.query(Recipe).filter(
-            Recipe.name_vi == recipe_name,
-            Recipe.is_deleted == False
-        ).first()
-        
+        recipe = None
+        if item.recipe_id:
+            recipe = db.query(Recipe).filter(
+                Recipe.recipe_id == item.recipe_id,
+                Recipe.is_deleted == False
+            ).first()
+        elif item.notes and item.notes.startswith("Recipe: "):
+            recipe_name = item.notes.replace("Recipe: ", "")
+            recipe = db.query(Recipe).filter(
+                Recipe.name_vi == recipe_name,
+                Recipe.is_deleted == False
+            ).first()
+
         if not recipe:
             continue
         
@@ -696,7 +698,9 @@ def regenerate_day(
         ).all()
         
         for item in nearby_items:
-            if item.notes and item.notes.startswith("Recipe: "):
+            if item.recipe_id:
+                exclude_recent.add(item.recipe_id)
+            elif item.notes and item.notes.startswith("Recipe: "):
                 recipe_name = item.notes.replace("Recipe: ", "")
                 recipe = db.query(Recipe).filter(
                     Recipe.name_vi == recipe_name,
@@ -731,6 +735,8 @@ def regenerate_day(
         
         item = MealPlanItem(
             meal_plan_id=meal_plan_id,
+            food_id=None,
+            recipe_id=recipe.recipe_id,
             day_date=target_date,
             meal_type=meal_type,
             serving_size_g=Decimal("100"),
