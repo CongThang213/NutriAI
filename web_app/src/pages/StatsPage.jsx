@@ -22,6 +22,9 @@ import {
   Scale,
   Target,
   TrendingUp,
+  PieChart as PieIcon,
+  Activity,
+  Layers,
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import {
@@ -36,14 +39,14 @@ import { getApiErrorMessage } from '../api/httpClient';
 
 const RANGE_CONFIG = {
   day: { label: 'Ngày', days: 1 },
-  week: { label: 'Tuần', days: 7 },
-  month: { label: 'Tháng', days: 30 },
+  week: { label: 'Tuần (7 ngày)', days: 7 },
+  month: { label: 'Tháng (30 ngày)', days: 30 },
 };
 
 const MACRO_COLORS = {
-  protein: '#22c55e',
-  carbs: '#3b82f6',
-  fat: '#f59e0b',
+  protein: '#10b981', // emerald-500
+  carbs: '#38bdf8',   // sky-400
+  fat: '#f59e0b',     // amber-500
 };
 
 const MEAL_TYPE_LABELS = {
@@ -62,15 +65,11 @@ const getDateDaysAgo = (daysAgo) => {
 };
 
 const formatShortDate = (value) => {
-  if (!value) {
-    return '--';
-  }
-
+  if (!value) return '--';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return String(value).slice(0, 10);
   }
-
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     month: '2-digit',
@@ -108,7 +107,11 @@ const StatsPage = () => {
       mealPatternsResult,
     ] = await Promise.allSettled([
       getWeeklySummaryApi(),
-      getGoalProgressApi(),
+      getGoalProgressApi().catch((err) => {
+        // 404 is valid when user hasn't set an active goal yet
+        if (err?.response?.status === 404) return null;
+        throw err;
+      }),
       getNutritionTrendsApi({ startDate, endDate, groupBy: 'day' }),
       getMacroDistributionApi(endDate),
       getWeightProgressApi(Math.max(currentConfig.days, 7)),
@@ -126,7 +129,6 @@ const StatsPage = () => {
 
     const firstFailure = [
       weeklySummaryResult,
-      goalProgressResult,
       nutritionTrendsResult,
       macroDistributionResult,
       weightProgressResult,
@@ -134,7 +136,7 @@ const StatsPage = () => {
     ].find((result) => result.status === 'rejected');
 
     if (firstFailure?.reason) {
-      setStatsError(getApiErrorMessage(firstFailure.reason, 'Khong the tai day du du lieu thong ke.'));
+      setStatsError(getApiErrorMessage(firstFailure.reason, 'Không thể tải đầy đủ dữ liệu thống kê.'));
     }
 
     setIsLoading(false);
@@ -190,26 +192,23 @@ const StatsPage = () => {
 
   const macroPieData = useMemo(() => {
     const macros = statsData.macroDistribution?.macros;
-
-    if (!macros) {
-      return [];
-    }
+    if (!macros) return [];
 
     return [
       {
-        name: 'Carbs',
-        key: 'carbs',
-        percent: Number(macros.carbs?.percent || 0),
-        grams: Number(macros.carbs?.grams || 0),
-      },
-      {
-        name: 'Protein',
+        name: 'Đạm (Protein)',
         key: 'protein',
         percent: Number(macros.protein?.percent || 0),
         grams: Number(macros.protein?.grams || 0),
       },
       {
-        name: 'Fat',
+        name: 'Tinh bột (Carbs)',
+        key: 'carbs',
+        percent: Number(macros.carbs?.percent || 0),
+        grams: Number(macros.carbs?.grams || 0),
+      },
+      {
+        name: 'Chất béo (Fat)',
         key: 'fat',
         percent: Number(macros.fat?.percent || 0),
         grams: Number(macros.fat?.grams || 0),
@@ -233,7 +232,6 @@ const StatsPage = () => {
 
   const weightHistoryData = useMemo(() => {
     const history = Array.isArray(statsData.weightProgress?.history) ? statsData.weightProgress.history : [];
-
     return history.map((entry) => ({
       date: formatShortDate(entry.date),
       weight: Number(entry.weight_kg || 0),
@@ -246,20 +244,37 @@ const StatsPage = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-dark-900 text-white p-6 md:p-8 pb-24">
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800/80 pb-6">
           <div>
-            <h1 className="text-3xl font-bold">Thống kê dinh dưỡng</h1>
-            <p className="mt-1 text-sm text-gray-400">Toan bo so lieu duoc lay tu analytics backend (khong dung mock data).</p>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                  Thống kê Dinh dưỡng Chuyên sâu
+                </h1>
+                <p className="text-sm text-gray-400">
+                  Phân tích dữ liệu thực tế từ nhật ký ăn uống và tiến độ mục tiêu của bạn
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-xl border border-dark-700 bg-dark-800 p-1">
+          {/* Time range selector and refresh */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex bg-[#141c24] border border-gray-800 rounded-xl p-1">
               {Object.entries(RANGE_CONFIG).map(([key, config]) => (
                 <button
                   key={key}
                   onClick={() => setTimeRange(key)}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${timeRange === key ? 'bg-dark-700 text-white' : 'text-gray-400 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    timeRange === key
+                      ? 'bg-emerald-500/20 text-emerald-400 font-semibold shadow-sm'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
                 >
                   {config.label}
                 </button>
@@ -268,97 +283,132 @@ const StatsPage = () => {
 
             <button
               onClick={loadStats}
-              className="inline-flex items-center gap-2 rounded-xl border border-dark-700 bg-dark-800 px-4 py-2 text-sm text-gray-300 hover:text-white"
+              disabled={isLoading}
+              className="px-3.5 py-2 bg-[#141c24] hover:bg-gray-800 border border-gray-800 rounded-xl text-xs font-medium text-gray-300 hover:text-white flex items-center gap-2 transition-colors disabled:opacity-50"
+              title="Tải lại dữ liệu thống kê"
             >
-              <RefreshCw size={16} />
-              Tai lai
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
+              <span>Tải lại</span>
             </button>
           </div>
         </div>
 
+        {/* Error notification */}
         {statsError && (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-            <AlertCircle size={16} className="mt-0.5" />
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs font-medium text-amber-300 flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
             <span>{statsError}</span>
           </div>
         )}
 
+        {/* Tab Navigation */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'overview', label: 'Tổng quan', icon: BarChart3 },
+            { id: 'nutrition', label: 'Xu hướng Dinh dưỡng', icon: Flame },
+            { id: 'progress', label: 'Tiến độ Mục tiêu', icon: TrendingUp },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all ${
+                  isActive
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold shadow-sm'
+                    : 'bg-[#141c24] text-gray-400 hover:text-white border border-gray-800/80'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-gray-400'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Loading Spinner */}
         {isLoading ? (
-          <div className="rounded-2xl border border-dark-700 bg-dark-800/70 p-6 text-sm text-gray-300">Dang tai du lieu thong ke...</div>
+          <div className="py-20 flex flex-col items-center justify-center text-center">
+            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
+            <p className="text-sm text-gray-400">Đang tổng hợp dữ liệu thống kê...</p>
+          </div>
         ) : (
           <>
-            <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-              {[
-                { id: 'overview', label: 'Tong quan', icon: <BarChart3 size={16} /> },
-                { id: 'nutrition', label: 'Dinh duong', icon: <Flame size={16} /> },
-                { id: 'progress', label: 'Tien do', icon: <TrendingUp size={16} /> },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
-                    activeTab === tab.id ? 'bg-primary text-dark-900' : 'border border-dark-700 bg-dark-800 text-gray-300 hover:text-white'
-                  }`}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
+            {/* TAB 1: OVERVIEW */}
             {activeTab === 'overview' && (
-              <>
-                <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-6">
+                {/* 4 Overview Stat Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   <StatCard
-                    title="Calo trung binh"
+                    title="Calo trung bình / ngày"
                     value={averageCalories.toLocaleString('vi-VN')}
-                    unit="kcal/ngay"
-                    icon={<Flame size={18} className="text-orange-400" />}
-                    hint={calorieTarget > 0 ? `Muc tieu: ${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chua co muc tieu calo'}
+                    unit="kcal"
+                    icon={<Flame className="w-4 h-4 text-orange-400" />}
+                    hint={calorieTarget > 0 ? `Mục tiêu: ${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chưa thiết lập mục tiêu calo'}
                   />
                   <StatCard
-                    title="Do phu du lieu"
+                    title="Độ phủ nhật ký"
                     value={`${daysLogged}/7`}
-                    unit="ngay co log"
-                    icon={<CalendarDays size={18} className="text-cyan-400" />}
-                    hint="Tong hop tu weekly summary"
+                    unit="ngày"
+                    icon={<CalendarDays className="w-4 h-4 text-emerald-400" />}
+                    hint="Số ngày đã ghi nhận trong 7 ngày qua"
                   />
                   <StatCard
-                    title="Tong so bua"
+                    title="Tổng số bữa ăn"
                     value={totalMeals.toLocaleString('vi-VN')}
-                    unit="bua"
-                    icon={<Target size={18} className="text-green-400" />}
-                    hint={`Range hien tai: ${RANGE_CONFIG[timeRange].label.toLowerCase()}`}
+                    unit="bữa"
+                    icon={<Target className="w-4 h-4 text-teal-400" />}
+                    hint={`Khoảng thời gian: ${RANGE_CONFIG[timeRange].label}`}
                   />
                   <StatCard
-                    title="Thay doi can nang"
+                    title="Biến động cân nặng"
                     value={`${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)}`}
                     unit="kg"
-                    icon={<Scale size={18} className="text-blue-400" />}
-                    hint={statsData.weightProgress?.trend ? `Xu huong: ${statsData.weightProgress.trend}` : 'Khong co du lieu can nang'}
+                    icon={<Scale className="w-4 h-4 text-blue-400" />}
+                    hint={statsData.weightProgress?.trend ? `Xu hướng: ${statsData.weightProgress.trend}` : 'Chưa có ghi chép cân nặng'}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                  <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5 lg:col-span-2">
-                    <h3 className="mb-1 text-lg font-bold">Calo theo ngay</h3>
-                    <p className="mb-4 text-xs text-gray-400">So sanh nhanh luong calo thuc te va muc tieu ngay.</p>
+                {/* Charts Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Calorie Trend Bar Chart */}
+                  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 lg:col-span-2 shadow-sm">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-base font-bold text-white">Năng lượng nạp vào theo ngày</h3>
+                        <p className="text-xs text-gray-400">So sánh calo thực tế với mục tiêu hàng ngày</p>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-gray-400">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                          Chuẩn mục tiêu
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+                          Vượt mục tiêu
+                        </span>
+                      </div>
+                    </div>
 
                     {nutritionTrendData.length === 0 ? (
-                      <EmptyState message="Chua co du lieu meal log trong khoang thoi gian nay." />
+                      <EmptyState message="Chưa có dữ liệu nhật ký ăn uống trong khoảng thời gian này." />
                     ) : (
                       <div className="h-72">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={nutritionTrendData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                            <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                            <YAxis tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                            <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: 12 }} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                            <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} />
+                            <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} />
+                            <Tooltip
+                              contentStyle={{ backgroundColor: '#0b1116', borderColor: '#374151', borderRadius: 12, fontSize: 12 }}
+                              formatter={(value) => [`${value} kcal`, 'Năng lượng']}
+                            />
                             <Bar dataKey="calories" radius={[6, 6, 0, 0]}>
                               {nutritionTrendData.map((entry, index) => (
                                 <Cell
                                   key={`cal-${index}`}
-                                  fill={calorieTarget > 0 && entry.calories > calorieTarget ? '#f97316' : '#22c55e'}
+                                  fill={calorieTarget > 0 && entry.calories > calorieTarget ? '#f97316' : '#10b981'}
                                 />
                               ))}
                             </Bar>
@@ -368,127 +418,156 @@ const StatsPage = () => {
                     )}
                   </div>
 
-                  <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5">
-                    <h3 className="mb-1 text-lg font-bold">Ty le macro hom nay</h3>
-                    <p className="mb-4 text-xs text-gray-400">Tong hop Protein, Carbs va Fat cua ngay hien tai.</p>
+                  {/* Macro Ratio Pie Chart */}
+                  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-white mb-1">Tỷ lệ Đa lượng chất (Hôm nay)</h3>
+                      <p className="text-xs text-gray-400 mb-4">Cân đối Đạm, Tinh bột và Chất béo</p>
 
-                    {macroPieData.length === 0 ? (
-                      <EmptyState message="Hom nay chua co du lieu macro." />
-                    ) : (
-                      <>
-                        <div className="h-52">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie
-                                data={macroPieData}
-                                dataKey="percent"
-                                nameKey="name"
-                                innerRadius={55}
-                                outerRadius={82}
-                                paddingAngle={4}
-                                stroke="none"
-                              >
-                                {macroPieData.map((entry) => (
-                                  <Cell key={entry.key} fill={MACRO_COLORS[entry.key]} />
-                                ))}
-                              </Pie>
-                            </PieChart>
-                          </ResponsiveContainer>
-                        </div>
-                        <div className="space-y-2">
-                          {macroPieData.map((item) => (
-                            <div key={item.key} className="flex items-center justify-between text-sm">
-                              <span className="inline-flex items-center gap-2 text-gray-300">
-                                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MACRO_COLORS[item.key] }} />
-                                {item.name}
-                              </span>
-                              <span className="text-gray-200">{item.percent.toFixed(1)}% ({item.grams.toFixed(1)}g)</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
+                      {macroPieData.length === 0 ? (
+                        <EmptyState message="Hôm nay chưa có dữ liệu dinh dưỡng." />
+                      ) : (
+                        <>
+                          <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <PieChart>
+                                <Pie
+                                  data={macroPieData}
+                                  dataKey="percent"
+                                  nameKey="name"
+                                  innerRadius={50}
+                                  outerRadius={75}
+                                  paddingAngle={4}
+                                  stroke="none"
+                                >
+                                  {macroPieData.map((entry) => (
+                                    <Cell key={entry.key} fill={MACRO_COLORS[entry.key]} />
+                                  ))}
+                                </Pie>
+                                <Tooltip
+                                  contentStyle={{ backgroundColor: '#0b1116', borderColor: '#374151', borderRadius: 12, fontSize: 12 }}
+                                  formatter={(value, name) => [`${value}%`, name]}
+                                />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </div>
+
+                          <div className="space-y-2 mt-2">
+                            {macroPieData.map((item) => (
+                              <div key={item.key} className="flex items-center justify-between text-xs">
+                                <span className="inline-flex items-center gap-2 text-gray-300">
+                                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MACRO_COLORS[item.key] }} />
+                                  {item.name}
+                                </span>
+                                <span className="font-semibold text-white">
+                                  {item.percent.toFixed(1)}% <span className="text-gray-400 font-normal">({item.grams.toFixed(1)}g)</span>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-6 rounded-2xl border border-dark-700 bg-dark-800 p-5">
-                  <h3 className="mb-1 text-lg font-bold">Mau ghi log bua an</h3>
-                  <p className="mb-4 text-xs text-gray-400">So lan log va ti le tung loai bua trong khoang thoi gian da chon.</p>
+                {/* Meal Patterns Breakdown */}
+                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-white mb-1">Phân bố Bữa ăn</h3>
+                  <p className="text-xs text-gray-400 mb-4">Tần suất và năng lượng trung bình từng bữa trong chu kỳ</p>
 
                   {mealPatternData.length === 0 ? (
-                    <EmptyState message="Chua co du lieu meal pattern." />
+                    <EmptyState message="Chưa có dữ liệu phân bố bữa ăn." />
                   ) : (
-                    <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {mealPatternData.map((meal) => (
-                        <div key={meal.mealType}>
-                          <div className="mb-1 flex items-center justify-between text-sm">
-                            <span className="text-gray-200">{meal.label}</span>
-                            <span className="text-gray-400">
-                              {meal.count} log • {meal.percentage.toFixed(1)}% • {meal.avgCalories.toFixed(0)} kcal/log
-                            </span>
+                        <div key={meal.mealType} className="bg-[#0b1116] border border-gray-800 rounded-xl p-3.5">
+                          <div className="flex items-center justify-between text-xs mb-1">
+                            <span className="font-semibold text-white">{meal.label}</span>
+                            <span className="text-emerald-400 font-bold">{meal.percentage.toFixed(0)}%</span>
                           </div>
-                          <div className="h-2 rounded-full bg-dark-900">
-                            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, meal.percentage)}%` }} />
+                          <div className="text-[11px] text-gray-400 mb-2">
+                            {meal.count} lần ghi • ~{meal.avgCalories.toFixed(0)} kcal/bữa
+                          </div>
+                          <div className="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                            <div
+                              className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
+                              style={{ width: `${Math.min(100, meal.percentage)}%` }}
+                            />
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
-              </>
+              </div>
             )}
 
+            {/* TAB 2: NUTRITION TRENDS */}
             {activeTab === 'nutrition' && (
               <div className="space-y-6">
-                <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5">
-                  <h3 className="mb-1 text-lg font-bold">Xu huong macro theo ngay</h3>
-                  <p className="mb-4 text-xs text-gray-400">So gram Protein, Carbs, Fat duoc ghi nhan moi ngay.</p>
+                {/* Macro Line Chart */}
+                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-base font-bold text-white">Xu hướng Đa lượng chất theo ngày</h3>
+                      <p className="text-xs text-gray-400">Số gram Protein, Carbs, Fat được ghi nhận mỗi ngày</p>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="flex items-center gap-1 text-emerald-400">● Protein (Đạm)</span>
+                      <span className="flex items-center gap-1 text-sky-400">● Carbs (Tinh bột)</span>
+                      <span className="flex items-center gap-1 text-amber-400">● Fat (Chất béo)</span>
+                    </div>
+                  </div>
 
                   {nutritionTrendData.length === 0 ? (
-                    <EmptyState message="Chua co du lieu xu huong dinh duong." />
+                    <EmptyState message="Chưa có dữ liệu xu hướng dinh dưỡng." />
                   ) : (
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={nutritionTrendData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                          <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: 12 }} />
-                          <Line type="monotone" dataKey="protein" stroke={MACRO_COLORS.protein} strokeWidth={2} dot={false} />
-                          <Line type="monotone" dataKey="carbs" stroke={MACRO_COLORS.carbs} strokeWidth={2} dot={false} />
-                          <Line type="monotone" dataKey="fat" stroke={MACRO_COLORS.fat} strokeWidth={2} dot={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                          <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} />
+                          <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} />
+                          <Tooltip contentStyle={{ backgroundColor: '#0b1116', borderColor: '#374151', borderRadius: 12, fontSize: 12 }} />
+                          <Line type="monotone" dataKey="protein" name="Protein (g)" stroke={MACRO_COLORS.protein} strokeWidth={2.5} dot={{ r: 3 }} />
+                          <Line type="monotone" dataKey="carbs" name="Carbs (g)" stroke={MACRO_COLORS.carbs} strokeWidth={2.5} dot={{ r: 3 }} />
+                          <Line type="monotone" dataKey="fat" name="Fat (g)" stroke={MACRO_COLORS.fat} strokeWidth={2.5} dot={{ r: 3 }} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5">
-                  <h3 className="mb-4 text-lg font-bold">Bang tong hop dinh duong</h3>
+                {/* Nutrition Data Table */}
+                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-white mb-1">Bảng tổng hợp Nhật ký Dinh dưỡng</h3>
+                  <p className="text-xs text-gray-400 mb-4">Chi tiết từng ngày được ghi nhận trong chu kỳ</p>
+
                   {nutritionTrendData.length === 0 ? (
-                    <EmptyState message="Khong co dong du lieu de hien thi." />
+                    <EmptyState message="Không có dòng dữ liệu để hiển thị." />
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[720px] text-sm">
+                      <table className="w-full text-xs text-left">
                         <thead>
-                          <tr className="border-b border-dark-700 text-left text-gray-400">
-                            <th className="pb-3">Ngay</th>
-                            <th className="pb-3">Calories</th>
+                          <tr className="border-b border-gray-800 text-gray-400 font-semibold uppercase tracking-wider text-[11px]">
+                            <th className="pb-3">Ngày</th>
+                            <th className="pb-3">Calo (kcal)</th>
                             <th className="pb-3">Protein (g)</th>
                             <th className="pb-3">Carbs (g)</th>
                             <th className="pb-3">Fat (g)</th>
-                            <th className="pb-3">So bua</th>
+                            <th className="pb-3 text-right">Số bữa</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-gray-800/60">
                           {nutritionTrendData.map((item) => (
-                            <tr key={`${item.date}-${item.calories}`} className="border-b border-dark-700/50 text-gray-200">
-                              <td className="py-3">{item.date}</td>
-                              <td className="py-3">{item.calories.toFixed(0)}</td>
-                              <td className="py-3">{item.protein.toFixed(1)}</td>
-                              <td className="py-3">{item.carbs.toFixed(1)}</td>
-                              <td className="py-3">{item.fat.toFixed(1)}</td>
-                              <td className="py-3">{item.meals}</td>
+                            <tr key={`${item.date}-${item.calories}`} className="hover:bg-gray-800/30 transition-colors">
+                              <td className="py-3 font-semibold text-white">{item.date}</td>
+                              <td className="py-3 font-bold text-emerald-400">{item.calories.toFixed(0)}</td>
+                              <td className="py-3 text-gray-200">{item.protein.toFixed(1)}</td>
+                              <td className="py-3 text-gray-200">{item.carbs.toFixed(1)}</td>
+                              <td className="py-3 text-gray-200">{item.fat.toFixed(1)}</td>
+                              <td className="py-3 text-right text-gray-400">{item.meals}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -499,47 +578,52 @@ const StatsPage = () => {
               </div>
             )}
 
+            {/* TAB 3: GOAL PROGRESS */}
             {activeTab === 'progress' && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <StatCard
-                    title="Tien do muc tieu"
+                    title="Tiến độ Hoàn thành Mục tiêu"
                     value={`${goalProgressPercent.toFixed(1)}`}
                     unit="%"
-                    icon={<TrendingUp size={18} className="text-primary" />}
-                    hint={statsData.goalProgress?.status ? `Trang thai: ${statsData.goalProgress.status}` : 'Chua co goal active'}
+                    icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}
+                    hint={statsData.goalProgress?.status ? `Trạng thái: ${statsData.goalProgress.status === 'on_track' ? 'Đang đúng hướng' : 'Cần cố gắng thêm'}` : 'Chưa có mục tiêu'}
                   />
                   <StatCard
-                    title="Can nang hien tai"
+                    title="Cân nặng Hiện tại"
                     value={statsData.goalProgress?.current_weight ? Number(statsData.goalProgress.current_weight).toFixed(1) : '--'}
                     unit="kg"
-                    icon={<Scale size={18} className="text-blue-400" />}
-                    hint={statsData.goalProgress?.target_weight ? `Muc tieu: ${Number(statsData.goalProgress.target_weight).toFixed(1)} kg` : 'Chua dat muc tieu can nang'}
+                    icon={<Scale className="w-4 h-4 text-blue-400" />}
+                    hint={statsData.goalProgress?.target_weight ? `Mục tiêu: ${Number(statsData.goalProgress.target_weight).toFixed(1)} kg` : 'Chưa đặt mục tiêu cân nặng'}
                   />
                   <StatCard
-                    title="Bam muc tieu calo"
+                    title="Đạt chuẩn Năng lượng Calo"
                     value={`${Number.isFinite(calorieCoveragePercent) ? calorieCoveragePercent : 0}`}
                     unit="%"
-                    icon={<Flame size={18} className="text-orange-400" />}
-                    hint={calorieTarget > 0 ? `${averageCalories.toFixed(0)} / ${calorieTarget} kcal` : 'Thieu du lieu calorie target'}
+                    icon={<Flame className="w-4 h-4 text-orange-400" />}
+                    hint={calorieTarget > 0 ? `${averageCalories.toFixed(0)} / ${calorieTarget} kcal mục tiêu` : 'Chưa có thông số calo mục tiêu'}
                   />
                 </div>
 
-                <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5">
-                  <h3 className="mb-1 text-lg font-bold">Lich su can nang</h3>
-                  <p className="mb-4 text-xs text-gray-400">Du lieu lay tu endpoint weight-progress.</p>
+                {/* Weight History Line Chart */}
+                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-white mb-1">Lịch sử Biến động Cân nặng</h3>
+                  <p className="text-xs text-gray-400 mb-4">Theo dõi dữ liệu thực tế từ các lần ghi cân nặng</p>
 
                   {weightHistoryData.length === 0 ? (
-                    <EmptyState message="Chua co ban ghi can nang." />
+                    <EmptyState message="Chưa có bản ghi cân nặng nào trong hệ thống." />
                   ) : (
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={weightHistoryData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                          <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
-                          <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: 12 }} />
-                          <Line type="monotone" dataKey="weight" stroke="#60a5fa" strokeWidth={2.5} dot={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                          <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} />
+                          <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+                          <Tooltip
+                            contentStyle={{ backgroundColor: '#0b1116', borderColor: '#374151', borderRadius: 12, fontSize: 12 }}
+                            formatter={(value) => [`${value} kg`, 'Cân nặng']}
+                          />
+                          <Line type="monotone" dataKey="weight" name="Cân nặng" stroke="#38bdf8" strokeWidth={2.5} dot={{ r: 4, fill: '#38bdf8' }} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -555,21 +639,27 @@ const StatsPage = () => {
 };
 
 const StatCard = ({ title, value, unit, icon, hint }) => (
-  <div className="rounded-2xl border border-dark-700 bg-dark-800 p-5">
-    <div className="mb-3 flex items-center justify-between">
-      <div className="rounded-xl bg-dark-700 p-2">{icon}</div>
+  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-4 shadow-sm hover:border-gray-700/70 transition-all flex flex-col justify-between">
+    <div className="flex items-center justify-between text-gray-400 mb-2">
+      <span className="text-xs font-medium">{title}</span>
+      <div className="w-8 h-8 rounded-xl bg-[#0b1116] border border-gray-800 flex items-center justify-center">
+        {icon}
+      </div>
     </div>
-    <p className="text-sm text-gray-400">{title}</p>
-    <p className="mt-1 text-2xl font-bold text-white">
-      {value}
-      <span className="ml-1 text-sm font-medium text-gray-400">{unit}</span>
-    </p>
-    <p className="mt-2 text-xs text-gray-500">{hint}</p>
+    <div>
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-2xl sm:text-3xl font-bold text-white">{value}</span>
+        <span className="text-xs font-medium text-gray-400">{unit}</span>
+      </div>
+      <p className="text-[11px] text-gray-500 mt-1.5 truncate">{hint}</p>
+    </div>
   </div>
 );
 
 const EmptyState = ({ message }) => (
-  <div className="rounded-xl border border-dark-700 bg-dark-900/70 px-4 py-8 text-center text-sm text-gray-400">{message}</div>
+  <div className="bg-[#0b1116]/60 border border-gray-800/60 rounded-xl px-4 py-12 text-center text-xs text-gray-500">
+    {message}
+  </div>
 );
 
 export default StatsPage;
