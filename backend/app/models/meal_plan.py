@@ -357,6 +357,16 @@ class MealPlanItem(Base, TimestampMixin, SoftDeleteMixin):
         "Recipe",
         foreign_keys=[recipe_id]
     )
+
+    @property
+    def item_name(self) -> str:
+        if self.recipe and getattr(self.recipe, "name_vi", None):
+            return self.recipe.name_vi
+        if self.food and getattr(self.food, "name_vi", None):
+            return self.food.name_vi
+        if self.notes:
+            return self.notes
+        return "Món ăn"
     
     # ============ CONSTRAINTS ============
     __table_args__ = (

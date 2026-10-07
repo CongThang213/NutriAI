@@ -172,7 +172,8 @@ def get_active_meal_plan(
 ) -> Optional[MealPlan]:
     """Get user's current active meal plan (excluding soft-deleted)."""
     return db.query(MealPlan).options(
-        joinedload(MealPlan.items),
+        joinedload(MealPlan.items).joinedload(MealPlanItem.food),
+        joinedload(MealPlan.items).joinedload(MealPlanItem.recipe),
         with_loader_criteria(MealPlanItem, MealPlanItem.is_deleted == False)
     ).filter(
         MealPlan.user_id == user_id,
@@ -212,7 +213,8 @@ def get_meal_plan_with_items(
     Get meal plan with all active items loaded.
     """
     meal_plan = db.query(MealPlan).options(
-        joinedload(MealPlan.items),
+        joinedload(MealPlan.items).joinedload(MealPlanItem.food),
+        joinedload(MealPlan.items).joinedload(MealPlanItem.recipe),
         with_loader_criteria(MealPlanItem, MealPlanItem.is_deleted == False)
     ).filter(
         MealPlan.plan_id == plan_id,

@@ -66,6 +66,7 @@ class MealPlanItemResponse(BaseModel):
     fat_g: Optional[Decimal] = None
     notes: Optional[str] = None
     order_index: Optional[int] = 0
+    item_name: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
