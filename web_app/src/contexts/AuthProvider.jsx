@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './AuthContext';
 import { getAccessToken, clearTokens } from '../api/tokenStorage';
-import { getCurrentUserApi, loginApi, registerApi } from '../api/authApi';
+import { getCurrentUserApi, loginApi, registerApi, logoutApi } from '../api/authApi';
 
 const toUiUser = (apiUser) => {
   if (!apiUser) return null;
@@ -53,9 +53,15 @@ export const AuthProvider = ({ children }) => {
     return registerApi(payload);
   }, []);
 
-  const logout = useCallback(() => {
-    clearTokens();
-    setUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await logoutApi();
+    } catch {
+      // ignore network errors
+    } finally {
+      clearTokens();
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(

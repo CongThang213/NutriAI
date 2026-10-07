@@ -12,9 +12,25 @@ from sqlalchemy.orm import joinedload, selectinload
 from app.limiter import limiter
 
 from app.database import get_db
-from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse, RefreshTokenRequest, UserComplete
+from app.schemas.user import (
+    UserCreate,
+    UserLogin,
+    UserResponse,
+    TokenResponse,
+    RefreshTokenRequest,
+    UserComplete,
+    ChangePasswordRequest,
+)
 from app.services import create_user, authenticate_user, get_user_by_id
-from app.utils.security import create_access_token, create_refresh_token, decode_token, verify_token_type
+from app.services.token_blacklist import blacklist_token, is_token_blacklisted
+from app.utils.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    verify_token_type,
+    verify_password,
+    get_password_hash,
+)
 from app.utils.dependencies import get_current_active_user
 from app.models.user import User
 from app.config import settings
@@ -173,6 +189,14 @@ async def refresh_token(
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    # Check if refresh token has been revoked
+    if is_token_blacklisted(token_data.refresh_token):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token đã bị vô hiệu hóa hoặc đã được sử dụng. Vui lòng đăng nhập lại.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Verify token type
     if not verify_token_type(payload, "refresh"):
         raise HTTPException(
@@ -208,6 +232,12 @@ async def refresh_token(
         data={"sub": str(user.user_id)}
     )
     
+    # Rotate refresh token: blacklist the used refresh token to prevent replay attacks
+    blacklist_token(
+        token_data.refresh_token,
+        expires_in_seconds=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+    )
+
     return TokenResponse(
         access_token=new_access_token,
         refresh_token=new_refresh_token,
@@ -232,9 +262,6 @@ async def get_me(
     - Requires valid access token
     """
     
-    # Eager load relationships
-    from sqlalchemy.orm import joinedload
-    
     user = db.query(User).options(
         joinedload(User.profile),
         selectinload(User.goals)
@@ -248,7 +275,6 @@ async def get_me(
         None
     )
     
-    # Build response
     from app.schemas.user import UserComplete, UserProfileResponse, UserGoalResponse
     
     response = UserComplete(
@@ -268,18 +294,66 @@ async def get_me(
 
 
 # ==========================================
-# LOGOUT (Optional - for token blacklist)
+# LOGOUT & TOKEN REVOCATION
 # ==========================================
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
+    request: Request,
     current_user: User = Depends(get_current_active_user)
 ):
     """
-    Logout current user
-    
-    **Note**: JWT tokens are stateless, so logout is client-side
-    - Client should delete stored tokens
-    - For enhanced security, implement token blacklist with Redis (TODO)
+    Logout current user and invalidate the current access token in Redis blacklist.
     """
-    return {"message": "Successfully logged out"}
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        token = auth_header.replace("Bearer ", "", 1).strip()
+        blacklist_token(token, expires_in_seconds=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+
+    return {"message": "Đăng xuất thành công, phiên làm việc đã kết thúc"}
+
+
+# ==========================================
+# CHANGE PASSWORD (AUTH SECURITY)
+# ==========================================
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+async def change_password(
+    request: Request,
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Change password for authenticated user.
+    
+    - Verifies current password
+    - Enforces new password complexity
+    - Hashes and updates new password
+    - Revokes current access token to ensure security
+    """
+    # 1. Verify current password
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mật khẩu hiện tại không chính xác"
+        )
+
+    # 2. Prevent setting the exact same password
+    if verify_password(payload.new_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mật khẩu mới không được trùng với mật khẩu hiện tại"
+        )
+
+    # 3. Hash and persist new password
+    current_user.password_hash = get_password_hash(payload.new_password)
+    db.commit()
+
+    # 4. Revoke current access token
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        token = auth_header.replace("Bearer ", "", 1).strip()
+        blacklist_token(token, expires_in_seconds=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+
+    return {"message": "Đổi mật khẩu thành công. Vui lòng đăng nhập lại với mật khẩu mới."}

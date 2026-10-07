@@ -10,7 +10,7 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserGoalCreate, UserGoalResponse, UserGoalUpdate
+from app.schemas.user import UserGoalCreate, UserGoalResponse, UserGoalUpdate, GoalSyncStatusResponse
 from app.services import goal_service
 from app.utils.dependencies import get_current_active_user
 
@@ -89,6 +89,17 @@ def get_active_goal(
         )
     
     return active_goal
+
+
+@router.get("/active/sync-status", response_model=GoalSyncStatusResponse)
+def get_goal_sync_status(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get synchronization metrics between active Goal and WeightLogs (Milestone M14).
+    """
+    return goal_service.get_goal_sync_status(db, current_user.user_id)
 
 
 @router.patch("/{goal_id}", response_model=UserGoalResponse)

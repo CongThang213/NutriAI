@@ -3,8 +3,10 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import date
+from decimal import Decimal
 
 from app.models.user import UserGoal, UserProfile
+from app.models.food_log import WeightLog
 from app.schemas.user import UserGoalCreate, UserGoalUpdate
 
 
@@ -138,7 +140,23 @@ def create_user_goal(
         )
         db.add(new_goal)
 
-        # 4. CHỐT CHẶN CUỐI: Commit cả hai thao tác cùng lúc
+        # 4. Tự động khởi tạo WeightLog cho ngày hôm nay nếu chưa có (Milestone M14)
+        if new_goal.current_weight_kg:
+            today = date.today()
+            existing_today_weight = db.query(WeightLog).filter(
+                WeightLog.user_id == user_id,
+                WeightLog.measured_date == today,
+                WeightLog.is_deleted == False
+            ).first()
+            if not existing_today_weight:
+                db.add(WeightLog(
+                    user_id=user_id,
+                    weight_kg=Decimal(str(new_goal.current_weight_kg)),
+                    measured_date=today,
+                    notes="Khởi tạo từ mục tiêu dinh dưỡng"
+                ))
+
+        # 5. CHỐT CHẶN CUỐI: Commit cả hai thao tác cùng lúc
         db.commit()
         db.refresh(new_goal)
         return new_goal
@@ -237,6 +255,75 @@ def update_goal(
     except IntegrityError as e:
         db.rollback()
         raise ValueError(f"Database error: {str(e)}")
+
+
+def get_goal_sync_status(db: Session, user_id: UUID) -> dict:
+    """
+    Get detailed synchronization metrics between active Goal and WeightLogs (Milestone M14).
+    """
+    active_goal = get_active_goal(db, user_id)
+    if not active_goal:
+        return {
+            "has_active_goal": False,
+            "total_weight_logs": 0,
+        }
+
+    # Fetch all weight logs for user ordered by measured_date
+    logs = (
+        db.query(WeightLog)
+        .filter(WeightLog.user_id == user_id, WeightLog.is_deleted == False)
+        .order_by(WeightLog.measured_date.asc())
+        .all()
+    )
+
+    total_logs = len(logs)
+    first_log = logs[0] if logs else None
+    latest_log = logs[-1] if logs else None
+
+    starting_weight = float(active_goal.current_weight_kg or 0.0)
+    if first_log:
+        starting_weight = float(first_log.weight_kg)
+
+    current_weight = float(latest_log.weight_kg) if latest_log else float(active_goal.current_weight_kg or 0.0)
+    target_weight = float(active_goal.target_weight_kg) if active_goal.target_weight_kg is not None else None
+
+    weight_change = round(current_weight - starting_weight, 2)
+    remaining_kg = None
+    progress_percent = None
+    is_target_reached = False
+
+    if target_weight is not None:
+        remaining_kg = round(abs(current_weight - target_weight), 2)
+        total_target_change = abs(target_weight - starting_weight)
+
+        if total_target_change > 0:
+            if active_goal.goal_type == "weight_loss":
+                actual_lost = starting_weight - current_weight
+                progress_percent = max(0.0, min(100.0, round((actual_lost / total_target_change) * 100, 1)))
+                is_target_reached = current_weight <= target_weight
+            elif active_goal.goal_type == "weight_gain":
+                actual_gained = current_weight - starting_weight
+                progress_percent = max(0.0, min(100.0, round((actual_gained / total_target_change) * 100, 1)))
+                is_target_reached = current_weight >= target_weight
+            else:
+                progress_percent = 100.0 if abs(current_weight - target_weight) <= 1.0 else 50.0
+                is_target_reached = abs(current_weight - target_weight) <= 1.0
+
+    return {
+        "has_active_goal": True,
+        "goal_id": active_goal.goal_id,
+        "goal_type": active_goal.goal_type,
+        "starting_weight_kg": starting_weight,
+        "current_weight_kg": current_weight,
+        "target_weight_kg": target_weight,
+        "target_date": active_goal.target_date,
+        "weight_change_kg": weight_change,
+        "remaining_kg": remaining_kg,
+        "progress_percent": progress_percent,
+        "is_target_reached": is_target_reached,
+        "latest_measured_date": latest_log.measured_date if latest_log else None,
+        "total_weight_logs": total_logs,
+    }
 
 
 def calculate_bmr(

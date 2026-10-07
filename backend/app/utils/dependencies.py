@@ -66,6 +66,15 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     
+    # Check token blacklist (revoked/logged out)
+    from app.services.token_blacklist import is_token_blacklisted
+    if is_token_blacklisted(token):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token đã bị vô hiệu hóa hoặc đã đăng xuất. Vui lòng đăng nhập lại.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Decode token
     payload = decode_token(token)
     if payload is None:

@@ -14,7 +14,7 @@ from uuid import UUID
 from app.models.food_log import FoodLog, WeightLog
 from app.models.food import Food, FoodServing, PortionPreset
 from app.models.recipe import Recipe
-from app.models.user import User
+from app.models.user import User, UserGoal, UserProfile
 from app.schemas.food_log import FoodLogUpdate
 
 
@@ -613,6 +613,45 @@ def update_food_log(
 # WEIGHT LOGGING FUNCTIONS
 # ==========================================
 
+def sync_weight_to_active_goal(
+    db: Session,
+    user_id: UUID,
+    weight_kg: Decimal,
+    measured_date: date,
+) -> Optional[UserGoal]:
+    """
+    Synchronize the user's latest logged weight into their active goal.
+
+    If the logged date is >= latest known weight log date,
+    updates UserGoal.current_weight_kg = weight_kg.
+    """
+    active_goal = (
+        db.query(UserGoal)
+        .filter(
+            UserGoal.user_id == user_id,
+            UserGoal.is_active == True,
+            UserGoal.is_deleted == False
+        )
+        .first()
+    )
+    if not active_goal:
+        return None
+
+    latest_date = (
+        db.query(func.max(WeightLog.measured_date))
+        .filter(
+            WeightLog.user_id == user_id,
+            WeightLog.is_deleted == False
+        )
+        .scalar()
+    )
+
+    if latest_date is None or measured_date >= latest_date:
+        active_goal.current_weight_kg = weight_kg
+
+    return active_goal
+
+
 def log_weight(
     db: Session,
     user_id: UUID,
@@ -654,13 +693,16 @@ def log_weight(
             db.add(weight_log)
             log_to_return = weight_log
 
-        # 3. Commit và Refresh (Issue #11)
+        # 3. Đồng bộ cân nặng mới vào Active Goal (Milestone M14)
+        sync_weight_to_active_goal(db, user_id, weight_kg, measured_date)
+
+        # 4. Commit và Refresh (Issue #11)
         db.commit()
         db.refresh(log_to_return)
         return log_to_return
 
     except Exception as e:
-        # 4. Rollback nếu có lỗi bất ngờ (mất điện, rớt mạng DB...)
+        # 5. Rollback nếu có lỗi bất ngờ (mất điện, rớt mạng DB...)
         db.rollback()
         raise e
 

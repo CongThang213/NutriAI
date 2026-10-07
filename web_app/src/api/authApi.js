@@ -34,3 +34,20 @@ export const getCurrentUserApi = async () => {
   const response = await authClient.get('/auth/me');
   return response.data;
 };
+
+export const logoutApi = async () => {
+  try {
+    const response = await authClient.post('/auth/logout');
+    return response.data;
+  } finally {
+    setTokens({ accessToken: '', refreshToken: '' });
+  }
+};
+
+export const changePasswordApi = async ({ currentPassword, newPassword }) => {
+  const response = await authClient.post('/auth/change-password', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+  return response.data;
+};

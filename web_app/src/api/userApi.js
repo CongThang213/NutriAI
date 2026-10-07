@@ -103,3 +103,13 @@ export const getDailySummaryApi = async (mealDate) => {
   });
   return response.data;
 };
+
+/**
+ * Fetch synchronization status between active Goal and WeightLogs (Milestone M14).
+ *
+ * @returns {Promise<Object>} Goal sync status object
+ */
+export const getGoalSyncStatusApi = async () => {
+  const response = await authClient.get('/users/me/goals/active/sync-status');
+  return response.data;
+};

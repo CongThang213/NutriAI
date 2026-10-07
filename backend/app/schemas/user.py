@@ -313,3 +313,37 @@ class UserWithProfile(UserResponse):
 class UserComplete(UserResponse):
     profile: Optional[UserProfileResponse] = None
     active_goal: Optional[UserGoalResponse] = None
+
+
+class ChangePasswordRequest(BaseModel):
+    """Schema for authenticated user password change"""
+
+    current_password: str = Field(..., description="Mật khẩu hiện tại")
+    new_password: str = Field(..., min_length=8, description="Mật khẩu mới (tối thiểu 8 ký tự)")
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if not any(c.isupper() for c in v):
+            raise ValueError("Mật khẩu mới phải chứa ít nhất một chữ hoa")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Mật khẩu mới phải chứa ít nhất một chữ số")
+        return v
+
+
+class GoalSyncStatusResponse(BaseModel):
+    """Schema for Goal and WeightLog synchronization status"""
+
+    has_active_goal: bool
+    goal_id: Optional[UUID] = None
+    goal_type: Optional[str] = None
+    starting_weight_kg: Optional[float] = None
+    current_weight_kg: Optional[float] = None
+    target_weight_kg: Optional[float] = None
+    target_date: Optional[date] = None
+    weight_change_kg: Optional[float] = None
+    remaining_kg: Optional[float] = None
+    progress_percent: Optional[float] = None
+    is_target_reached: bool = False
+    latest_measured_date: Optional[date] = None
+    total_weight_logs: int = 0
