@@ -3,7 +3,7 @@ Meal Plan Service - CRUD Operations
 Handles database operations for meal plans and items with Decimal-safe snapshot nutrition.
 """
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, with_loader_criteria
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional, Union, Dict
 from uuid import UUID
@@ -172,7 +172,8 @@ def get_active_meal_plan(
 ) -> Optional[MealPlan]:
     """Get user's current active meal plan (excluding soft-deleted)."""
     return db.query(MealPlan).options(
-        joinedload(MealPlan.items)
+        joinedload(MealPlan.items),
+        with_loader_criteria(MealPlanItem, MealPlanItem.is_deleted == False)
     ).filter(
         MealPlan.user_id == user_id,
         MealPlan.is_active == True,
@@ -211,7 +212,8 @@ def get_meal_plan_with_items(
     Get meal plan with all active items loaded.
     """
     meal_plan = db.query(MealPlan).options(
-        joinedload(MealPlan.items)
+        joinedload(MealPlan.items),
+        with_loader_criteria(MealPlanItem, MealPlanItem.is_deleted == False)
     ).filter(
         MealPlan.plan_id == plan_id,
         MealPlan.user_id == user_id,
