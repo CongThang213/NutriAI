@@ -145,6 +145,37 @@ def api_get_active_meal_plan(
     return get_active_meal_plan(db=db, user_id=current_user.user_id)
 
 
+@router.get("/active/shopping-list", response_model=schemas.MealPlanShoppingListResponse)
+def api_get_active_shopping_list(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Generate shopping list for the currently active meal plan.
+    Returns empty list when no active meal plan exists.
+    """
+    active_plan = get_active_meal_plan(db, current_user.user_id)
+    if not active_plan:
+        return {
+            "plan_id": None,
+            "plan_name": None,
+            "start_date": None,
+            "end_date": None,
+            "shopping_list": {},
+            "total_items": 0
+        }
+    shopping_data = generate_shopping_list(db, active_plan.plan_id, current_user.user_id)
+    total_items = sum(len(items) for items in shopping_data.values())
+    return {
+        "plan_id": active_plan.plan_id,
+        "plan_name": active_plan.plan_name,
+        "start_date": active_plan.start_date,
+        "end_date": active_plan.end_date,
+        "shopping_list": shopping_data,
+        "total_items": total_items
+    }
+
+
 # ==========================================
 # 4. INDIVIDUAL MEAL PLAN OPERATIONS
 # ==========================================
@@ -301,7 +332,7 @@ def api_delete_meal_plan_item(
 # 6. SHOPPING LIST & ANALYSIS (EXISTING)
 # ==========================================
 
-@router.get("/{plan_id}/shopping-list")
+@router.get("/{plan_id}/shopping-list", response_model=schemas.MealPlanShoppingListResponse)
 def api_get_shopping_list(
     plan_id: UUID,
     current_user: User = Depends(get_current_active_user),
@@ -315,11 +346,14 @@ def api_get_shopping_list(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal plan not found")
 
     shopping_data = generate_shopping_list(db, plan_id, current_user.user_id)
+    total_items = sum(len(items) for items in shopping_data.values())
     return {
+        "plan_id": plan.plan_id,
         "plan_name": plan.plan_name,
         "start_date": plan.start_date,
         "end_date": plan.end_date,
-        "shopping_list": shopping_data
+        "shopping_list": shopping_data,
+        "total_items": total_items
     }
 
 

@@ -79,7 +79,7 @@ def calculate_recipe_item_nutrition(
     """Calculate snapshot nutrition for a Recipe item based on per-serving values."""
     if recipe.calories_per_serving is None:
         from app.services.recipe_service import calculate_recipe_nutrition
-        calculate_recipe_nutrition(db, recipe.recipe_id)
+        calculate_recipe_nutrition(db, recipe)
         db.refresh(recipe)
 
     ratio = (serving_size_g * quantity) / reference_portion_g if reference_portion_g > 0 else quantity

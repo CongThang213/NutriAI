@@ -3,7 +3,7 @@ Meal Plan Schemas
 """
 
 from pydantic import BaseModel, Field, ConfigDict, field_serializer, model_validator
-from typing import Optional, List
+from typing import Optional, List, Dict
 from datetime import date, datetime
 from uuid import UUID
 from decimal import Decimal
@@ -156,3 +156,24 @@ class MealPlanResponse(BaseModel):
 class MealPlanWithItems(MealPlanResponse):
     """Schema for meal plan with items"""
     items: List[MealPlanItemResponse] = []
+
+
+class ShoppingListItemDetail(BaseModel):
+    """Detailed shopping list item with category, recipe links, and key"""
+    item_key: str
+    name: str
+    quantity: float
+    unit: str
+    category: str
+    recipes: List[str] = Field(default_factory=list)
+    food_id: Optional[str] = None
+
+
+class MealPlanShoppingListResponse(BaseModel):
+    """Aggregated shopping list response for a meal plan"""
+    plan_id: Optional[UUID] = None
+    plan_name: Optional[str] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    shopping_list: Dict[str, List[ShoppingListItemDetail]] = Field(default_factory=dict)
+    total_items: int = 0

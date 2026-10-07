@@ -114,6 +114,14 @@ export async function generateMealPlanApi(params) {
 }
 
 /**
+ * Generate shopping list for the active meal plan.
+ */
+export async function getActiveMealPlanShoppingListApi() {
+  const response = await authClient.get('/api/v1/meal-plans/active/shopping-list');
+  return response.data;
+}
+
+/**
  * Generate shopping list for a meal plan.
  * @param {string} planId
  */

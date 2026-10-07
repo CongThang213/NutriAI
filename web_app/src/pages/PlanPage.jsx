@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Calendar,
   Plus,
@@ -340,14 +341,13 @@ const PlanPage = () => {
 
               {/* Plan Action Buttons */}
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={handleOpenShoppingList}
+                <Link
+                  to={`/shopping-list?plan_id=${currentPlan.plan_id}`}
                   className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition"
                 >
                   <ShoppingCart className="w-3.5 h-3.5 text-emerald-600" />
                   Đi chợ (Shopping List)
-                </button>
+                </Link>
 
                 <button
                   type="button"
@@ -700,7 +700,13 @@ const PlanPage = () => {
                 )}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <Link
+                  to={`/shopping-list?plan_id=${currentPlan?.plan_id}`}
+                  className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                >
+                  Mở trang Đi chợ chi tiết &rarr;
+                </Link>
                 <button
                   type="button"
                   onClick={() => setShoppingListModalOpen(false)}
