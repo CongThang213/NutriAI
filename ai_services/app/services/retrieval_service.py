@@ -235,19 +235,30 @@ class RetrievalService:
             texts = [doc["content"] for doc in documents]
             embeddings = self.embedding_service.embed_batch(texts, task_type="retrieval_document")
             
-            # Create points
+            import uuid
             points = []
             for doc, embedding in zip(documents, embeddings):
+                raw_id = doc.get("id")
+                try:
+                    point_id = str(uuid.UUID(str(raw_id)))
+                except (ValueError, TypeError, AttributeError):
+                    point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, str(raw_id or "point")))
+
+                payload = {
+                    "title": doc.get("title", ""),
+                    "content": doc.get("content", ""),
+                    "source": doc.get("source", "unknown"),
+                    "chunk_index": doc.get("chunk_index", 0)
+                }
+                for k, v in doc.items():
+                    if k not in payload and k not in ("id", "content"):
+                        payload[k] = v
+
                 points.append(
                     PointStruct(
-                        id=doc["id"],
+                        id=point_id,
                         vector=embedding,
-                        payload={
-                            "title": doc.get("title", ""),
-                            "content": doc.get("content", ""),
-                            "source": doc.get("source", "unknown"),
-                            "chunk_index": doc.get("chunk_index", 0)
-                        }
+                        payload=payload
                     )
                 )
             

@@ -208,12 +208,16 @@ def ingest_knowledge_base(qdrant_url: str, knowledge_base_path: Path):
     logger.info("\n📝 Creating Qdrant points...")
     points = []
     
+    import uuid
+
     for doc, embedding in zip(documents, embeddings):
+        point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, doc["id"]))
         points.append(
             PointStruct(
-                id=doc["id"],
+                id=point_id,
                 vector=embedding,
                 payload={
+                    "doc_id": doc["id"],
                     "title": doc["title"],
                     "content": doc["content"],
                     "source": doc["source"],

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Sparkles,
   Camera,
   Search,
+  Bot,
   Upload,
   RefreshCw,
   AlertCircle,
@@ -431,6 +433,14 @@ const AiPage = () => {
                 <Search size={14} />
                 <span>Tra cứu &amp; Tính toán</span>
               </button>
+
+              <Link
+                to="/chat"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-emerald-400 transition-all hover:bg-emerald-500/10"
+              >
+                <Bot size={14} />
+                <span>Trợ lý Chat &amp; RAG</span>
+              </Link>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, BookOpen, Apple, ChefHat, Target, User, Sparkles, LogOut, LogIn, UserPlus, Menu, X, CalendarDays, ShoppingCart, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Apple, ChefHat, Target, User, Sparkles, LogOut, LogIn, UserPlus, Menu, X, CalendarDays, ShoppingCart, BarChart3, Bot } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 
@@ -15,6 +15,7 @@ const Navbar = () => {
     { path: '/plan', label: 'Kế hoạch', icon: CalendarDays },
     { path: '/shopping-list', label: 'Đi chợ', icon: ShoppingCart },
     { path: '/stats', label: 'Thống kê', icon: BarChart3 },
+    { path: '/chat', label: 'Trợ lý AI', icon: Bot },
     { path: '/ai', label: 'AI Nhận diện', icon: Sparkles },
     { path: '/foods', label: 'Thực phẩm', icon: Apple },
     { path: '/recipes', label: 'Công thức', icon: ChefHat },

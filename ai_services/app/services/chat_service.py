@@ -131,6 +131,65 @@ class ChatService:
         
         logger.info(f"✅ ChatService initialized with Gemini 2.5 Flash + 9 Function Calling tools (⭐ Updated - Task 11)")
     
+    def _synthesize_rag_fallback(
+        self,
+        question: str,
+        docs: List[Dict],
+        user_context: Optional[Dict] = None,
+    ) -> str:
+        """Synthesize a high-quality response from retrieved RAG documents when LLM API quota is exceeded."""
+        if docs:
+            top_doc = docs[0]
+            content = top_doc.get("content", "").strip()
+            title = top_doc.get("title", "")
+
+            parts = [f"Dựa trên cơ sở dữ liệu dinh dưỡng NutriAI ({title}):\n"]
+            # Extract first 2-3 substantive paragraphs
+            paragraphs = [p.strip() for p in content.split("\n\n") if p.strip() and not p.strip().startswith("#")]
+            if paragraphs:
+                parts.append("\n\n".join(paragraphs[:3]))
+            else:
+                parts.append(content[:600])
+
+            if len(docs) > 1:
+                other_titles = [d.get("title") for d in docs[1:3] if d.get("title")]
+                if other_titles:
+                    parts.append(f"\n\n📌 Thông tin liên quan: {', '.join(other_titles)}")
+
+            if user_context and user_context.get("goal_type"):
+                goal = user_context.get("goal_type")
+                if goal == "weight_loss":
+                    parts.append("\n\n💡 Mẹo từ chuyên gia NutriAI: Hãy chú ý duy trì thâm hụt calo hợp lý, ưu tiên đạm nạc và chất xơ để no lâu.")
+                elif goal == "weight_gain":
+                    parts.append("\n\n💡 Mẹo từ chuyên gia NutriAI: Bổ sung thêm các loại hạt hoặc dầu ô liu để tăng năng lượng lành mạnh.")
+
+            return "\n".join(parts)
+
+        # Contextual general nutrition advice
+        q_lower = question.lower()
+        if any(w in q_lower for w in ["giảm cân", "giam can", "calorie deficit", "thâm hụt"]):
+            return (
+                "Để giảm cân bền vững và khoa học, bạn nên áp dụng nguyên tắc thâm hụt calo (Calorie Deficit) "
+                "khoảng 300 - 500 kcal/ngày so với TDEE. Đồng thời, duy trì lượng đạm (protein) từ 1.6 - 2.0g/kg cân nặng "
+                "để giữ cơ bắp, kết hợp uống đủ 2 - 2.5 lít nước mỗi ngày và ưu tiên thực phẩm nguyên phần (whole foods)."
+            )
+        elif any(w in q_lower for w in ["tăng cân", "tang can", "tăng cơ", "tang co"]):
+            return (
+                "Để tăng cân và xây dựng cơ bắp hiệu quả, bạn nên tạo mức thặng dư calo nhẹ từ 300 - 500 kcal/ngày, "
+                "nạp đủ 1.8 - 2.2g protein/kg thể trọng qua các bữa ăn giàu đạm như ức gà, cá, trứng, sữa và tập kháng lực đều đặn."
+            )
+        elif any(w in q_lower for w in ["nước", "nuoc", "uống nước", "uong nuoc"]):
+            return (
+                "Khuyến nghị lượng nước hàng ngày là khoảng 0.04L trên mỗi kg cân nặng (trung bình 2 - 2.5 lít/ngày). "
+                "Uống một ly nước trước bữa ăn 30 phút cũng giúp tăng cường trao đổi chất và kiểm soát cơn thèm ăn tốt hơn."
+            )
+        else:
+            return (
+                "NutriAI khuyến nghị bạn xây dựng chế độ ăn cân bằng 3 nhóm chất đa lượng: "
+                "Chất đạm (20-30%), Tinh bột phức hợp (45-55%), và Chất béo lành mạnh (20-30%). "
+                "Bạn có thể tra cứu chi tiết giá trị dinh dưỡng cụ thể từng món trong mục 'Thực phẩm' hoặc 'Công thức' của ứng dụng."
+            )
+
     async def answer_question(
         self,
         question: str,
@@ -182,6 +241,7 @@ class ChatService:
         if conversation_context:
             logger.debug(f"   With conversation context ({len(conversation_context)} chars)")
         
+        docs: List[Dict] = []
         try:
             # Step 1: Preprocess query for better search
             processed_query = self.preprocess_query(question)
@@ -244,12 +304,21 @@ class ChatService:
             processing_time = int((time.time() - start_time) * 1000)
             logger.error(f"❌ Failed to answer question: {str(e)}")
             
-            # Graceful fallback
+            # Intelligent RAG fallback
+            fallback_answer = self._synthesize_rag_fallback(question, docs, user_context)
+            sources = [
+                {
+                    "title": doc["title"],
+                    "relevance_score": doc["score"]
+                }
+                for doc in docs
+            ]
+
             return {
-                    "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
-                "sources": [],
+                "answer": fallback_answer,
+                "sources": sources,
                 "processing_time_ms": processing_time,
-                "retrieved_docs": 0,
+                "retrieved_docs": len(docs),
                 "error": str(e)
             }
     
@@ -333,11 +402,20 @@ class ChatService:
             processing_time = int((time.time() - start_time) * 1000)
             logger.error(f"❌ Failed to answer question: {str(e)}")
             
+            fallback_answer = self._synthesize_rag_fallback(question, docs, user_context)
+            sources = [
+                {
+                    "title": doc["title"],
+                    "relevance_score": doc["score"]
+                }
+                for doc in docs
+            ]
+
             return {
-                "answer": "Xin lỗi, tôi gặp vấn đề khi xử lý câu hỏi của bạn. Vui lòng thử lại sau.",
-                "sources": [],
+                "answer": fallback_answer,
+                "sources": sources,
                 "processing_time_ms": processing_time,
-                "retrieved_docs": 0,
+                "retrieved_docs": len(docs),
                 "error": str(e)
             }
     
