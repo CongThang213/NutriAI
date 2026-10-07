@@ -197,40 +197,90 @@ NutriAI/
 
 ---
 
-## 🚀 Quick Start Guide
+## 🚀 Step-by-Step Setup Guide (Clone & Run Demo)
 
-### Prerequisites
-* [Docker](https://docs.docker.com/get-docker/) & [Docker Compose](https://docs.docker.com/compose/)
-* [Node.js 20+](https://nodejs.org/) *(for manual frontend development)*
-* [Python 3.11+](https://www.python.org/) *(for manual backend development)*
-* Google Gemini API Key ([Google AI Studio](https://aistudio.google.com/))
+Hướng dẫn chi tiết dành cho nhà tuyển dụng, thầy cô hoặc lập trình viên muốn clone mã nguồn từ GitHub về máy để chạy thử nghiệm và kiểm tra đồ án:
 
-### 1. One-Click Setup with Docker Compose (Recommended)
+### 📋 Điều kiện tiên quyết (Prerequisites)
+* **Docker Desktop** đã cài đặt và đang chạy ([Tải Docker](https://docs.docker.com/get-docker/))
+* **Node.js 20+** & **npm** (để chạy giao diện Frontend)
+* **Google Gemini API Key** (Miễn phí tại [Google AI Studio](https://aistudio.google.com/))
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/CongThang213/NutriAI.git
-   cd NutriAI
-   ```
+---
 
-2. **Configure Environment Variables:**
-   ```bash
-   # Copy sample environment configuration
-   cp .env.example .env
-   ```
-   *Edit `.env` and provide your `GOOGLE_API_KEY`.*
+### 💻 Hướng dẫn chạy thử nghiệm chi tiết (5 bước)
 
-3. **Start all services:**
-   ```bash
-   docker compose up -d --build
-   ```
+#### Bước 1: Clone mã nguồn về máy
+```bash
+git clone https://github.com/CongThang213/NutriAI.git
+cd NutriAI
+```
 
-4. **Access the application:**
-   * **Frontend Web App:** [http://localhost:5173](http://localhost:5173) (or Port 80 in production)
-   * **Backend REST API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-   * **AI Microservice Docs:** [http://localhost:8001/docs](http://localhost:8001/docs)
-   * **Database Admin (PgAdmin):** [http://localhost:5050](http://localhost:5050)
-   * **Redis Commander:** [http://localhost:8081](http://localhost:8081)
+#### Bước 2: Thiết lập biến môi trường
+Tạo file `.env` từ file mẫu có sẵn:
+```bash
+# Trên Linux/macOS:
+cp .env.example .env
+
+# Trên Windows PowerShell:
+Copy-Item .env.example .env
+```
+> **Lưu ý:** Mở file `.env` vừa tạo và điền khóa `GOOGLE_API_KEY=AIzaSy...` của bạn để kích hoạt tính năng nhận diện ảnh đĩa ăn (Vision) và Chatbot dinh dưỡng (RAG).
+
+#### Bước 3: Khởi động toàn bộ hạ tầng Backend & Database (Docker Compose)
+Chạy lệnh duy nhất để khởi động toàn bộ 5 dịch vụ ngầm:
+```bash
+docker compose up -d --build
+```
+Hệ thống sẽ tự động khởi động:
+* **PostgreSQL (5432):** Tự động migrate schema (`alembic upgrade head`) với 664 thực phẩm & 207 món ăn Việt Nam đã được seed sẵn.
+* **Redis (6379):** Cache phiên làm việc và Token Blacklist.
+* **Qdrant (6333):** Vector database phục vụ tìm kiếm ngữ nghĩa RAG.
+* **NutriAI Backend (8000):** FastAPI REST API.
+* **NutriAI AI Service (8001):** Microservice nhận diện ảnh & sinh gợi ý thực đơn.
+
+Kiểm tra trạng thái các container:
+```bash
+docker ps
+```
+
+#### Bước 4: Khởi động giao diện Web (Frontend)
+Mở một cửa sổ Terminal mới và chạy:
+```bash
+cd web_app
+npm install
+npm run dev
+```
+Mở trình duyệt truy cập: **[http://localhost:5173](http://localhost:5173)**.
+
+#### Bước 5: Trải nghiệm tính năng (Demo Flow)
+1. **Đăng ký tài khoản mới** tại trang `/register` hoặc sử dụng tài khoản admin mẫu:
+   * **Email:** `admin@nutriai.vn` | **Mật khẩu:** `Admin123@`
+2. **Thiết lập mục tiêu (Goals):** Chọn mục tiêu (Giảm mỡ/Tăng cơ/Duy trì), nhập chiều cao, cân nặng để hệ thống tự tính chỉ số TDEE, BMR và BMI chuẩn WHO.
+3. **Tra cứu thực phẩm & Công thức:** Duyệt kho 664 món ăn Việt, tìm kiếm theo nguyên liệu vùng miền (*thịt lợn* $\leftrightarrow$ *thịt heo*).
+4. **Nhật ký ăn uống (Food Log):** Thêm món ăn vào bữa sáng, trưa, tối và theo dõi thanh calo/macro trực quan.
+5. **Kế hoạch ăn uống (Meal Plan):** Tự lên thực đơn 7 ngày hoặc bấm nút **"AI Sinh thực đơn thông minh"**.
+6. **Danh sách mua sắm (Shopping List):** Bấm "Đi chợ", hệ thống tự động gộp nguyên liệu trùng lặp và chia thành các quầy chợ Việt Nam.
+7. **Hỏi đáp chuyên gia dinh dưỡng (AI Chatbot):** Hỏi các câu hỏi như *"Bữa trưa nay tôi nên ăn gì để đạt đủ 50g protein?"* để kiểm chứng RAG.
+
+---
+
+### 🌐 Các đường dẫn quản trị hữu ích
+
+| Dịch vụ | Địa chỉ truy cập | Ghi chú |
+| :--- | :--- | :--- |
+| **Giao diện Web App** | [http://localhost:5173](http://localhost:5173) | Frontend React 19 SPA |
+| **Backend Swagger API** | [http://localhost:8000/docs](http://localhost:8000/docs) | Tài liệu kiểm thử REST API |
+| **AI Microservice API** | [http://localhost:8001/docs](http://localhost:8001/docs) | OpenAPI của AI Vision & RAG |
+| **PgAdmin (Quản lý DB)** | [http://localhost:5050](http://localhost:5050) | Tài khoản cấu hình trong `.env` |
+| **Redis Commander** | [http://localhost:8081](http://localhost:8081) | Giao diện trực quan xem Token Blacklist |
+
+---
+
+### 🛑 Dừng hệ thống khi kết thúc
+```bash
+docker compose down
+```
 
 ---
 
