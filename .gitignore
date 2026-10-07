@@ -58,6 +58,8 @@ build/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.production.local
 
 # Database
 *.db
