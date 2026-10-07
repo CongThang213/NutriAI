@@ -4,6 +4,7 @@ Security Utilities
 Password hashing and JWT token management
 """
 
+import uuid
 from datetime import datetime, timedelta, UTC
 from typing import Optional, Dict, Any
 from jose import JWTError, jwt
@@ -74,7 +75,8 @@ def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta]
     
     to_encode.update({
         "exp": expire,
-        "type": "access"
+        "type": "access",
+        "jti": str(uuid.uuid4()),
     })
     
     # Encode token
@@ -104,7 +106,8 @@ def create_refresh_token(data: Dict[str, Any]) -> str:
     
     to_encode.update({
         "exp": expire,
-        "type": "refresh"
+        "type": "refresh",
+        "jti": str(uuid.uuid4()),
     })
     
     # Encode token
