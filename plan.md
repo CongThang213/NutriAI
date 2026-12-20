@@ -46,6 +46,12 @@ Môi trường dev:
 
 ### P0 — Phải làm trước khi đưa lên CV
 
+- [ ] **T0. THU HỒI Google API key bị lộ trong git (KHẨN)**
+  - `ai_services/.env.example` từng chứa một Google API key dạng thật (bắt đầu `AIzaSyAMAT…`). Key này có trong lịch sử commit (554aa8f, 49ea448, f0fa54a, 34bed7a) và đang nằm trên `origin/main`, `origin/develop` và các nhánh feature.
+  - Việc cần làm (chỉ chủ tài khoản làm được): vào https://aistudio.google.com/apikey, xóa hoặc tạo lại key đó; kiểm tra Google Cloud Console xem có lượt dùng lạ không; kiểm tra repo GitHub là public hay private.
+  - Sau khi thu hồi, key trong lịch sử trở nên vô hại. Viết lại lịch sử (git filter-repo/BFG + force-push) là tùy chọn, rủi ro cao, chỉ làm nếu muốn lịch sử sạch.
+  - Xong khi: key cũ không còn hoạt động; `.env` thật dùng key mới và không bị theo dõi bởi git.
+
 - [~] **T1. Commit và push (đã commit 7 nhóm; chờ push để CI chạy) các thay đổi, chia nhóm**
   - Nhóm gợi ý: `feat(admin)`, `security(uploads)`, `feat(seed)`, `ci`, `chore(lint)`.
   - Xong khi: `git status` sạch; CI trên GitHub chạy xanh cả 2 job. Nếu CI đỏ thì sửa workflow (biến môi trường, Redis, thứ tự seed).
@@ -80,7 +86,7 @@ Môi trường dev:
   - `CORS`: thay `allow_methods=["*"]` và `allow_headers=["*"]` bằng danh sách cần thiết (backend và AI service).
   - Xong khi: compose prod không bật được tài khoản admin mặc định. (Đã làm: profile `tools` cho PgAdmin/Redis Commander, cổng dev chỉ mở 127.0.0.1, Postgres host port 5433, chặn seed ở production, CORS siết lại, 154 test pass.)
 
-- [ ] **T7. Dọn `.env.example`**
+- [x] **T7. Dọn `.env.example`**
   - File có nhiều khóa không dùng: OpenAI, MongoDB, AWS/S3, Celery, Sentry, Google OAuth. Chỉ giữ khóa mà code thật sự đọc.
   - Gỡ các trường tương ứng trong `backend/app/config.py` nếu không dùng (Celery, MongoDB, OpenAI).
   - Xong khi: mỗi khóa trong `.env.example` đều có chỗ dùng trong code.

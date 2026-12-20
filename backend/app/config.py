@@ -99,7 +99,6 @@ class Settings(BaseSettings):
     # File Upload
     # ==========================================
     MAX_UPLOAD_SIZE_MB: int = 10
-    UPLOAD_DIR: str = "uploads"
     
     @property
     def MAX_UPLOAD_SIZE_BYTES(self) -> int:
@@ -110,34 +109,7 @@ class Settings(BaseSettings):
     # AI Services (Microservices URLs)
     # ==========================================
     AI_SERVICE_URL: str = "http://ai_service:8001"
-    AI_VISION_SERVICE_URL: str = "http://ai_service:8001/vision"
     AI_CHATBOT_SERVICE_URL: str = "http://ai_service:8001/chat"
-    AI_MEAL_PLANNER_SERVICE_URL: str = "http://ai_service:8001/meal-plan"
-    
-    # ==========================================
-    # Celery (Async Tasks)
-    # ==========================================
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
-    
-    # ==========================================
-    # External APIs
-    # ==========================================
-    OPENAI_API_KEY: str = ""
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
-    
-    # ==========================================
-    # MongoDB (Optional - AI Logs)
-    # ==========================================
-    MONGODB_URL: str = "mongodb://localhost:27017"
-    MONGODB_DB_NAME: str = "nutriai_logs"
-    
-    # ==========================================
-    # Qdrant (Vector DB)
-    # ==========================================
-    QDRANT_URL: str = "http://localhost:6333"
-    QDRANT_API_KEY: str = ""
     
     # ==========================================
     # Logging
