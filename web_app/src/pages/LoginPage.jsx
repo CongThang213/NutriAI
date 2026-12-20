@@ -129,18 +129,9 @@ const LoginPage = () => {
 
           {/* Password field */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label htmlFor="login-password" className="block text-sm font-medium text-gray-300">
-                Mật khẩu
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-xs text-[#10b981] hover:text-[#059669] transition-colors"
-                tabIndex={0}
-              >
-                Quên mật khẩu?
-              </Link>
-            </div>
+            <label htmlFor="login-password" className="block text-sm font-medium text-gray-300">
+              Mật khẩu
+            </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 pointer-events-none" />
               <input

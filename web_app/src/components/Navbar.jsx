@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, BookOpen, Apple, ChefHat, Target, User, Sparkles, LogOut, LogIn, UserPlus, Menu, X, CalendarDays, ShoppingCart, BarChart3, Bot } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Apple, ChefHat, Target, User, Sparkles, LogOut, LogIn, UserPlus, Menu, X, CalendarDays, ShoppingCart, BarChart3, Bot, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 
@@ -21,6 +21,7 @@ const Navbar = () => {
     { path: '/recipes', label: 'Công thức', icon: ChefHat },
     { path: '/goals', label: 'Mục tiêu', icon: Target },
     { path: '/profile', label: 'Hồ sơ', icon: User },
+    ...(user?.isAdmin ? [{ path: '/admin', label: 'Quản trị', icon: ShieldCheck }] : []),
   ];
 
   const handleLogout = () => {

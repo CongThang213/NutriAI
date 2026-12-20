@@ -4,9 +4,6 @@ import {
   Users,
   ClipboardList,
   BookOpen,
-  Cpu,
-  FileText,
-  Settings,
 } from 'lucide-react';
 
 const navItems = [
@@ -14,9 +11,6 @@ const navItems = [
   { label: 'Users', path: '/admin/users', icon: Users },
   { label: 'Food Catalog', path: '/admin/foods', icon: ClipboardList },
   { label: 'Recipes', path: '/admin/recipes', icon: BookOpen },
-  { label: 'AI Models', path: '/admin/ai-models', icon: Cpu },
-  { label: 'Knowledge', path: '/admin/knowledge', icon: FileText },
-  { label: 'Settings', path: '/admin/settings', icon: Settings },
 ];
 
 const AdminSidebar = ({ isOpen, onClose }) => {

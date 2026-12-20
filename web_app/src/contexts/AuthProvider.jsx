@@ -10,6 +10,7 @@ const toUiUser = (apiUser) => {
     id: apiUser.user_id,
     name: apiUser.full_name || apiUser.email,
     email: apiUser.email,
+    isAdmin: Boolean(apiUser.is_admin),
     avatar: null,
     profile: apiUser.profile || null,
     activeGoal: apiUser.active_goal || null,

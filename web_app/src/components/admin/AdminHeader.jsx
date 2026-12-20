@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Search, Bell, Menu, ChevronDown } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu } from 'lucide-react';
+import { useAuth } from '../../contexts/useAuth';
 
 const breadcrumbLabels = {
   users: 'Người dùng',
   foods: 'Thực phẩm',
   recipes: 'Công thức',
-  'ai-models': 'Mô hình AI',
-  knowledge: 'Bài viết',
 };
 
 const humanizeSegment = (segment) =>
@@ -16,6 +15,8 @@ const humanizeSegment = (segment) =>
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const AdminHeader = ({ onSidebarToggle }) => {
+  const { user } = useAuth();
+  const displayName = user?.name || 'Admin';
   const location = useLocation();
   const breadcrumbs = useMemo(() => {
     const parts = location.pathname.split('/').filter(Boolean);
@@ -53,30 +54,17 @@ const AdminHeader = ({ onSidebarToggle }) => {
           </div>
         </div>
         <div className="flex flex-1 items-center gap-3 md:flex-none md:w-auto">
-          <div className="relative flex-1 md:flex-none md:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              placeholder="Tìm kiếm nhanh..."
-              className="w-full rounded-full border border-slate-200 px-10 py-2 text-sm text-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
-          <button
-            type="button"
-            className="relative rounded-full border border-slate-200 p-2 text-slate-500 transition hover:border-slate-300 hover:text-slate-700"
-          >
-            <Bell className="h-5 w-5" />
-            <span className="absolute top-0 right-0 inline-flex h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500" />
-          </button>
+          <Link to="/dashboard" className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 transition hover:border-slate-300 hover:text-slate-800">
+            ← Về ứng dụng
+          </Link>
           <div className="flex items-center gap-3 rounded-full border border-slate-200 px-3 py-1">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold uppercase text-emerald-600">
-              NA
+              {displayName.slice(0, 2)}
             </div>
             <div className="text-left">
-              <p className="text-sm font-semibold text-slate-700">Admin User</p>
+              <p className="text-sm font-semibold text-slate-700">{displayName}</p>
               <p className="text-xs text-slate-500">Quản trị viên</p>
             </div>
-            <ChevronDown className="h-4 w-4 text-slate-400" />
           </div>
         </div>
       </div>

@@ -6,18 +6,12 @@ import Dashboard from '../../pages/admin/Dashboard';
 import UsersPage from '../../pages/admin/UsersPage';
 import FoodsPage from '../../pages/admin/FoodsPage';
 import RecipesPage from '../../pages/admin/RecipesPage';
-import AIModelsPage from '../../pages/admin/AIModelsPage';
-import KnowledgePage from '../../pages/admin/KnowledgePage';
-import SettingsPage from '../../pages/admin/SettingsPage';
 
 const adminRoutesConfig = [
   { path: '', element: <Dashboard /> },
   { path: 'users', element: <UsersPage /> },
   { path: 'foods', element: <FoodsPage /> },
   { path: 'recipes', element: <RecipesPage /> },
-  { path: 'ai-models', element: <AIModelsPage /> },
-  { path: 'knowledge', element: <KnowledgePage /> },
-  { path: 'settings', element: <SettingsPage /> },
 ];
 
 const AdminLayout = () => {

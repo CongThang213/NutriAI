@@ -1,287 +1,85 @@
-import { useState, useEffect } from 'react';
-import { X, Plus, Minus } from 'lucide-react';
+import { useState } from 'react';
+import { X } from 'lucide-react';
 
-const foodCategories = ['Trái cây', 'Rau củ', 'Thịt', 'Hải sản', 'Đồ uống', 'Thực phẩm chức năng', 'Ngũ cốc', 'Sữa và các sản phẩm từ sữa'];
-
-const defaultFood = {
-  name: '',
+const empty = {
+  name_vi: '',
+  name_en: '',
   category: '',
-  status: 'pending',
-  servingSize: '',
-  servingUnit: 'g',
-  calories: 0,
-  protein: 0,
-  carbs: 0,
-  fat: 0,
-  fiber: 0,
+  calories_per_100g: '',
+  protein_per_100g: '',
+  carbs_per_100g: '',
+  fat_per_100g: '',
 };
 
-const FoodFormModal = ({ isOpen, onClose, onSubmit, initialData }) => {
-  const [formData, setFormData] = useState(defaultFood);
-  const [servings, setServings] = useState([
-    { name: 'Nhỏ', multiplier: 0.5 },
-    { name: 'Vừa', multiplier: 1 },
-    { name: 'Lớn', multiplier: 1.5 },
-  ]);
+const field = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100';
 
-  const isEdit = Boolean(initialData?.id);
+const FoodFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = '' }) => {
+  const [form, setForm] = useState(empty);
+  if (!isOpen) return null;
 
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        ...initialData,
-        servingUnit: initialData.servingUnit || 'g',
-      });
-    } else {
-      setFormData(defaultFood);
-    }
-  }, [initialData, isOpen]);
-
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleServingChange = (index, field, value) => {
-    setServings((prev) => {
-      const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: value };
-      return updated;
-    });
-  };
-
-  const addServing = () => {
-    setServings((prev) => [...prev, { name: '', multiplier: 1 }]);
-  };
-
-  const removeServing = (index) => {
-    setServings((prev) => prev.filter((_, i) => i !== index));
-  };
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({ ...formData, servings });
+    const num = (v) => (v === '' ? 0 : Number(v));
+    onSubmit({
+      name_vi: form.name_vi.trim(),
+      name_en: form.name_en.trim() || null,
+      category: form.category.trim(),
+      calories_per_100g: num(form.calories_per_100g),
+      protein_per_100g: num(form.protein_per_100g),
+      carbs_per_100g: num(form.carbs_per_100g),
+      fat_per_100g: num(form.fat_per_100g),
+    });
+  };
+
+  const close = () => {
+    setForm(empty);
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 px-4 py-10">
-      <div className="relative w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-        <button
-          type="button"
-          aria-label="Đóng"
-          onClick={onClose}
-          className="absolute right-4 top-4 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-        >
+      <form onSubmit={handleSubmit} className="relative w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
+        <button type="button" aria-label="Đóng" onClick={close} className="absolute right-4 top-4 rounded-full border border-slate-200 p-2 text-slate-600">
           <X className="h-4 w-4" />
         </button>
+        <h2 className="text-lg font-semibold text-slate-800">Thêm thực phẩm</h2>
 
-        <h2 className="mb-6 text-lg font-semibold text-slate-800">
-          {isEdit ? 'Chỉnh sửa thực phẩm' : 'Thêm mới thực phẩm'}
-        </h2>
+        <label className="block text-sm text-slate-600">Tên tiếng Việt *
+          <input required maxLength={255} className={field} value={form.name_vi} onChange={set('name_vi')} />
+        </label>
+        <label className="block text-sm text-slate-600">Tên tiếng Anh
+          <input maxLength={255} className={field} value={form.name_en} onChange={set('name_en')} />
+        </label>
+        <label className="block text-sm text-slate-600">Danh mục *
+          <input required maxLength={100} className={field} value={form.category} onChange={set('category')} />
+        </label>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
-              <h3 className="text-sm font-semibold text-slate-700">Thông tin cơ bản</h3>
-              
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                  Tên thực phẩm <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="Nhập tên thực phẩm"
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
+        <p className="text-xs font-medium uppercase text-slate-400">Dinh dưỡng trên 100g</p>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            ['calories_per_100g', 'Calo (kcal) *', true],
+            ['protein_per_100g', 'Protein (g)'],
+            ['carbs_per_100g', 'Carbs (g)'],
+            ['fat_per_100g', 'Chất béo (g)'],
+          ].map(([key, label, required]) => (
+            <label key={key} className="block text-sm text-slate-600">{label}
+              <input required={required} type="number" min="0" step="0.1" className={field} value={form[key]} onChange={set(key)} />
+            </label>
+          ))}
+        </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                  Danh mục <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => handleChange('category', e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                >
-                  <option value="">Chọn danh mục</option>
-                  {foodCategories.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
+        <p className="text-xs text-slate-400">Thực phẩm mới ở trạng thái chưa xác minh.</p>
+        {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                  Trạng thái duyệt
-                </label>
-                <div className="flex gap-3">
-                  {['pending', 'approved'].map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => handleChange('status', status)}
-                      className={`flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition ${
-                        formData.status === status
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                      }`}
-                    >
-                      {status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
-              <h3 className="text-sm font-semibold text-slate-700">Thông tin dinh dưỡng (mỗi 100g)</h3>
-              
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-600">Calories</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.calories}
-                      onChange={(e) => handleChange('calories', Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-12 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">kcal</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-600">Protein</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.protein}
-                      onChange={(e) => handleChange('protein', Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-10 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">g</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-600">Carbs</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.carbs}
-                      onChange={(e) => handleChange('carbs', Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-10 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">g</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-600">Fat</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.fat}
-                      onChange={(e) => handleChange('fat', Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-10 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">g</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-600">Chất xơ</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.fiber}
-                      onChange={(e) => handleChange('fiber', Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-10 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">g</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-700">Định nghĩa Serving Size</h3>
-              <button
-                type="button"
-                onClick={addServing}
-                className="flex items-center gap-1 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50"
-              >
-                <Plus className="h-3 w-3" />
-                Thêm
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div className="grid gap-3 text-xs font-medium text-slate-500 sm:grid-cols-4">
-                <span className="sm:col-span-1">Tên serving</span>
-                <span className="sm:col-span-2">Hệ số (so với 100g)</span>
-                <span className="sm:col-span-1"></span>
-              </div>
-              {servings.map((serving, index) => (
-                <div key={index} className="grid gap-3 sm:grid-cols-4">
-                  <input
-                    type="text"
-                    value={serving.name}
-                    onChange={(e) => handleServingChange(index, 'name', e.target.value)}
-                    placeholder="Ví dụ: 1 bát, 1 muỗng..."
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100 sm:col-span-1"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    value={serving.multiplier}
-                    onChange={(e) => handleServingChange(index, 'multiplier', Number(e.target.value))}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100 sm:col-span-2"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeServing(index)}
-                    className="flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:border-rose-200 hover:text-rose-500 sm:col-span-1"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:border-slate-300"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-600"
-            >
-              {isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={close} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600">Hủy</button>
+          <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60">
+            {submitting ? 'Đang lưu...' : 'Lưu'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
