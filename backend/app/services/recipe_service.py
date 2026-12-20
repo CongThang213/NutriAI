@@ -60,6 +60,9 @@ def create_recipe(
         )
         db.add(recipe_ingredient)
     
+    # Sessions use autoflush=False: flush so the nutrition query sees the new ingredients
+    db.flush()
+
     # Calculate nutrition if ingredients have food_id
     calculate_recipe_nutrition(db, recipe)
     
@@ -251,6 +254,9 @@ def update_recipe(
             )
             db.add(recipe_ingredient)
         
+        # autoflush=False: flush so the nutrition query sees the new ingredients
+        db.flush()
+
         # Recalculate nutrition
         calculate_recipe_nutrition(db, recipe)
     

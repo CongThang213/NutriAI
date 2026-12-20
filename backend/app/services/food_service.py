@@ -121,7 +121,7 @@ def get_food_by_id(db: Session, food_id: UUID) -> Optional[Food]:
 
 def create_food(db: Session, food_data: FoodCreate, created_by: UUID) -> Food:
     """
-    Create new food (admin only)
+    Create new food (admin only). Admin-created foods are verified immediately.
     
     Args:
         db: Database session
@@ -131,11 +131,12 @@ def create_food(db: Session, food_data: FoodCreate, created_by: UUID) -> Food:
     Returns:
         Created food
     """
+    # `create_by` (schema) is not a column; `source` is always set by the server.
+    data = food_data.model_dump(exclude={"create_by", "source"})
     food = Food(
-        **food_data.model_dump(),
-        description=food_data.description,
+        **data,
         created_by=created_by,
-        is_verified=False,  # Requires manual verification
+        is_verified=True,  # created by an admin, so trusted and immediately searchable
         source="admin"
     )
     

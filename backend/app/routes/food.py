@@ -176,7 +176,7 @@ async def create_food_endpoint(
     Create new food (Admin only)
     
     - Requires admin authentication
-    - Creates unverified food (requires manual verification)
+    - Created by an admin, so the food is verified and searchable immediately
     """
     food = create_food(db, food_data, current_user.user_id)
     return food
