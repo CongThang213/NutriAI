@@ -74,11 +74,11 @@ Môi trường dev:
 
 ### P1 — Nên làm (chất lượng và độ tin cậy)
 
-- [ ] **T6. Tách cấu hình dev và prod an toàn hơn**
+- [x] **T6. Tách cấu hình dev và prod an toàn hơn**
   - `docker-compose.yml`: PgAdmin đang dùng mật khẩu `admin`; đưa vào biến môi trường hoặc chỉ bật qua profile `tools`.
   - Chặn `AUTO_SEED` và `SEED_ADMIN` trong `docker-compose.prod.yml`. Admin hardcode chỉ dành cho dev.
   - `CORS`: thay `allow_methods=["*"]` và `allow_headers=["*"]` bằng danh sách cần thiết (backend và AI service).
-  - Xong khi: compose prod không bật được tài khoản admin mặc định.
+  - Xong khi: compose prod không bật được tài khoản admin mặc định. (Đã làm: profile `tools` cho PgAdmin/Redis Commander, cổng dev chỉ mở 127.0.0.1, Postgres host port 5433, chặn seed ở production, CORS siết lại, 154 test pass.)
 
 - [ ] **T7. Dọn `.env.example`**
   - File có nhiều khóa không dùng: OpenAI, MongoDB, AWS/S3, Celery, Sentry, Google OAuth. Chỉ giữ khóa mà code thật sự đọc.

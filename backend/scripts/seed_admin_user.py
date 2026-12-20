@@ -21,7 +21,17 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin123!")  # chỉ dùng cho dev
 ADMIN_FULL_NAME = "NutriAI Admin"
 
 
+def _refuse_default_password_in_production():
+    """Never create an admin with the well-known default password in production."""
+    from app.config import settings
+
+    if settings.ENVIRONMENT == "production" and not os.getenv("ADMIN_PASSWORD"):
+        print("REFUSED: production requires ADMIN_PASSWORD (and ADMIN_EMAIL) to be set explicitly.")
+        sys.exit(1)
+
+
 def seed_admin_user():
+    _refuse_default_password_in_production()
     db = SessionLocal()
 
     try:

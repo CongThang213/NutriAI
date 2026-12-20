@@ -9,7 +9,7 @@ Pydantic Settings tự động:
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from typing import List
 import secrets
 
@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     # ==========================================
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     
+    @model_validator(mode="after")
+    def validate_production_cors(self):
+        """Production: wildcard origin + credentials is unsafe."""
+        if self.ENVIRONMENT == "production" and "*" in self.CORS_ORIGINS_LIST:
+            raise ValueError("CORS_ORIGINS must list explicit origins in production (no '*')")
+        return self
+
     @property
     def CORS_ORIGINS_LIST(self) -> List[str]:
         """

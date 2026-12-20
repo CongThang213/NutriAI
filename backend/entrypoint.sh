@@ -7,7 +7,9 @@ alembic upgrade head
 # Tự nạp dữ liệu mẫu khi DB còn trống (chỉ bật cho môi trường dev/demo).
 #   AUTO_SEED=true   -> nạp foods/recipes nếu bảng foods rỗng
 #   SEED_ADMIN=true  -> tạo thêm tài khoản admin (xem scripts/seed_admin_user.py)
-if [ "${AUTO_SEED:-false}" = "true" ]; then
+if [ "${ENVIRONMENT:-development}" = "production" ] && { [ "${AUTO_SEED:-false}" = "true" ] || [ "${SEED_ADMIN:-false}" = "true" ]; }; then
+  echo "⛔ AUTO_SEED/SEED_ADMIN bị bỏ qua khi ENVIRONMENT=production."
+elif [ "${AUTO_SEED:-false}" = "true" ]; then
   FOOD_COUNT=$(python - <<'PY'
 from sqlalchemy import text
 from app.database import SessionLocal

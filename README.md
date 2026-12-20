@@ -229,12 +229,12 @@ Copy-Item .env.example .env
 > **Lưu ý:** Mở file `.env` vừa tạo và điền khóa `GOOGLE_API_KEY=AIzaSy...` của bạn để kích hoạt tính năng nhận diện ảnh đĩa ăn (Vision) và Chatbot dinh dưỡng (RAG).
 
 #### Bước 3: Khởi động toàn bộ hạ tầng Backend & Database (Docker Compose)
-Chạy lệnh duy nhất để khởi động toàn bộ các dịch vụ ngầm (7 container):
+Chạy lệnh duy nhất để khởi động các dịch vụ chính (5 container; PgAdmin và Redis Commander là tùy chọn qua `--profile tools`):
 ```bash
 docker compose up -d --build
 ```
 Hệ thống sẽ tự động khởi động:
-* **PostgreSQL (5432):** Tự động migrate schema (`alembic upgrade head`) và **tự động nạp dữ liệu mẫu (695 thực phẩm, 315 công thức) nếu database còn trống** (`AUTO_SEED=true`, chỉ dành cho môi trường dev).
+* **PostgreSQL (5433 trên máy host, 5432 trong mạng Docker):** Tự động migrate schema (`alembic upgrade head`) và **tự động nạp dữ liệu mẫu (695 thực phẩm, 315 công thức) nếu database còn trống** (`AUTO_SEED=true`, chỉ dành cho môi trường dev).
 * **Redis (6379):** Cache phiên làm việc và Token Blacklist.
 * **Qdrant (6333):** Vector database phục vụ tìm kiếm ngữ nghĩa RAG.
 * **NutriAI Backend (8000):** FastAPI REST API.
@@ -273,8 +273,8 @@ Mở trình duyệt truy cập: **[http://localhost:5173](http://localhost:5173)
 | **Giao diện Web App** | [http://localhost:5173](http://localhost:5173) | Frontend React 19 SPA |
 | **Backend Swagger API** | [http://localhost:8000/docs](http://127.0.0.1:8000/docs) | Tài liệu kiểm thử REST API |
 | **AI Microservice API** | [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs) | OpenAPI của AI Vision & RAG |
-| **PgAdmin (Quản lý DB)** | [http://localhost:5050](http://localhost:5050) | Tài khoản cấu hình trong `.env` |
-| **Redis Commander** | [http://localhost:8081](http://localhost:8081) | Giao diện trực quan xem Token Blacklist |
+| **PgAdmin (Quản lý DB)** | [http://127.0.0.1:5050](http://127.0.0.1:5050) | Chỉ chạy với `docker compose --profile tools up -d`; tài khoản `PGADMIN_EMAIL`/`PGADMIN_PASSWORD` trong `.env` |
+| **Redis Commander** | [http://127.0.0.1:8081](http://127.0.0.1:8081) | Cùng profile `tools`; xem Token Blacklist |
 
 ---
 
@@ -286,7 +286,7 @@ Docker dev tự seed khi DB trống. Để chạy lại (an toàn, idempotent) h
 docker exec -e PYTHONPATH=/app nutriai_backend python -m scripts.seed_all
 # Thêm cờ: --no-admin (bỏ tài khoản admin) | --with-test-users
 ```
-Tắt tự seed bằng `AUTO_SEED=false` trong `.env`. Không bật `SEED_ADMIN` ở production vì mật khẩu admin mặc định được ghi trong script.
+Tắt tự seed bằng `AUTO_SEED=false` trong `.env`. Ở production `AUTO_SEED`/`SEED_ADMIN` bị chặn; tạo admin đầu tiên thủ công với mật khẩu riêng (xem `.env.production.example`). Trong compose dev, mọi cổng chỉ mở trên `127.0.0.1`.
 
 ### 🛡️ Trang quản trị
 Đăng nhập bằng tài khoản admin rồi mở `/admin` (hoặc mục **Quản trị** trên thanh điều hướng): thống kê người dùng, quản lý người dùng (khóa/mở khóa, xóa), danh mục thực phẩm (xem, tìm, thêm — form có hướng dẫn và ví dụ mẫu), công thức (thêm với dinh dưỡng tự tính từ nguyên liệu, duyệt, xóa). Người dùng thường bị chuyển về dashboard; mọi API admin còn được kiểm tra quyền ở backend.

@@ -45,6 +45,9 @@ services:
     environment:
       - ENVIRONMENT=production
       - DEBUG=False
+      # Không bao giờ tự seed / tạo admin mặc định ở production
+      - AUTO_SEED=false
+      - SEED_ADMIN=false
       - APP_NAME=${APP_NAME:-NutriAI}
       - APP_VERSION=${APP_VERSION:-1.0.0}
       - DATABASE_URL=${DATABASE_URL}
