@@ -11,7 +11,7 @@ Chú thích: `[x]` đã xong và đã kiểm chứng, `[ ]` chưa làm.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Backend pytest | 150 test pass (139 cũ và 8 test upload mới), cần DB đã seed và `pytest-asyncio` |
+| Backend pytest | 166 test pass (139 cũ và 27 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
 | Frontend lint và build | Lint sạch, build qua |
 | Seed DB trống | `python -m scripts.seed_all` cho 695 thực phẩm và 315 công thức |
 | Admin UI | Nối API thật (Dashboard, Users, Foods, Recipes) |
@@ -46,7 +46,7 @@ Môi trường dev:
 
 ### P0 — Phải làm trước khi đưa lên CV
 
-- [ ] **T0. THU HỒI Google API key bị lộ trong git (KHẨN)**
+- [x] **T0. THU HỒI Google API key bị lộ trong git (KHẨN)**
   - `ai_services/.env.example` từng chứa một Google API key dạng thật (bắt đầu `AIzaSyAMAT…`). Key này có trong lịch sử commit (554aa8f, 49ea448, f0fa54a, 34bed7a) và đang nằm trên `origin/main`, `origin/develop` và các nhánh feature.
   - Việc cần làm (chỉ chủ tài khoản làm được): vào https://aistudio.google.com/apikey, xóa hoặc tạo lại key đó; kiểm tra Google Cloud Console xem có lượt dùng lạ không; kiểm tra repo GitHub là public hay private.
   - Sau khi thu hồi, key trong lịch sử trở nên vô hại. Viết lại lịch sử (git filter-repo/BFG + force-push) là tùy chọn, rủi ro cao, chỉ làm nếu muốn lịch sử sạch.
@@ -96,10 +96,11 @@ Môi trường dev:
   - Tối thiểu: ghi rõ trong README mục "Hạn chế đã biết". Tốt hơn: refresh token dùng cookie `HttpOnly` và `SameSite`; access token giữ trong bộ nhớ.
   - Xong khi: có quyết định rõ ràng và đã ghi tài liệu hoặc đã cài đặt.
 
-- [ ] **T9. Kiểm tra IDOR và quyền cho các route chưa có test**
+- [x] **T9. Kiểm tra IDOR và quyền cho các route chưa có test**
   - Rà `chat_history_search`, `chat_reminder`, `user_memory`, `chat_insight`, `food_log`, `meal_plan`, `recipe` (favorite): mọi truy vấn phải lọc theo `current_user.user_id`.
   - Xác thực AI service: nó gọi backend `/auth/me` để lấy user, nên kiểm tra các endpoint không có header `Authorization` có bị lộ dữ liệu hay không.
-  - Xong khi: có test cho từng nhóm route rủi ro.
+  - Xong khi: có test cho từng nhóm route rủi ro. (Đã làm: `tests/test_tenant_isolation.py`; sửa lỗ hổng đọc công thức private theo ID.)
+  - Còn lại: xác thực của AI service với các endpoint không có header Authorization (chưa kiểm tra).
 
 - [ ] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).

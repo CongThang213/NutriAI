@@ -23,6 +23,15 @@ router = APIRouter(
 )
 
 
+def _can_view_recipe(recipe, user: Optional[User]) -> bool:
+    """Private recipes (is_public=False) are visible only to their creator and admins."""
+    if recipe.is_public:
+        return True
+    if user is None:
+        return False
+    return bool(user.is_admin or recipe.created_by == user.user_id)
+
+
 # ==========================================
 # RECIPE CRUD
 # ==========================================
@@ -291,7 +300,7 @@ def get_recipe_detail(
         increment_view=True
     )
     
-    if not recipe:
+    if not recipe or not _can_view_recipe(recipe, current_user):
         raise HTTPException(status_code=404, detail="Recipe not found")
     
     # Check if user has favorited this recipe
@@ -361,7 +370,7 @@ async def get_recipe_portion_presets(
         increment_view=False
     )
     
-    if not recipe:
+    if not recipe or not _can_view_recipe(recipe, None):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Recipe not found"
@@ -762,7 +771,7 @@ async def get_recipe_substitutions(
         
         # Get recipe name for response
         recipe = recipe_service.get_recipe_by_id(db, recipe_id, increment_view=False)
-        if not recipe:
+        if not recipe or not _can_view_recipe(recipe, current_user):
             raise HTTPException(status_code=404, detail="Recipe not found")
         
         return schemas.RecipeSubstitutionsResponse(
@@ -770,6 +779,8 @@ async def get_recipe_substitutions(
             recipe_name=recipe.name_vi,
             substitutions=result["substitutions"]
         )
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
