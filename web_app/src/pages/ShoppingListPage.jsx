@@ -213,10 +213,9 @@ const ShoppingListPage = () => {
   };
 
   // Compute stats and filtered categories
-  const { allItemsList, totalCount, purchasedCount, pendingCount, completionPercent, filteredCategories } = useMemo(() => {
+  const { totalCount, purchasedCount, pendingCount, completionPercent, filteredCategories } = useMemo(() => {
     if (!shoppingData?.shopping_list) {
       return {
-        allItemsList: [],
         totalCount: 0,
         purchasedCount: 0,
         pendingCount: 0,
@@ -258,7 +257,6 @@ const ShoppingListPage = () => {
     const percent = total > 0 ? Math.round((purchased / total) * 100) : 0;
 
     return {
-      allItemsList: allItems,
       totalCount: total,
       purchasedCount: purchased,
       pendingCount: pending,

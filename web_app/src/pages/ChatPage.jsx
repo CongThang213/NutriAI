@@ -42,7 +42,6 @@ const ChatPage = () => {
   const [recentHistory, setRecentHistory] = useState([]);
   const [keywords, setKeywords] = useState([]);
   const [healthStatus, setHealthStatus] = useState(null);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -58,10 +57,10 @@ const ChatPage = () => {
   // Load chat history, keywords, and health on mount
   useEffect(() => {
     loadChatMetadata();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadChatMetadata = async () => {
-    setIsLoadingHistory(true);
     try {
       const [historyData, keywordsData, healthData] = await Promise.allSettled([
         getChatHistoryApi({ limit: 15 }),
@@ -109,8 +108,6 @@ const ChatPage = () => {
       }
     } catch (err) {
       console.warn('Lỗi khi tải metadata chat:', err);
-    } finally {
-      setIsLoadingHistory(false);
     }
   };
 

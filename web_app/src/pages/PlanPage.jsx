@@ -29,7 +29,6 @@ import {
   completeMealPlanApi,
   deleteMealPlanApi,
   deleteMealPlanItemApi,
-  getMealPlanShoppingListApi,
 } from '../api/mealPlanApi';
 import { getActiveGoalApi } from '../api/userApi';
 import { getApiErrorMessage } from '../api/httpClient';
@@ -60,11 +59,6 @@ const PlanPage = () => {
   const [editingItem, setEditingItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'plan' | 'item', id: string, name?: string }
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Shopping list preview modal
-  const [shoppingListModalOpen, setShoppingListModalOpen] = useState(false);
-  const [shoppingListData, setShoppingListData] = useState(null);
-  const [isLoadingShoppingList, setIsLoadingShoppingList] = useState(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -211,20 +205,6 @@ const PlanPage = () => {
       showToast(getApiErrorMessage(err, 'Không thể thực hiện xóa.'));
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  const handleOpenShoppingList = async () => {
-    if (!currentPlan) return;
-    setIsLoadingShoppingList(true);
-    setShoppingListModalOpen(true);
-    try {
-      const data = await getMealPlanShoppingListApi(currentPlan.plan_id);
-      setShoppingListData(data);
-    } catch {
-      showToast('Không thể tải danh sách mua sắm.');
-    } finally {
-      setIsLoadingShoppingList(false);
     }
   };
 
@@ -642,82 +622,6 @@ const PlanPage = () => {
               : `Bạn có chắc chắn muốn xóa món "${deleteTarget?.name}" khỏi bữa ăn?`
           }
         />
-
-        {/* Shopping List Quick Preview Modal */}
-        {shoppingListModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 p-5 space-y-4 max-h-[85vh] flex flex-col">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5 text-emerald-600" />
-                  <h3 className="font-bold text-slate-900 dark:text-white text-lg">
-                    Danh sách mua sắm (Shopping List)
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShoppingListModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
-                >
-                  <span className="text-xl">×</span>
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto space-y-3">
-                {isLoadingShoppingList ? (
-                  <div className="p-8 text-center text-slate-400 flex items-center justify-center gap-2">
-                    <RefreshCw className="w-4 h-4 animate-spin text-emerald-500" />
-                    Đang tổng hợp danh sách nguyên liệu...
-                  </div>
-                ) : !shoppingListData?.shopping_list || Object.keys(shoppingListData.shopping_list).length === 0 ? (
-                  <div className="p-8 text-center text-sm text-slate-400">
-                    Không có nguyên liệu nào trong kế hoạch ăn này.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {Array.isArray(shoppingListData.shopping_list) ? (
-                      shoppingListData.shopping_list.map((item, idx) => (
-                        <div key={idx} className="py-2.5 flex items-center justify-between text-sm">
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
-                            {item.ingredient_name || item.name}
-                          </span>
-                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-1 rounded">
-                            {item.quantity} {item.unit || ''}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      Object.entries(shoppingListData.shopping_list).map(([name, val], idx) => (
-                        <div key={idx} className="py-2.5 flex items-center justify-between text-sm">
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{name}</span>
-                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-1 rounded">
-                            {typeof val === 'object' ? `${val.quantity} ${val.unit}` : String(val)}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <Link
-                  to={`/shopping-list?plan_id=${currentPlan?.plan_id}`}
-                  className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
-                >
-                  Mở trang Đi chợ chi tiết &rarr;
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setShoppingListModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition"
-                >
-                  Đóng
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </PageTransition>
   );
