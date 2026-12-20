@@ -100,7 +100,7 @@ Môi trường dev:
   - Rà `chat_history_search`, `chat_reminder`, `user_memory`, `chat_insight`, `food_log`, `meal_plan`, `recipe` (favorite): mọi truy vấn phải lọc theo `current_user.user_id`.
   - Xác thực AI service: nó gọi backend `/auth/me` để lấy user, nên kiểm tra các endpoint không có header `Authorization` có bị lộ dữ liệu hay không.
   - Xong khi: có test cho từng nhóm route rủi ro. (Đã làm: `tests/test_tenant_isolation.py`; sửa lỗ hổng đọc công thức private theo ID.)
-  - Còn lại: xác thực của AI service với các endpoint không có header Authorization (chưa kiểm tra).
+  - AI service đã rà soát bằng đọc code: danh tính luôn lấy từ token (gọi backend `/auth/me`), bỏ qua `user_id` do client gửi; analytics và vision chuyển tiếp token cho backend nên vẫn được lọc theo user.
 
 - [ ] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
