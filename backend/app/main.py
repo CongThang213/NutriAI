@@ -40,6 +40,7 @@ from app.routes import chat_history_search
 from app.routes import chat_reminder
 from app.routes import user_memory
 from app.routes import ingredient
+from fastapi.staticfiles import StaticFiles
 
 
 
@@ -170,6 +171,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve uploaded images (URLs returned by /uploads/* start with /static/uploads)
+app.mount("/static/uploads", StaticFiles(directory=uploads.UPLOAD_DIR), name="uploads")
 
 # ==========================================
 # INCLUDE ROUTERS

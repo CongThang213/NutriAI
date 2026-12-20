@@ -13,7 +13,7 @@ from pathlib import Path
 
 from app.database import get_db
 from app.models.user import User
-from app.utils.dependencies import get_current_active_user
+from app.utils.dependencies import get_current_active_user, require_admin
 from app.config import settings
 
 
@@ -28,7 +28,7 @@ router = APIRouter(
 # ==========================================
 
 UPLOAD_DIR = Path("uploads")
-UPLOAD_DIR.mkdir(exist_ok=True)
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Allowed image types
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
@@ -39,28 +39,49 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 # HELPER FUNCTIONS
 # ==========================================
 
+# Magic-number signatures: extension / content-type alone can be spoofed.
+_IMAGE_SIGNATURES = {
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".gif": (b"GIF87a", b"GIF89a"),
+    ".webp": (b"RIFF",),  # additionally checked for "WEBP" at offset 8
+}
+
+
 def validate_image(file: UploadFile) -> None:
     """
-    Validate uploaded image file
-    
+    Validate uploaded image: extension, content-type, size and magic bytes.
+
     Raises:
         HTTPException: If validation fails
     """
-    
-    # Check file extension
-    file_ext = os.path.splitext(file.filename)[1].lower()
+    file_ext = os.path.splitext(file.filename or "")[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid file type. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
+            detail=f"Invalid file type. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
         )
-    
-    # Check content type
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=400,
-            detail="File must be an image"
-        )
+
+    if not (file.content_type or "").startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    stream = file.file
+    stream.seek(0, os.SEEK_END)
+    size = stream.tell()
+    stream.seek(0)
+    if size == 0:
+        raise HTTPException(status_code=400, detail="File is empty")
+    if size > min(MAX_FILE_SIZE, settings.MAX_UPLOAD_SIZE_BYTES):
+        raise HTTPException(status_code=413, detail="File too large")
+
+    header = stream.read(12)
+    stream.seek(0)
+    signatures = _IMAGE_SIGNATURES[file_ext]
+    if not any(header.startswith(sig) for sig in signatures):
+        raise HTTPException(status_code=400, detail="File content does not match its image type")
+    if file_ext == ".webp" and header[8:12] != b"WEBP":
+        raise HTTPException(status_code=400, detail="File content does not match its image type")
 
 
 def save_upload_file(upload_file: UploadFile, destination: Path) -> None:
@@ -86,7 +107,7 @@ def save_upload_file(upload_file: UploadFile, destination: Path) -> None:
 @router.post("/food-image", response_model=dict)
 async def upload_food_image(
     file: UploadFile = File(...),
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     """
@@ -207,7 +228,7 @@ async def upload_profile_image(
 @router.post("/recipe-image", response_model=dict)
 async def upload_recipe_image(
     file: UploadFile = File(...),
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     """
@@ -257,7 +278,7 @@ async def upload_recipe_image(
 @router.post("/bulk-upload", response_model=dict)
 async def bulk_upload_images(
     files: List[UploadFile] = File(...),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_admin)
 ):
     """
     Upload multiple images at once
@@ -328,7 +349,7 @@ async def bulk_upload_images(
 @router.delete("/image/{filename}")
 async def delete_image(
     filename: str,
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_admin)
 ):
     """
     Delete uploaded image
@@ -337,7 +358,7 @@ async def delete_image(
     - filename: Name of file to delete
     
     **Security:**
-    - Only file owner can delete
+    - Admin only
     
     **Example:**
     ```
@@ -345,13 +366,14 @@ async def delete_image(
     ```
     """
     
+    # Reject anything that is not a bare file name (path traversal)
+    if filename != os.path.basename(filename) or filename in ("", ".", ".."):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
     # Search in all upload directories
     for subdir in ["foods", "profiles", "recipes", "bulk"]:
         file_path = UPLOAD_DIR / subdir / filename
-        if file_path.exists():
-            # Additional security: Check if user owns this file
-            # (Implement ownership check based on your requirements)
-            
+        if file_path.is_file():
             file_path.unlink()
             return {
                 "message": "Image deleted successfully",
@@ -370,7 +392,7 @@ async def delete_image(
 
 @router.get("/stats")
 async def get_upload_stats(
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_admin)
 ):
     """
     Get upload statistics
