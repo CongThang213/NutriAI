@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "NutriAI"
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False  # bật bằng DEBUG=True trong .env khi phát triển
     
     # ==========================================
     # Server
