@@ -11,7 +11,7 @@
 [![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-E84393?style=flat&logo=qdrant&logoColor=white)](https://qdrant.tech)
 [![Gemini AI](https://img.shields.io/badge/Google_Gemini-2.0_Flash-4285F4?style=flat&logo=google&logoColor=white)](https://ai.google.dev)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com)
-[![Tests Passing](https://img.shields.io/badge/Pytest-147%20Passed-success?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org)
+[![Tests Passing](https://img.shields.io/badge/Pytest-150%20Passed-success?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org)
 [![CI](https://github.com/CongThang213/NutriAI/actions/workflows/ci.yml/badge.svg)](https://github.com/CongThang213/NutriAI/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -127,7 +127,7 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
 | **Ingredient Aggregator** | Hash-key based aggregation algorithm with unit conversion ($kg \leftrightarrow g$) | Consolidates complex multi-recipe grocery requirements into an organized shopping list. |
 | **Auth & Token Security** | JWT with unique UUID `jti`, Redis token blacklist on logout, refresh token rotation | Prevents replay attacks, invalidates compromised tokens immediately upon logout or password change. |
 | **Concurrency & Isolation** | Alembic migrations, database soft-deletes, multi-tenant IDOR ownership verification | Strict tenant isolation tested against malicious cross-user resource access. |
-| **Automated Testing** | 147 Pytest unit & integration tests, ESLint + Vite build, GitHub Actions CI | All 147 tests pass; CI runs backend tests and frontend lint/build on every push and PR. |
+| **Automated Testing** | 150 Pytest unit & integration tests, ESLint + Vite build, GitHub Actions CI | All 150 tests pass; CI runs backend tests and frontend lint/build on every push and PR. |
 
 ---
 
@@ -178,7 +178,7 @@ NutriAI/
 │   │   ├── schemas/             # Pydantic v2 schemas
 │   │   ├── services/            # Business services (generator, token blacklist)
 │   │   └── utils/               # Security, dependencies, rate limiters
-│   ├── tests/                   # 147 Automated Unit & Integration Tests
+│   ├── tests/                   # 150 Automated Unit & Integration Tests
 │   ├── Dockerfile               # Multi-stage production Dockerfile (non-root appuser)
 │   └── entrypoint.sh            # Auto-migration & server startup
 ├── web_app/                     # Modern React 19 Frontend SPA
@@ -289,7 +289,7 @@ docker exec -e PYTHONPATH=/app nutriai_backend python -m scripts.seed_all
 Tắt tự seed bằng `AUTO_SEED=false` trong `.env`. Không bật `SEED_ADMIN` ở production vì mật khẩu admin mặc định được ghi trong script.
 
 ### 🛡️ Trang quản trị
-Đăng nhập bằng tài khoản admin rồi mở `/admin` (hoặc mục **Quản trị** trên thanh điều hướng): thống kê người dùng, quản lý người dùng (khóa/mở khóa, xóa), danh mục thực phẩm (xem, tìm, thêm), công thức (duyệt, xóa). Người dùng thường bị chuyển về dashboard; mọi API admin còn được kiểm tra quyền ở backend.
+Đăng nhập bằng tài khoản admin rồi mở `/admin` (hoặc mục **Quản trị** trên thanh điều hướng): thống kê người dùng, quản lý người dùng (khóa/mở khóa, xóa), danh mục thực phẩm (xem, tìm, thêm — form có hướng dẫn và ví dụ mẫu), công thức (thêm với dinh dưỡng tự tính từ nguyên liệu, duyệt, xóa). Người dùng thường bị chuyển về dashboard; mọi API admin còn được kiểm tra quyền ở backend.
 
 ---
 
@@ -304,7 +304,7 @@ docker compose down
 
 The codebase includes an extensive suite of automated unit, integration, and end-to-end regression tests.
 
-### 1. Run Backend Automated Test Suite (147 Tests)
+### 1. Run Backend Automated Test Suite (150 Tests)
 Các test dùng PostgreSQL thật và cần dữ liệu đã seed. Hãy chạy trên **một database riêng**, không dùng DB dev:
 ```bash
 docker exec nutriai_postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE nutriai_testdb"'
@@ -313,7 +313,7 @@ U=postgresql://nutriai_user:nutriai_pass_dev@postgres:5432/nutriai_testdb
 docker exec -e DATABASE_URL=$U -e TEST_DATABASE_URL=$U -e PYTHONPATH=/app nutriai_backend \
   sh -c 'alembic upgrade head && python -m scripts.seed_all && python -m pytest -q'
 ```
-*Result: **147 passed in ~30s** (Auth, IDOR isolation, Meal Planning, Shopping List, Analytics, RAG Chat, Weight Sync, Upload security).*
+*Result: **150 passed in ~30s** (Auth, IDOR isolation, Meal Planning, Shopping List, Analytics, RAG Chat, Weight Sync, Upload security).*
 
 ### 2. Continuous Integration
 `.github/workflows/ci.yml` chạy trên mỗi push/PR: migrate + seed + pytest (Postgres, Redis) và `npm run lint` + `npm run build` cho frontend.
@@ -351,7 +351,7 @@ You can directly copy and paste the following descriptions into your CV, Resume,
 * Xây dựng trợ lý ảo dinh dưỡng áp dụng kỹ thuật **RAG (Retrieval-Augmented Generation)** với cơ sở dữ liệu vector **Qdrant**, tích hợp ngữ cảnh cá nhân hóa (TDEE, calo đã nạp, mục tiêu cân nặng) và cơ chế trích xuất dự phòng khi quá tải quota.
 * Phát triển thuật toán tổng hợp danh sách đi chợ thông minh: tự động gộp nguyên liệu trùng lặp từ nhiều công thức, chuẩn hóa đơn vị đo lường ($kg \rightarrow g$) và xử lý từ đồng nghĩa vùng miền tiếng Việt (*thịt lợn* $\leftrightarrow$ *thịt heo*).
 * Thiết lập hệ thống bảo mật xác thực chuyên sâu với **JWT (JTI claims)**, cơ chế xoay vòng Refresh Token (**Token Rotation**), ngăn chặn Replay Attack và thu hồi phiên đăng xuất tức thì thông qua **Redis Blacklist**.
-* Viết và duy trì bộ kiểm thử tự động toàn diện đạt **147/147 Pytest passed** (có test cô lập dữ liệu đa người dùng chống IDOR) cùng pipeline CI GitHub Actions.
+* Viết và duy trì bộ kiểm thử tự động toàn diện đạt **150/150 Pytest passed** (có test cô lập dữ liệu đa người dùng chống IDOR) cùng pipeline CI GitHub Actions.
 * Đóng gói toàn bộ hệ thống gồm 7 container bằng **Docker Compose**, cấu hình Nginx reverse proxy với tính năng SPA routing fallback và nén Gzip.
 
 ---
@@ -365,7 +365,7 @@ You can directly copy and paste the following descriptions into your CV, Resume,
 * Developed an AI Nutritionist using **RAG (Retrieval-Augmented Generation)** over **Qdrant Vector DB** and Google Gemini, dynamically enriching prompts with real-time user metrics (TDEE, daily consumed calories, hydration).
 * Engineered a smart grocery list aggregator that deduplicates cross-recipe ingredients, standardizes metric units, and resolves Vietnamese regional synonyms using NLP heuristics.
 * Hardened authentication security by implementing **JWT with unique `jti` claims**, **Refresh Token Rotation**, anti-replay attack protection, and distributed token blacklisting on logout using **Redis**.
-* Implemented a comprehensive automated test suite of **147 Pytest unit & integration tests** (including cross-tenant IDOR checks) with a GitHub Actions CI pipeline.
+* Implemented a comprehensive automated test suite of **150 Pytest unit & integration tests** (including cross-tenant IDOR checks) with a GitHub Actions CI pipeline.
 * Containerized the multi-service architecture using **Docker & Docker Compose**, optimizing production images via multi-stage builds and deploying Nginx with SPA routing fallback.
 
 ---
@@ -374,7 +374,7 @@ You can directly copy and paste the following descriptions into your CV, Resume,
 
 * **Chưa có quên mật khẩu / xác thực email qua OTP:** backend chưa tích hợp gửi email nên các trang này đã được gỡ khỏi giao diện.
 * **Token lưu trong `localStorage`:** thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
-* **Admin chưa sửa/xóa thực phẩm và chưa tạo công thức từ giao diện** (API chưa hỗ trợ sửa/xóa thực phẩm).
+* **Admin có thể thêm thực phẩm và công thức, nhưng chưa sửa/xóa thực phẩm** (API chưa hỗ trợ).
 * Tính năng AI (Vision, Chat RAG) cần `GOOGLE_API_KEY` hợp lệ; khi hết quota, chat dùng cơ chế trả lời dự phòng.
 * Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
 

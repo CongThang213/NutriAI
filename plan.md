@@ -11,7 +11,7 @@ Chú thích: `[x]` đã xong và đã kiểm chứng, `[ ]` chưa làm.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Backend pytest | 147 test pass (139 cũ và 8 test upload mới), cần DB đã seed và `pytest-asyncio` |
+| Backend pytest | 150 test pass (139 cũ và 8 test upload mới), cần DB đã seed và `pytest-asyncio` |
 | Frontend lint và build | Lint sạch, build qua |
 | Seed DB trống | `python -m scripts.seed_all` cho 695 thực phẩm và 315 công thức |
 | Admin UI | Nối API thật (Dashboard, Users, Foods, Recipes) |
@@ -56,7 +56,7 @@ Môi trường dev:
   - Xong khi: không có lỗi console; layout không vỡ; mọi thao tác phản hồi đúng.
 
 - [x] **T3. Sửa README cho khớp thực tế (làm sau cùng của P0)**
-  - Số liệu: 695 thực phẩm và 315 công thức (đang ghi 664 và 207). Số test: 147 (đang ghi 139).
+  - Số liệu: 695 thực phẩm và 315 công thức (đang ghi 664 và 207). Số test: 150 (đang ghi 139).
   - Tài khoản demo: `admin@nutriai.com` / `Admin123!`.
   - Bỏ lệnh E2E `node scratch/test_m15_full_e2e_live.js` (thư mục `scratch/` không tồn tại) hoặc bổ sung script thay thế.
   - Sửa "5 dịch vụ" và "6 services" thành đúng số container (compose dev có 7).
@@ -105,9 +105,9 @@ Môi trường dev:
   - Thêm job `ai-service` vào CI.
   - Xong khi: CI chạy `pytest` của AI service, không gọi mạng ngoài.
 
-- [ ] **T12. Giao diện admin: phần còn thiếu**
+- [~] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; còn: sửa/xóa Food, sửa Recipe, đổi quyền user)**
   - Backend chưa có `PATCH` và `DELETE` cho foods. Bổ sung endpoint (kèm `require_admin` và test), rồi thêm nút sửa, xóa, xác minh vào trang Foods.
-  - Recipes: thêm form tạo công thức (đã gỡ form cũ vì dùng dữ liệu giả).
+  - Recipes: thêm chức năng sửa công thức (tạo mới đã xong).
   - Users: đổi quyền admin và đặt `email_verified` qua `PATCH /admin/users/{id}/status` (API đã hỗ trợ).
   - Xong khi: admin quản lý được vòng đời thực phẩm và công thức từ UI.
 

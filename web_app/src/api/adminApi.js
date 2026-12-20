@@ -66,3 +66,8 @@ export const verifyAdminRecipeApi = async (recipeId) => {
 export const deleteAdminRecipeApi = async (recipeId) => {
   await authClient.delete(`/api/v1/recipes/${recipeId}`);
 };
+
+export const createAdminRecipeApi = async (payload) => {
+  const { data } = await authClient.post('/api/v1/recipes', payload);
+  return data;
+};

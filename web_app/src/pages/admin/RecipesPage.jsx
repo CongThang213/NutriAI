@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
+import RecipeFormModal from '../../components/admin/RecipeFormModal';
 import DataTable from '../../components/admin/DataTable';
 import Pager from '../../components/admin/Pager';
 import StatusBadge from '../../components/admin/StatusBadge';
-import { deleteAdminRecipeApi, listAdminRecipesApi, verifyAdminRecipeApi } from '../../api/adminApi';
+import { createAdminRecipeApi, deleteAdminRecipeApi, listAdminRecipesApi, verifyAdminRecipeApi } from '../../api/adminApi';
 import { getApiErrorMessage } from '../../api/httpClient';
 
 const PAGE_SIZE = 20;
@@ -13,6 +15,9 @@ const RecipesPage = () => {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -29,6 +34,21 @@ const RecipesPage = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleCreate = async (payload) => {
+    setSubmitting(true);
+    setFormError('');
+    try {
+      await createAdminRecipeApi(payload);
+      setModalOpen(false);
+      setSkip(0);
+      load();
+    } catch (e) {
+      setFormError(getApiErrorMessage(e, 'Không tạo được công thức.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const act = async (fn, message) => {
     try {
@@ -88,9 +108,21 @@ const RecipesPage = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">Công thức nấu ăn</h1>
-        <p className="text-sm text-slate-500">Duyệt hoặc xóa công thức</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">Công thức nấu ăn</h1>
+          <p className="text-sm text-slate-500">Thêm, duyệt hoặc xóa công thức</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError('');
+            setModalOpen(true);
+          }}
+          className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600"
+        >
+          <Plus className="h-4 w-4" /> Thêm công thức
+        </button>
       </div>
 
       {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{error}</p>}
@@ -101,6 +133,14 @@ const RecipesPage = () => {
         <button className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40" disabled={skip === 0} onClick={() => setSkip(Math.max(0, skip - PAGE_SIZE))}>Trước</button>
         <button className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40" disabled={!hasNext} onClick={() => setSkip(skip + PAGE_SIZE)}>Sau</button>
       </div>
+
+      <RecipeFormModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleCreate}
+        submitting={submitting}
+        error={formError}
+      />
     </div>
   );
 };
