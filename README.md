@@ -316,9 +316,16 @@ docker exec -e DATABASE_URL=$U -e TEST_DATABASE_URL=$U -e PYTHONPATH=/app nutria
 *Result: **166 passed in ~30s** (Auth, IDOR isolation, Meal Planning, Shopping List, Analytics, RAG Chat, Weight Sync, Upload security).*
 
 ### 2. Continuous Integration
-`.github/workflows/ci.yml` chạy trên mỗi push/PR: migrate + seed + pytest (Postgres, Redis) và `npm run lint` + `npm run build` cho frontend.
+`.github/workflows/ci.yml` chạy trên mỗi push/PR: migrate + seed + pytest (Postgres, Redis) và `npm run lint` + `npm test` + `npm run build` cho frontend.
 
-### 3. Verify Frontend Production Build
+### 3. Frontend tests (Vitest + Testing Library)
+```bash
+cd web_app
+npm test
+```
+*26 tests: token storage, tự động refresh token (axios interceptor), route guard `RequireAuth`/`RequireAdmin`, trang quản lý người dùng admin, form thêm thực phẩm.*
+
+### 4. Verify Frontend Production Build
 ```bash
 cd web_app
 npm run build

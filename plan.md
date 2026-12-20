@@ -102,10 +102,10 @@ Môi trường dev:
   - Xong khi: có test cho từng nhóm route rủi ro. (Đã làm: `tests/test_tenant_isolation.py`; sửa lỗ hổng đọc công thức private theo ID.)
   - AI service đã rà soát bằng đọc code: danh tính luôn lấy từ token (gọi backend `/auth/me`), bỏ qua `user_id` do client gửi; analytics và vision chuyển tiếp token cho backend nên vẫn được lọc theo user.
 
-- [ ] **T10. Test cho frontend**
+- [x] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
   - Thêm bước `npm test` vào CI.
-  - Xong khi: CI chạy test frontend.
+  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 26 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
 - [ ] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
