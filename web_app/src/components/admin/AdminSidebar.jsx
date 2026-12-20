@@ -25,7 +25,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
         onClick={onClose}
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-white shadow-2xl transition-transform duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-white shadow-2xl transition-transform duration-200 md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
