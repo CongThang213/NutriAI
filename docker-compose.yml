@@ -89,6 +89,8 @@ services:
       - AI_SERVICE_URL=http://ai_service:8001
       - ENVIRONMENT=development
       - DEBUG=True
+      - AUTO_SEED=${AUTO_SEED:-true}
+      - SEED_ADMIN=${SEED_ADMIN:-true}
     depends_on:
       postgres:
         condition: service_healthy

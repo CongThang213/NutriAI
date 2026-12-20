@@ -4,6 +4,7 @@ NutriAI - Admin User Seed Script
 Creates or updates a reusable admin account for testing/demo.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,8 +16,8 @@ from app.models.user import User, UserProfile
 from app.utils.security import get_password_hash
 
 
-ADMIN_EMAIL = "admin@nutriai.com"
-ADMIN_PASSWORD = "Admin123!"
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@nutriai.com")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin123!")  # chỉ dùng cho dev/demo
 ADMIN_FULL_NAME = "NutriAI Admin"
 
 
@@ -47,8 +48,9 @@ def seed_admin_user():
                 )
 
             db.commit()
+            admin_id = existing.user_id
             print(f"UPDATED admin account: {ADMIN_EMAIL}")
-            return existing
+            return admin_id
 
         admin = User(
             email=ADMIN_EMAIL,
@@ -70,9 +72,9 @@ def seed_admin_user():
         )
 
         db.commit()
-        db.refresh(admin)
+        admin_id = admin.user_id
         print(f"CREATED admin account: {ADMIN_EMAIL}")
-        return admin
+        return admin_id
 
     except Exception as exc:
         db.rollback()
@@ -86,9 +88,9 @@ if __name__ == "__main__":
     print("=" * 60)
     print("SEED ADMIN USER")
     print("=" * 60)
-    user = seed_admin_user()
+    admin_id = seed_admin_user()
     print("-" * 60)
     print(f"Email: {ADMIN_EMAIL}")
     print(f"Password: {ADMIN_PASSWORD}")
-    print(f"User ID: {user.user_id}")
+    print(f"User ID: {admin_id}")
     print("=" * 60)
