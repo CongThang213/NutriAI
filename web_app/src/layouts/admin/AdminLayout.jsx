@@ -19,7 +19,7 @@ const AdminLayout = () => {
   const routes = useRoutes(adminRoutesConfig);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 text-slate-800">
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="min-h-screen md:pl-64">
         <AdminHeader onSidebarToggle={() => setSidebarOpen((open) => !open)} />
