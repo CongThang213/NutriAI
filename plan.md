@@ -46,7 +46,7 @@ Môi trường dev:
 
 ### P0 — Phải làm trước khi đưa lên CV
 
-- [ ] **T1. Commit và push các thay đổi, chia nhóm**
+- [~] **T1. Commit và push (đã commit 7 nhóm; chờ push để CI chạy) các thay đổi, chia nhóm**
   - Nhóm gợi ý: `feat(admin)`, `security(uploads)`, `feat(seed)`, `ci`, `chore(lint)`.
   - Xong khi: `git status` sạch; CI trên GitHub chạy xanh cả 2 job. Nếu CI đỏ thì sửa workflow (biến môi trường, Redis, thứ tự seed).
 
@@ -55,7 +55,7 @@ Môi trường dev:
   - Đăng nhập user thường, vào `/admin` phải bị chuyển về `/dashboard`.
   - Xong khi: không có lỗi console; layout không vỡ; mọi thao tác phản hồi đúng.
 
-- [ ] **T3. Sửa README cho khớp thực tế (làm sau cùng của P0)**
+- [x] **T3. Sửa README cho khớp thực tế (làm sau cùng của P0)**
   - Số liệu: 695 thực phẩm và 315 công thức (đang ghi 664 và 207). Số test: 147 (đang ghi 139).
   - Tài khoản demo: `admin@nutriai.com` / `Admin123!`.
   - Bỏ lệnh E2E `node scratch/test_m15_full_e2e_live.js` (thư mục `scratch/` không tồn tại) hoặc bổ sung script thay thế.
@@ -65,7 +65,7 @@ Môi trường dev:
   - Bỏ phần mô tả quên mật khẩu, OTP và admin AI/Knowledge nếu có.
   - Xong khi: người lạ clone repo, làm đúng README, chạy được hệ thống mà không cần hỏi.
 
-- [ ] **T4. Thêm file `LICENSE` (MIT)**
+- [x] **T4. Thêm file `LICENSE` (MIT)**
   - README đang ghi MIT nhưng thiếu file.
 
 - [ ] **T5. Thử clone sạch và chạy từ đầu**
