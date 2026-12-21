@@ -107,10 +107,10 @@ Môi trường dev:
   - Thêm bước `npm test` vào CI.
   - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 26 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
-- [ ] **T11. Test cho AI service trong CI**
+- [x] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
   - Thêm job `ai-service` vào CI.
-  - Xong khi: CI chạy `pytest` của AI service, không gọi mạng ngoài.
+  - Xong khi: CI chạy `pytest` của AI service, không gọi mạng ngoài. (Đã làm: job `ai-service` trong CI; 21 test pass, 2 test gọi Gemini thật tự bỏ qua khi không có key.)
 
 - [~] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; còn: sửa/xóa Food, sửa Recipe, đổi quyền user)**
   - Backend chưa có `PATCH` và `DELETE` cho foods. Bổ sung endpoint (kèm `require_admin` và test), rồi thêm nút sửa, xóa, xác minh vào trang Foods.
@@ -142,7 +142,7 @@ Môi trường dev:
 - [ ] **T18. Giảm kích thước bundle frontend**
   - Vite cảnh báo chunk lớn. Dùng `React.lazy` cho trang admin và các trang nặng (Recharts), cấu hình `manualChunks`.
 
-- [ ] **T19. Cấu hình pytest**
+- [x] **T19. Cấu hình pytest**
   - Thêm `pytest.ini` hoặc `pyproject.toml` với `asyncio_mode` và đăng ký marker, để hết cảnh báo `Unknown pytest.mark.asyncio`.
   - Test DB riêng: sửa `conftest.py` để mặc định dùng DB test, không dùng DB dev (hiện `create_all` chạy trên DB dev nếu không đặt `TEST_DATABASE_URL`).
 

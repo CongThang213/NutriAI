@@ -49,6 +49,30 @@ jobs:
       - name: Pytest
         run: python -m pytest -q
 
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai_services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai_services/requirements.txt
+      - name: Install dependencies (CPU-only torch, same as the Dockerfile)
+        run: |
+          pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -r requirements-dev.txt
+      # Tests are offline: no Gemini key, Qdrant or backend needed.
+      # Two live-Gemini tests are skipped automatically without GOOGLE_API_KEY.
+      - name: Pytest
+        run: python -m pytest -q -W ignore -rs
+        env:
+          GOOGLE_API_KEY: ""
+          HF_HUB_OFFLINE: "1"
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
