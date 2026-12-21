@@ -1,24 +1,25 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import FullScreenLoader from './components/FullScreenLoader';
 import RequireAuth from './components/RequireAuth';
 import RequireAdmin from './components/RequireAdmin';
-import DashboardPage from './pages/DashboardPage';
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 import AppLayout from './layouts/AppLayout';
-import PlanPage from './pages/PlanPage';
-import StatsPage from './pages/StatsPage';
-import ProfilePage from './pages/ProfilePage';
-import SettingsPage from './pages/SettingsPage';
-import FoodsPage from './pages/FoodsPage';
-import FoodDetailPage from './pages/FoodDetailPage';
-import RecipesPage from './pages/RecipesPage';
-import RecipeDetailPage from './pages/RecipeDetailPage';
-import GoalsPage from './pages/GoalsPage';
-import AiPage from './pages/AiPage';
-import ChatPage from './pages/ChatPage';
-import FoodLogPage from './pages/FoodLogPage';
-import ShoppingListPage from './pages/ShoppingListPage';
-import AdminLayout from './layouts/admin/AdminLayout';
+const PlanPage = lazy(() => import('./pages/PlanPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const FoodsPage = lazy(() => import('./pages/FoodsPage'));
+const FoodDetailPage = lazy(() => import('./pages/FoodDetailPage'));
+const RecipesPage = lazy(() => import('./pages/RecipesPage'));
+const RecipeDetailPage = lazy(() => import('./pages/RecipeDetailPage'));
+const GoalsPage = lazy(() => import('./pages/GoalsPage'));
+const AiPage = lazy(() => import('./pages/AiPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const FoodLogPage = lazy(() => import('./pages/FoodLogPage'));
+const ShoppingListPage = lazy(() => import('./pages/ShoppingListPage'));
+const AdminLayout = lazy(() => import('./layouts/admin/AdminLayout'));
 import { AuthProvider } from './contexts/AuthProvider';
 import { useAuth } from './contexts/useAuth';
 
@@ -31,6 +32,7 @@ const AnimatedRoutes = () => {
 
   return (
     <AnimatePresence mode="wait">
+      <Suspense fallback={<FullScreenLoader message="Đang tải trang..." />}>
       <Routes location={location} key={location.pathname}>
         {/* Entry redirection */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -58,6 +60,7 @@ const AnimatedRoutes = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Routes>
+      </Suspense>
     </AnimatePresence>
   );
 };
