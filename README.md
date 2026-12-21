@@ -25,8 +25,8 @@
 - [Chạy thử](#chạy-thử)
 - [Kiểm thử](#kiểm-thử)
 - [Bảo mật](#bảo-mật)
-- [Mô tả cho CV](#mô-tả-cho-cv)
-- [Hạn chế đã biết](#hạn-chế-đã-biết)
+- [Ưu điểm và nhược điểm](#ưu-điểm-và-nhược-điểm)
+- [Nhóm phát triển](#nhóm-phát-triển)
 - [Giấy phép](#giấy-phép)
 
 ---
@@ -129,11 +129,11 @@ NutriAI/
 ├── ai_services/        # Vision + chatbot RAG, kịch bản nạp tri thức vào Qdrant
 ├── web_app/            # React SPA (pages, components, api, Dockerfile + nginx.conf)
 ├── deploy/nginx/       # Cấu hình Nginx cho triển khai production
-├── docs/               # ARCHITECTURE.md, báo cáo, ảnh chụp màn hình
+├── docs/               # ARCHITECTURE.md, ảnh chụp màn hình
 ├── postman/            # Postman collection
+├── scripts/            # Công cụ đánh giá Vision trên bộ ảnh mẫu
 ├── docker-compose.yml  # Môi trường phát triển
-├── docker-compose.prod.yml
-└── plan.md             # Danh sách công việc và trạng thái
+└── docker-compose.prod.yml
 ```
 
 ---
@@ -242,40 +242,39 @@ Các nhóm test chính: xác thực và xoay vòng token, cô lập dữ liệu 
 
 ---
 
-## Mô tả cho CV
+## Ưu điểm và nhược điểm
 
-### Tiếng Việt
+### Ưu điểm
+- **Dữ liệu món Việt:** 695 thực phẩm và 315 công thức có khẩu phần theo đơn vị quen thuộc (tô, dĩa, ổ), tìm kiếm chịu được dấu và từ vùng miền.
+- **Luồng liền mạch:** mục tiêu → nhật ký → thực đơn 7 ngày → danh sách đi chợ dùng chung một nguồn dữ liệu.
+- **AI có kiểm soát:** chatbot dựa trên tài liệu truy xuất từ Qdrant, có trích nguồn và ngữ cảnh cá nhân; vẫn trả lời được (ở chế độ dự phòng) khi Gemini lỗi hoặc hết quota. Vision đối chiếu kết quả với database để lấy dinh dưỡng chuẩn, không để mô hình tự đoán số liệu.
+- **Bảo mật nhiều lớp:** JWT xoay vòng refresh token, blacklist Redis, giới hạn tần suất, phân quyền admin ở backend, cô lập dữ liệu theo người dùng (có test chống truy cập chéo).
+- **Dễ chạy lại và kiểm chứng:** một lệnh `docker compose up`, tự migrate và seed; có tài khoản demo với dữ liệu mẫu; đã thử clone sạch từ GitHub.
+- **Chất lượng mã:** 232 test tự động, ruff và ESLint, CI GitHub Actions, tài liệu kiến trúc ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
-**NutriAI — Nền tảng dinh dưỡng & lập kế hoạch ăn uống cho người Việt (Đồ án tốt nghiệp)**
-*Full-Stack Developer* | React 19, FastAPI, PostgreSQL, Redis, Qdrant, Docker, Google Gemini
-
-- Xây dựng web app theo dõi dinh dưỡng với cơ sở dữ liệu 695 thực phẩm và 315 công thức món Việt, gồm nhật ký ăn uống, mục tiêu (BMR/TDEE), thống kê, thực đơn 7 ngày và danh sách đi chợ tự gộp nguyên liệu.
-- Tích hợp trợ lý dinh dưỡng **RAG** (Qdrant, embedding cục bộ, Gemini) có ngữ cảnh cá nhân hóa và cơ chế trả lời dự phòng khi hết quota; nhận diện món từ ảnh bằng Gemini Vision, đối chiếu với database và cache bằng Redis.
-- Thiết kế xác thực JWT với `jti`, xoay vòng refresh token và blacklist Redis; kiểm soát truy cập theo người dùng và có test chống IDOR.
-- Viết 173 test backend, 23 test AI service, 36 test frontend; thiết lập CI GitHub Actions (ruff, pytest, lint, build).
-- Đóng gói bằng Docker Compose (frontend, backend, AI service, PostgreSQL, Redis, Qdrant), cấu hình Nginx cho production.
-
-### English
-
-**NutriAI — Vietnamese Nutrition & Meal Planning Platform (Capstone Project)**
-*Full-Stack Developer* | React 19, FastAPI, PostgreSQL, Redis, Qdrant, Docker, Google Gemini
-
-- Built a nutrition-tracking web app on a database of 695 Vietnamese foods and 315 recipes: food log, BMR/TDEE-based goals, analytics, 7-day meal planner, and a grocery list that merges duplicate ingredients across recipes.
-- Integrated a **RAG** nutrition assistant (Qdrant, local embeddings, Gemini) with per-user context and a fallback answer path when the LLM quota is exhausted; added photo-based dish recognition with Gemini Vision, database matching, and Redis caching.
-- Designed JWT authentication with `jti` claims, refresh-token rotation and a Redis blacklist; enforced per-user data isolation, covered by cross-tenant (IDOR) tests.
-- Wrote 173 backend, 23 AI-service and 36 frontend tests; set up GitHub Actions CI (ruff, pytest, lint, build).
-- Containerized all services with Docker Compose and provided Nginx configuration for production.
+### Nhược điểm
+- **Phụ thuộc Gemini:** Vision và chatbot cần `GOOGLE_API_KEY` còn quota; không có key thì Vision không dùng được, chatbot chỉ trả lời dự phòng. SDK `google-generativeai` đã ngừng phát triển (vẫn chạy), chưa chuyển sang `google-genai`.
+- **Chưa đo độ chính xác Vision:** kết quả phụ thuộc model; mới kiểm thử thủ công trên vài ảnh mẫu.
+- **Token lưu trong `localStorage`:** có rủi ro XSS; production nên dùng cookie `HttpOnly` cho refresh token.
+- **Thiếu quên mật khẩu và xác thực email** (chưa có dịch vụ gửi email).
+- **Chưa triển khai công khai:** có sẵn `docker-compose.prod.yml` và cấu hình Nginx nhưng chưa có bản demo trực tuyến.
+- **Chưa có quét mã vạch** và một số trang frontend lớn (kế hoạch ăn, AI) chưa được tách nhỏ.
+- **Nước uống** tính theo ngày UTC, chưa theo múi giờ người dùng.
+- Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
 
 ---
 
-## Hạn chế đã biết
+## Nhóm phát triển
 
-- Chưa có quên mật khẩu hoặc xác thực email (backend chưa gửi được email nên các trang này đã được gỡ).
-- Token lưu trong `localStorage`: thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
-- Tính năng AI cần `GOOGLE_API_KEY` hợp lệ và còn quota. **Độ chính xác nhận diện của Vision chưa được đo** và phụ thuộc model Gemini đang dùng.
-- Dự án dùng SDK `google-generativeai`, Google đã ngừng phát triển SDK này (vẫn chạy được); chưa chuyển sang `google-genai`.
-- Nước uống tính theo ngày UTC, chưa theo múi giờ người dùng.
-- Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
+Dự án do 3 người thực hiện, mỗi người một mảng, làm trên các nhánh riêng (`feature/backend-setup`, `feature/web-setup`, `feature/mobile-setup`):
+
+| Phần | Người thực hiện |
+|---|---|
+| Backend (API, cơ sở dữ liệu, bảo mật, dịch vụ AI) | CongThang213 |
+| Giao diện web | thành viên 2 |
+| Ứng dụng mobile | thành viên 3 |
+
+Ứng dụng mobile không nằm trong nhánh `main` hiện tại.
 
 ---
 
