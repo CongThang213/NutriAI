@@ -1,393 +1,284 @@
-# 🥗 NutriAI — Intelligent Vietnamese Nutrition & Meal Planning Platform
+# 🥗 NutriAI — Nền tảng dinh dưỡng & lập kế hoạch ăn uống cho người Việt
 
-> **Full-Stack AI-Powered Nutrition Management System tailored for Vietnamese Culinary Habits.**  
-> Features **Computer Vision Food Recognition**, **RAG-based AI Nutritionist**, **Smart Meal Planner**, **Automated Grocery List Aggregator**, and **Multi-Tenant Security Architecture**.
+> Ứng dụng web full-stack theo dõi dinh dưỡng cho món ăn Việt: nhật ký ăn uống, nhận diện món từ ảnh (Gemini Vision), trợ lý dinh dưỡng RAG (Qdrant + Gemini), thực đơn 7 ngày và danh sách đi chợ tự tổng hợp. Đồ án tốt nghiệp.
 
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React 19](https://img.shields.io/badge/React-19.2+-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Redis](https://img.shields.io/badge/Redis-7.0+-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io)
-[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-E84393?style=flat&logo=qdrant&logoColor=white)](https://qdrant.tech)
-[![Gemini AI](https://img.shields.io/badge/Google_Gemini-2.0_Flash-4285F4?style=flat&logo=google&logoColor=white)](https://ai.google.dev)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io)
+[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-E84393?style=flat)](https://qdrant.tech)
+[![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?style=flat&logo=google&logoColor=white)](https://ai.google.dev)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com)
-[![Tests Passing](https://img.shields.io/badge/Pytest-171%20Passed-success?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org)
 [![CI](https://github.com/CongThang213/NutriAI/actions/workflows/ci.yml/badge.svg)](https://github.com/CongThang213/NutriAI/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
 
-## 📌 Table of Contents
+## Mục lục
 
-- [Overview & Problem Statement](#-overview--problem-statement)
-- [Key Features](#-key-features)
-- [System Architecture](#-system-architecture)
-- [Engineering Highlights](#-engineering-highlights)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Quick Start Guide](#-quick-start-guide)
-- [Testing & Quality Assurance](#-testing--quality-assurance)
-- [Security & Production Readiness](#-security--production-readiness)
-- [CV / Resume Project Descriptions](#-cv--resume-project-descriptions)
-- [License & Acknowledgements](#-license--acknowledgements)
-
----
-
-## 🌟 Overview & Problem Statement
-
-Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It) are tailored for Western diets and struggle with:
-1. **Vietnamese Culinary Complexity:** Traditional multi-ingredient composite dishes (Phở bò, Bún chả, Cơm tấm, Canh chua) without standardized portion metrics.
-2. **Dialect & Regional Synonyms:** Regional variations in ingredient names (e.g., *thịt lợn* vs *thịt heo*, *quả dứa* vs *trái thơm*, *ngô* vs *bắp*) causing high search failure rates.
-3. **Manual Planning Overhead:** Disconnect between daily macro goals, weekly meal planning, and fragmented grocery shopping lists.
-
-**NutriAI** solves these challenges by combining a curated **database of 695 Vietnamese foods and 315 recipes** with modern AI technologies:
-* **Gemini Vision**: Rapid food identification and portion estimation from dining photos.
-* **Qdrant Vector RAG**: Grounded AI Nutritionist chatbot that personalizes advice based on current user goals, TDEE, and daily caloric deficit/surplus.
-* **Automated Meal & Grocery Workflow**: Generates balanced 7-day meal plans and automatically aggregates, deduplicates, and converts ingredients into an organized grocery checklist.
+- [Giới thiệu](#giới-thiệu)
+- [Tính năng](#tính-năng)
+- [Ảnh chụp màn hình](#ảnh-chụp-màn-hình)
+- [Kiến trúc](#kiến-trúc)
+- [Công nghệ](#công-nghệ)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Chạy thử](#chạy-thử)
+- [Kiểm thử](#kiểm-thử)
+- [Bảo mật](#bảo-mật)
+- [Mô tả cho CV](#mô-tả-cho-cv)
+- [Hạn chế đã biết](#hạn-chế-đã-biết)
+- [Giấy phép](#giấy-phép)
 
 ---
 
-## ✨ Key Features
+## Giới thiệu
 
-### 1. 🍽️ Vietnamese Nutrition Database & Food Logger
-* **Verified Database:** 695 Vietnamese foods & 315 recipes with comprehensive macro breakdowns (Calories, Protein, Carbs, Fat, Sodium, Fiber).
-* **Fuzzy NLP Matcher:** Handles regional Vietnamese synonyms, diacritics removal, and preparation styles.
-* **Daily Journal:** Tracks breakfast, lunch, dinner, snack, and water intake with live macro progress bars against active goals.
+Các ứng dụng theo dõi dinh dưỡng phổ biến được thiết kế cho khẩu phần phương Tây, nên gặp ba vấn đề với món Việt:
 
-### 2. 📸 AI Vision Food Analysis
-* Upload food photos to identify dishes, detect constituent ingredients, and estimate portion sizes.
-* Powered by Google Gemini Vision with structured JSON validation and automated fallback.
+1. **Món nhiều thành phần** (phở bò, bún chả, cơm tấm, canh chua) không có khẩu phần chuẩn.
+2. **Từ ngữ vùng miền** (*thịt lợn* / *thịt heo*, *ngô* / *bắp*, *dứa* / *thơm*) làm tìm kiếm thất bại.
+3. **Mục tiêu, thực đơn và đi chợ bị tách rời** nhau.
 
-### 3. 💬 RAG-Powered AI Nutritionist Chatbot
-* **Semantic Search:** Qdrant vector database indexing Vietnamese clinical nutrition literature and food composition tables.
-* **User Context Injection:** Dynamically passes user TDEE, active goal type, calories consumed today, and hydration metrics into the AI prompt.
-* **Offline Fallback Engine:** Synthesizes verified nutrition facts directly from retrieved vector documents if cloud LLM rate limits are exceeded.
-
-### 4. 🗓️ Interactive Meal Planner (M10)
-* **Visual 7-Day Scheduler:** Plan daily meals across breakfast, lunch, dinner, and snacks.
-* **Target Balancing:** Real-time calorie and macronutrient comparison against user fitness targets (Cut/Bulk/Maintenance).
-* **AI One-Click Plan Generation:** Automatically synthesizes balanced weekly plans based on dietary restrictions and prep times.
-
-### 5. 🛒 Smart Shopping List Aggregator (M11)
-* **Intelligent Aggregation:** Extracts ingredients from all planned recipes and direct food items across the meal plan.
-* **Unit Normalization & Deduplication:** Combines duplicate ingredients across multiple recipes (e.g., merging $150\text{g}$ and $200\text{g}$ beef into $350\text{g}$), converts units ($kg \rightarrow g$), and normalizes dialect terms.
-* **Market-Aisle Categorization:** Groups items into 8 traditional Vietnamese grocery sections (*Rau củ, Thịt & Trứng, Thủy hải sản, Gia vị, etc.*).
-* **Offline Persistence:** Check/uncheck purchased status with `localStorage` persistence and one-click clipboard export.
-
-### 6. 📊 Advanced Analytics & Progress Tracking (M12)
-* **Interactive Visualizations:** Built with Recharts (Calorie balance trends, Macro distribution pie charts, Weight progression curves).
-* **Multi-Period Filters:** Day, 7-Day Week, and 30-Day Month aggregation.
-* **Consistency Metrics:** Meal logging frequency, compliance rates, and calorie target adherence.
-
-### 7. ⚖️ Bi-Directional Goal ↔ Weight Synchronization (M14)
-* **Automatic Goal Update:** Logging a new weight automatically updates active user goals and re-calculates WHO BMI categories.
-* **Historical Protection:** Backdated logs are recorded historically without overwriting active goal targets.
+NutriAI giải quyết bằng cơ sở dữ liệu **695 thực phẩm và 315 công thức món Việt**, kết hợp nhận diện món từ ảnh, trợ lý hỏi đáp dinh dưỡng và quy trình thực đơn → danh sách đi chợ.
 
 ---
 
-## 🏗️ System Architecture
+## Tính năng
 
-```
-                                  ┌───────────────────────────────┐
-                                  │      Client Web Browser       │
-                                  │  (React 19 + Tailwind CSS)    │
-                                  └───────────────┬───────────────┘
-                                                  │ HTTPS / JSON
-                                                  ▼
-                                  ┌───────────────────────────────┐
-                                  │   Reverse Proxy / Web Server  │
-                                  │      Nginx (Port 80/443)      │
-                                  └───────┬───────────────┬───────┘
-                                          │               │
-                         /api/v1/* (REST) │               │ /ai/* (Vision/Chat)
-                                          ▼               ▼
-                      ┌──────────────────────┐  HTTP   ┌──────────────────────┐
-                      │     Backend API      ├────────►│     AI Service       │
-                      │  FastAPI (Port 8000) │◄────────┤  FastAPI (Port 8001) │
-                      └──────────┬───────────┘         └──────────┬───────────┘
-                                 │                                │
-            ┌────────────────────┼────────────────────┐           │
-            │                    │                    │           │
-            ▼                    ▼                    ▼           ▼
-   ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐ ┌─────────────────┐
-   │   PostgreSQL    │  │   Redis 7.0     │  │  Qdrant Vector  │ │  Google Gemini  │
-   │  (Relational)   │  │ (Cache & Tokens)│  │ (RAG Embeddings)│ │  (Vision & LLM) │
-   │   Port: 5432    │  │   Port: 6379    │  │   Port: 6333    │ │   Cloud API     │
-   └─────────────────┘  └─────────────────┘  └─────────────────┘ └─────────────────┘
+**Nhật ký & mục tiêu**
+- Tra cứu 695 thực phẩm, 315 công thức; tìm kiếm chịu được dấu, từ đồng nghĩa vùng miền.
+- Nhật ký 4 bữa (sáng, trưa, tối, phụ) và theo dõi nước uống; Dashboard có vòng calo, thanh macro, hiệu ứng khen khi đạt mục tiêu.
+- Mục tiêu (giảm cân, tăng cơ, duy trì): tự tính BMR, TDEE, calo và macro mục tiêu từ hồ sơ. Ghi cân nặng mới sẽ cập nhật mục tiêu đang hoạt động; log cân nặng ngày cũ chỉ lưu lịch sử.
+
+**AI**
+- **Vision:** gửi ảnh món ăn, Gemini nhận diện món, thành phần và độ tin cậy; hệ thống đối chiếu với công thức/thực phẩm trong database để lấy dinh dưỡng và các mức khẩu phần. Kết quả được cache trong Redis 24 giờ.
+- **Chatbot RAG:** câu hỏi được nhúng bằng mô hình cục bộ (all-MiniLM-L6-v2), tìm tài liệu trong Qdrant, rồi Gemini trả lời kèm ngữ cảnh cá nhân (mục tiêu, calo còn lại hôm nay, lượng nước) và trích nguồn. Khi Gemini lỗi hoặc hết quota, chat trả lời dự phòng bằng nội dung tài liệu đã truy xuất.
+
+**Kế hoạch & đi chợ**
+- Lập thực đơn 7 ngày (thủ công hoặc tự sinh), so sánh calo/macro với mục tiêu.
+- Danh sách đi chợ gộp nguyên liệu trùng giữa nhiều công thức, quy đổi đơn vị, chia 8 nhóm quầy chợ; trạng thái đã mua lưu trong `localStorage`.
+
+**Thống kê & quản trị**
+- Biểu đồ xu hướng calo, tỷ lệ macro, cân nặng theo ngày/tuần/tháng (Recharts).
+- Trang `/admin`: thống kê, quản lý người dùng (khóa, xóa, cấp/thu hồi admin), thực phẩm (thêm/sửa/xóa mềm), công thức (thêm/sửa/xóa). Mọi API admin được kiểm tra quyền ở backend.
+
+---
+
+## Ảnh chụp màn hình
+
+Chụp từ bản chạy thật với tài khoản demo (`scripts/seed_demo_user.py`: hồ sơ, mục tiêu giảm cân, 15 ngày nhật ký, kế hoạch ăn 7 ngày). Ảnh AI Vision và Chatbot là kết quả thật từ Gemini.
+
+| | |
+|---|---|
+| **Dashboard**<br>![Dashboard](docs/screenshots/02-dashboard.png) | **Nhật ký dinh dưỡng**<br>![Food log](docs/screenshots/03-food-log.png) |
+| **Thống kê**<br>![Stats](docs/screenshots/04-stats.png) | **Kế hoạch ăn 7 ngày**<br>![Meal plan](docs/screenshots/05-meal-plan.png) |
+| **Danh sách đi chợ**<br>![Shopping list](docs/screenshots/06-shopping-list.png) | **Mục tiêu**<br>![Goals](docs/screenshots/07-goals.png) |
+| **Tra cứu thực phẩm**<br>![Foods](docs/screenshots/08-foods.png) | **Công thức**<br>![Recipes](docs/screenshots/09-recipes.png) |
+| **AI Vision**<br>![AI Vision](docs/screenshots/15-ai-vision.png) | **Chatbot RAG**<br>![AI Chat](docs/screenshots/16-ai-chat.png) |
+| **Quản trị — người dùng**<br>![Admin users](docs/screenshots/12-admin-users.png) | **Quản trị — thực phẩm**<br>![Admin foods](docs/screenshots/13-admin-foods.png) |
+
+---
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    FE["Frontend<br/>React 19 + Vite"]
+    BE["Backend API<br/>FastAPI :8000"]
+    AI["AI Service<br/>FastAPI :8001"]
+    PG[("PostgreSQL")]
+    RD[("Redis")]
+    QD[("Qdrant")]
+    GM["Google Gemini"]
+
+    FE -- "/api/v1/*" --> BE
+    FE -- "Vision, tra cứu" --> AI
+    BE -- "chat (chuyển tiếp JWT)" --> AI
+    AI -- "xác thực, dữ liệu người dùng" --> BE
+    BE --> PG
+    BE --> RD
+    AI --> RD
+    AI --> QD
+    AI --> GM
 ```
 
----
-
-## 🔬 Engineering Highlights
-
-| Component | Technical Implementation | Impact / Outcome |
-| :--- | :--- | :--- |
-| **RAG Pipeline** | Qdrant vector database + Local embedding service + Context injection | Provides clinical-grade nutrition answers with zero generic hallucinations. |
-| **Vietnamese NLP Matcher** | Custom regex cleaning, diacritic stripping, and regional synonym canonicalization | Enables instant ingredient search tolerant of regional dialects (*thịt lợn* $\leftrightarrow$ *thịt heo*). |
-| **Ingredient Aggregator** | Hash-key based aggregation algorithm with unit conversion ($kg \leftrightarrow g$) | Consolidates complex multi-recipe grocery requirements into an organized shopping list. |
-| **Auth & Token Security** | JWT with unique UUID `jti`, Redis token blacklist on logout, refresh token rotation | Prevents replay attacks, invalidates compromised tokens immediately upon logout or password change. |
-| **Concurrency & Isolation** | Alembic migrations, database soft-deletes, multi-tenant IDOR ownership verification | Strict tenant isolation tested against malicious cross-user resource access. |
-| **Automated Testing** | 171 Pytest unit & integration tests, ESLint + Vite build, GitHub Actions CI | All 171 tests pass; CI runs backend tests and frontend lint/build on every push and PR. |
+- Backend là nguồn dữ liệu duy nhất (PostgreSQL); AI service không giữ dữ liệu người dùng và xác thực bằng cách gọi lại `GET /api/v1/auth/me` của backend với JWT được chuyển tiếp.
+- Frontend gọi trực tiếp AI service cho Vision; chatbot đi qua backend để lưu lịch sử.
+- Chi tiết các luồng (token, RAG, Vision, mô hình dữ liệu, triển khai): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
-## 🛠️ Tech Stack
+## Công nghệ
 
-### Frontend Application
-* **Framework:** React 19, Vite 7
-* **Routing & State:** React Router DOM v7, React Hook Form
-* **Styling & Icons:** Tailwind CSS v3, Lucide React
-* **Data Visualization:** Recharts v3
-* **HTTP Client:** Axios (Custom interceptors with token auto-refresh & central error handler)
+| Lớp | Công nghệ |
+|---|---|
+| Frontend | React 19, Vite 7, React Router 7, Tailwind CSS 3, Recharts, Axios (interceptor tự làm mới token), Vitest |
+| Backend | FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, JWT (python-jose), bcrypt, SlowAPI, HTTPX, pytest |
+| AI | Google Gemini (`google-generativeai`), Qdrant, sentence-transformers (all-MiniLM-L6-v2, 384 chiều) |
+| Hạ tầng | PostgreSQL 15, Redis 7, Docker Compose, Nginx, GitHub Actions |
 
-### Backend API & Services
-* **Framework:** FastAPI (Python 3.11), Uvicorn (Multi-worker)
-* **ORM & Migrations:** SQLAlchemy 2.0, Alembic
-* **Security & Auth:** Python-Jose (JWT), Passlib (Bcrypt 12 rounds), SlowAPI (Rate Limiting)
-* **Validation:** Pydantic v2
-* **HTTP Async Client:** HTTPX
-
-### AI & Vector Infrastructure
-* **LLM & Vision:** Google Gemini 2.0 Flash / Gemini 2.5 Flash
-* **Vector Database:** Qdrant (HNSW index, cosine distance)
-* **Caching & Revocation:** Redis 7.0 Alpine
-
-### DevOps & Containerization
-* **Orchestration:** Docker, Docker Compose
-* **Web Server:** Nginx Alpine (Custom SPA routing fallback & gzip compression)
-* **Database Engine:** PostgreSQL 15 Alpine
+Model Gemini cấu hình qua `GEMINI_MODEL` / `GEMINI_VISION_MODEL` (mặc định `gemini-3.5-flash-lite`).
 
 ---
 
-## 📂 Project Structure
+## Cấu trúc thư mục
 
 ```
 NutriAI/
-├── ai_services/                 # Dedicated AI Microservice
-│   ├── app/
-│   │   ├── prompts/             # System prompts for vision & RAG
-│   │   ├── routes/              # /chat, /vision endpoints
-│   │   └── services/            # Embedding, retrieval & LLM pipeline
-│   ├── Dockerfile               # Container definition for AI service
-│   └── requirements.txt
-├── backend/                     # Core Business Logic & REST API
-│   ├── alembic/                 # Database migrations
-│   ├── app/
-│   │   ├── models/              # SQLAlchemy models (User, Food, MealPlan, etc.)
-│   │   ├── routes/              # API routers (auth, food, meal_plan, analytics)
-│   │   ├── schemas/             # Pydantic v2 schemas
-│   │   ├── services/            # Business services (generator, token blacklist)
-│   │   └── utils/               # Security, dependencies, rate limiters
-│   ├── tests/                   # 171 Automated Unit & Integration Tests
-│   ├── Dockerfile               # Multi-stage production Dockerfile (non-root appuser)
-│   └── entrypoint.sh            # Auto-migration & server startup
-├── web_app/                     # Modern React 19 Frontend SPA
-│   ├── src/
-│   │   ├── api/                 # Axios clients for all backend modules
-│   │   ├── components/          # Reusable UI & modal components
-│   │   ├── pages/               # Dashboard, PlanPage, StatsPage, ShoppingListPage
-│   │   └── utils/               # Date & formatting helpers
-│   ├── Dockerfile               # Multi-stage Node build -> Nginx serve
-│   ├── nginx.conf               # SPA routing & caching configuration
-│   └── package.json
-├── docker-compose.yml           # Local development multi-container orchestration
-├── docker-compose.prod.yml      # Production orchestration with isolated network
-├── .env.production.example      # Production environment configuration template
-└── README.md
+├── backend/            # REST API: models, routes, schemas, services, alembic, tests
+├── ai_services/        # Vision + chatbot RAG, kịch bản nạp tri thức vào Qdrant
+├── web_app/            # React SPA (pages, components, api, Dockerfile + nginx.conf)
+├── deploy/nginx/       # Cấu hình Nginx cho triển khai production
+├── docs/               # ARCHITECTURE.md, báo cáo, ảnh chụp màn hình
+├── postman/            # Postman collection
+├── docker-compose.yml  # Môi trường phát triển
+├── docker-compose.prod.yml
+└── plan.md             # Danh sách công việc và trạng thái
 ```
 
 ---
 
-## 🚀 Step-by-Step Setup Guide (Clone & Run Demo)
+## Chạy thử
 
-Hướng dẫn chi tiết dành cho nhà tuyển dụng, thầy cô hoặc lập trình viên muốn clone mã nguồn từ GitHub về máy để chạy thử nghiệm và kiểm tra đồ án:
+### Yêu cầu
+- Docker Desktop đang chạy
+- Node.js 20+ và npm
+- Google Gemini API key ([Google AI Studio](https://aistudio.google.com/apikey)); không có key vẫn chạy được, riêng Vision không dùng được và chatbot trả lời dự phòng.
 
-### 📋 Điều kiện tiên quyết (Prerequisites)
-* **Docker Desktop** đã cài đặt và đang chạy ([Tải Docker](https://docs.docker.com/get-docker/))
-* **Node.js 20+** & **npm** (để chạy giao diện Frontend)
-* **Google Gemini API Key** (Miễn phí tại [Google AI Studio](https://aistudio.google.com/))
+### Các bước
 
----
-
-### 💻 Hướng dẫn chạy thử nghiệm chi tiết (5 bước)
-
-#### Bước 1: Clone mã nguồn về máy
 ```bash
+# 1. Clone
 git clone https://github.com/CongThang213/NutriAI.git
 cd NutriAI
-```
 
-#### Bước 2: Thiết lập biến môi trường
-Tạo file `.env` từ file mẫu có sẵn:
-```bash
-# Trên Linux/macOS:
-cp .env.example .env
+# 2. Tạo file môi trường rồi điền GOOGLE_API_KEY
+cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .env
 
-# Trên Windows PowerShell:
-Copy-Item .env.example .env
-```
-> **Lưu ý:** Mở file `.env` vừa tạo và điền khóa `GOOGLE_API_KEY=AIzaSy...` của bạn để kích hoạt tính năng nhận diện ảnh đĩa ăn (Vision) và Chatbot dinh dưỡng (RAG).
-
-#### Bước 3: Khởi động toàn bộ hạ tầng Backend & Database (Docker Compose)
-Chạy lệnh duy nhất để khởi động các dịch vụ chính (5 container; PgAdmin và Redis Commander là tùy chọn qua `--profile tools`):
-```bash
+# 3. Khởi động backend, AI service, PostgreSQL, Redis, Qdrant
 docker compose up -d --build
-```
-Hệ thống sẽ tự động khởi động:
-* **PostgreSQL (5433 trên máy host, 5432 trong mạng Docker):** Tự động migrate schema (`alembic upgrade head`) và **tự động nạp dữ liệu mẫu (695 thực phẩm, 315 công thức) nếu database còn trống** (`AUTO_SEED=true`, chỉ dành cho môi trường dev).
-* **Redis (6379):** Cache phiên làm việc và Token Blacklist.
-* **Qdrant (6333):** Vector database phục vụ tìm kiếm ngữ nghĩa RAG.
-* **NutriAI Backend (8000):** FastAPI REST API.
-* **NutriAI AI Service (8001):** Microservice nhận diện ảnh & sinh gợi ý thực đơn.
 
-Kiểm tra trạng thái các container:
-```bash
-docker ps
-```
-
-#### Bước 4: Khởi động giao diện Web (Frontend)
-Mở một cửa sổ Terminal mới và chạy:
-```bash
+# 4. Khởi động giao diện
 cd web_app
 npm install
 npm run dev
 ```
-Mở trình duyệt truy cập: **[http://localhost:5173](http://localhost:5173)**.
 
-#### Bước 5: Trải nghiệm tính năng (Demo Flow)
-1. **Đăng ký tài khoản mới** tại trang `/register` hoặc sử dụng tài khoản admin mẫu:
-   * **Email:** `admin@nutriai.com` | **Mật khẩu:** `Admin123!` (tài khoản admin do script seed tạo, **chỉ dùng cho dev/demo**)
-2. **Thiết lập mục tiêu (Goals):** Chọn mục tiêu (Giảm mỡ/Tăng cơ/Duy trì), nhập chiều cao, cân nặng để hệ thống tự tính chỉ số TDEE, BMR và BMI chuẩn WHO.
-3. **Tra cứu thực phẩm & Công thức:** Duyệt kho 695 thực phẩm Việt, tìm kiếm theo nguyên liệu vùng miền (*thịt lợn* $\leftrightarrow$ *thịt heo*).
-4. **Nhật ký ăn uống (Food Log):** Thêm món ăn vào bữa sáng, trưa, tối và theo dõi thanh calo/macro trực quan.
-5. **Kế hoạch ăn uống (Meal Plan):** Tự lên thực đơn 7 ngày hoặc bấm nút **"AI Sinh thực đơn thông minh"**.
-6. **Danh sách mua sắm (Shopping List):** Bấm "Đi chợ", hệ thống tự động gộp nguyên liệu trùng lặp và chia thành các quầy chợ Việt Nam.
-7. **Hỏi đáp chuyên gia dinh dưỡng (AI Chatbot):** Hỏi các câu hỏi như *"Bữa trưa nay tôi nên ăn gì để đạt đủ 50g protein?"* để kiểm chứng RAG.
+Mở **http://localhost:5173**. Lần đầu khởi động, database trống nên được migrate và nạp dữ liệu mẫu tự động (695 thực phẩm, 315 công thức; chỉ ở môi trường dev, `AUTO_SEED=true`).
 
----
+> Sau khi sửa `.env`, chạy `docker compose up -d --force-recreate ai_service` (hoặc `backend`). `docker restart` không nạp lại `.env`.
 
-### 🌐 Các đường dẫn quản trị hữu ích
+### Tài khoản (chỉ dùng cho dev/demo)
 
-| Dịch vụ | Địa chỉ truy cập | Ghi chú |
-| :--- | :--- | :--- |
-| **Giao diện Web App** | [http://localhost:5173](http://localhost:5173) | Frontend React 19 SPA |
-| **Backend Swagger API** | [http://localhost:8000/docs](http://127.0.0.1:8000/docs) | Tài liệu kiểm thử REST API |
-| **AI Microservice API** | [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs) | OpenAPI của AI Vision & RAG |
-| **PgAdmin (Quản lý DB)** | [http://127.0.0.1:5050](http://127.0.0.1:5050) | Chỉ chạy với `docker compose --profile tools up -d`; tài khoản `PGADMIN_EMAIL`/`PGADMIN_PASSWORD` trong `.env` |
-| **Redis Commander** | [http://127.0.0.1:8081](http://127.0.0.1:8081) | Cùng profile `tools`; xem Token Blacklist |
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Admin | `admin@nutriai.com` | `Admin123!` |
+| Người dùng demo (có dữ liệu mẫu) | `demo@nutriai.com` | `Demo123!` |
 
----
+Tạo tài khoản demo với dữ liệu 15 ngày (backend phải đang chạy):
 
-> **Lưu ý (Windows):** nếu `localhost:8000/docs` không mở được, hãy dùng `127.0.0.1` như bảng trên. Một số máy phân giải `localhost` sang IPv6 (`::1`) nên kết nối bị treo.
-
-### 🌱 Nạp dữ liệu mẫu thủ công
-Docker dev tự seed khi DB trống. Để chạy lại (an toàn, idempotent) hoặc seed trên DB khác:
 ```bash
-docker exec -e PYTHONPATH=/app nutriai_backend python -m scripts.seed_all
-# Thêm cờ: --no-admin (bỏ tài khoản admin) | --with-test-users
+docker exec -e PYTHONPATH=/app nutriai_backend python -m scripts.seed_demo_user
 ```
-Tắt tự seed bằng `AUTO_SEED=false` trong `.env`. Ở production `AUTO_SEED`/`SEED_ADMIN` bị chặn; tạo admin đầu tiên thủ công với mật khẩu riêng (xem `.env.production.example`). Trong compose dev, mọi cổng chỉ mở trên `127.0.0.1`.
 
-### 🛡️ Trang quản trị
-Đăng nhập bằng tài khoản admin rồi mở `/admin` (hoặc mục **Quản trị** trên thanh điều hướng): thống kê người dùng, quản lý người dùng (khóa/mở khóa, xóa), danh mục thực phẩm (xem, tìm, thêm — form có hướng dẫn và ví dụ mẫu), công thức (thêm với dinh dưỡng tự tính từ nguyên liệu, duyệt, xóa). Người dùng thường bị chuyển về dashboard; mọi API admin còn được kiểm tra quyền ở backend.
+### Địa chỉ hữu ích
 
----
+| Dịch vụ | Địa chỉ |
+|---|---|
+| Web app | http://localhost:5173 |
+| Backend Swagger | http://127.0.0.1:8000/docs |
+| AI service Swagger | http://127.0.0.1:8001/docs |
+| PgAdmin, Redis Commander (tùy chọn) | `docker compose --profile tools up -d`, cổng 5050 và 8081 |
 
-### 🛑 Dừng hệ thống khi kết thúc
+> Windows: nếu `localhost` bị treo, dùng `127.0.0.1` (một số máy phân giải `localhost` sang IPv6). PostgreSQL trên máy host dùng cổng **5433**.
+
+### Dữ liệu mẫu thủ công
+```bash
+docker exec -e PYTHONPATH=/app nutriai_backend python -m scripts.seed_all   # an toàn, chạy lại được
+```
+Ở production, `AUTO_SEED`/`SEED_ADMIN` bị chặn; tạo admin đầu tiên thủ công với mật khẩu riêng (xem `.env.production.example`). Triển khai production dùng `docker-compose.prod.yml` và `deploy/nginx/`.
+
+### Dừng hệ thống
 ```bash
 docker compose down
 ```
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## Kiểm thử
 
-The codebase includes an extensive suite of automated unit, integration, and end-to-end regression tests.
+| Phần | Số test | Lệnh |
+|---|---|---|
+| Backend (pytest) | 173 | xem bên dưới |
+| AI service (pytest, chạy offline không cần key) | 23 | `cd ai_services && python -m pytest -q` |
+| Frontend (Vitest) | 36 | `cd web_app && npm test` |
 
-### 1. Run Backend Automated Test Suite (171 Tests)
-Các test dùng PostgreSQL thật và cần dữ liệu đã seed. Hãy chạy trên **một database riêng**, không dùng DB dev:
+Test backend dùng PostgreSQL thật và cần dữ liệu đã seed, nên chạy trên **database riêng**, không dùng DB dev:
+
 ```bash
 docker exec nutriai_postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE nutriai_testdb"'
 docker exec -u root nutriai_backend pip install -r requirements-dev.txt
 U=postgresql://nutriai_user:nutriai_pass_dev@postgres:5432/nutriai_testdb
 docker exec -e DATABASE_URL=$U -e TEST_DATABASE_URL=$U -e PYTHONPATH=/app nutriai_backend \
   sh -c 'alembic upgrade head && python -m scripts.seed_all && python -m pytest -q'
+docker exec nutriai_postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE nutriai_testdb"'
 ```
-*Result: **171 passed in ~30s** (Auth, IDOR isolation, Meal Planning, Shopping List, Analytics, RAG Chat, Weight Sync, Upload security).*
 
-### 2. Continuous Integration
-`.github/workflows/ci.yml` chạy trên mỗi push/PR: migrate + seed + pytest backend (Postgres, Redis), pytest AI service (offline, không cần Gemini key) và `npm run lint` + `npm test` + `npm run build` cho frontend.
+Các nhóm test chính: xác thực và xoay vòng token, cô lập dữ liệu giữa người dùng (IDOR), quản trị, kế hoạch ăn và danh sách đi chợ, thống kê, đồng bộ mục tiêu - cân nặng, upload, chat. Có test hồi quy cho hai lỗi tìm thấy khi dùng dữ liệu demo: thống kê đếm cả bản ghi đã xóa mềm và nước uống không được lưu.
 
-### 3. Frontend tests (Vitest + Testing Library)
-```bash
-cd web_app
-npm test
-```
-*36 tests: token storage, tự động refresh token (axios interceptor), route guard `RequireAuth`/`RequireAdmin`, trang quản lý người dùng admin, form thêm/sửa thực phẩm.*
-
-### 4. Verify Frontend Production Build
-```bash
-cd web_app
-npm run build
-```
-*Validates static asset compilation and module bundling via Vite.*
+**CI** (`.github/workflows/ci.yml`) chạy trên mỗi push/PR: backend (migrate, seed, ruff, pytest), AI service (ruff, pytest), frontend (lint, test, build).
 
 ---
 
-## 🔒 Security & Production Readiness
+## Bảo mật
 
-* **Zero Leaked Secrets:** Environment files (`.env`, `.env.production`) are excluded via `.gitignore`.
-* **Token Blacklisting & Rotation:** Revoked access tokens and used refresh tokens are invalidated in Redis with exact TTL expiration.
-* **UUID JTI Claims:** Every issued token possesses an RFC-4122 unique identifier to prevent hash collision.
-* **Multi-Tenant Protection (IDOR Defense):** All database read/write queries verify user ID ownership against the authenticated JWT context.
-* **Rate Limiting:** SlowAPI protects sensitive endpoints (login, registration, password change) against brute-force attacks.
-* **Automated Migrations:** Database schema updates run automatically at container startup via `alembic upgrade head`.
-
----
-
-## 📄 CV / Resume Project Descriptions
-
-You can directly copy and paste the following descriptions into your CV, Resume, or LinkedIn profile:
-
-### 🇻🇳 Tiếng Việt (Dành cho CV tiếng Việt)
-
-**NutriAI — Nền tảng Dinh dưỡng & Lập Kế hoạch Ăn uống Thông minh (Đồ án Tốt nghiệp)**  
-*Full-Stack Developer & AI Engineer* | *Công nghệ: React 19, FastAPI, PostgreSQL, Redis, Qdrant, Docker, Google Gemini*
-
-* Thiết kế và phát triển hệ thống web theo kiến trúc microservices hỗ trợ theo dõi dinh dưỡng và lập thực đơn khoa học cho người Việt với cơ sở dữ liệu gồm 695 thực phẩm và 315 công thức nấu ăn.
-* Xây dựng trợ lý ảo dinh dưỡng áp dụng kỹ thuật **RAG (Retrieval-Augmented Generation)** với cơ sở dữ liệu vector **Qdrant**, tích hợp ngữ cảnh cá nhân hóa (TDEE, calo đã nạp, mục tiêu cân nặng) và cơ chế trích xuất dự phòng khi quá tải quota.
-* Phát triển thuật toán tổng hợp danh sách đi chợ thông minh: tự động gộp nguyên liệu trùng lặp từ nhiều công thức, chuẩn hóa đơn vị đo lường ($kg \rightarrow g$) và xử lý từ đồng nghĩa vùng miền tiếng Việt (*thịt lợn* $\leftrightarrow$ *thịt heo*).
-* Thiết lập hệ thống bảo mật xác thực chuyên sâu với **JWT (JTI claims)**, cơ chế xoay vòng Refresh Token (**Token Rotation**), ngăn chặn Replay Attack và thu hồi phiên đăng xuất tức thì thông qua **Redis Blacklist**.
-* Viết và duy trì bộ kiểm thử tự động toàn diện đạt **171 Pytest passed** (có test cô lập dữ liệu đa người dùng chống IDOR) cùng pipeline CI GitHub Actions.
-* Đóng gói toàn bộ hệ thống gồm 7 container bằng **Docker Compose**, cấu hình Nginx reverse proxy với tính năng SPA routing fallback và nén Gzip.
+- **Xác thực:** JWT (access 15 phút, refresh 7 ngày), mỗi token có `jti` riêng. Refresh token được **xoay vòng**: token đã dùng bị đưa vào blacklist Redis nên không phát lại được. Đăng xuất đưa access token vào blacklist đến khi hết hạn.
+- **Phân quyền:** quyền admin kiểm tra ở backend; giao diện chỉ ẩn/hiện thêm.
+- **Cô lập dữ liệu:** dữ liệu cá nhân luôn lọc theo `user_id` lấy từ JWT, không nhận từ client; AI service cũng không tin `user_id` do client gửi. Có test chống truy cập chéo.
+- **Giới hạn tần suất** (SlowAPI): đăng ký, đăng nhập, làm mới token.
+- **Cấu hình production:** từ chối khởi động nếu `CORS_ORIGINS` chứa `*`; chặn seed tài khoản mặc định.
+- **Upload:** kiểm tra kiểu và kích thước tệp, chỉ admin được upload ảnh thực phẩm.
+- Tệp `.env` nằm trong `.gitignore`.
 
 ---
 
-### 🇬🇧 English (For International / English CV)
+## Mô tả cho CV
 
-**NutriAI — Intelligent Vietnamese Nutrition & Meal Planning Platform (Capstone Project)**  
-*Full-Stack & AI Engineer* | *Tech Stack: React 19, FastAPI, PostgreSQL, Redis, Qdrant Vector DB, Docker, Gemini AI*
+### Tiếng Việt
 
-* Architected and implemented a full-stack nutrition platform tailored for Vietnamese culinary dishes, featuring a database of 695 foods and 315 recipes.
-* Developed an AI Nutritionist using **RAG (Retrieval-Augmented Generation)** over **Qdrant Vector DB** and Google Gemini, dynamically enriching prompts with real-time user metrics (TDEE, daily consumed calories, hydration).
-* Engineered a smart grocery list aggregator that deduplicates cross-recipe ingredients, standardizes metric units, and resolves Vietnamese regional synonyms using NLP heuristics.
-* Hardened authentication security by implementing **JWT with unique `jti` claims**, **Refresh Token Rotation**, anti-replay attack protection, and distributed token blacklisting on logout using **Redis**.
-* Implemented a comprehensive automated test suite of **171 Pytest unit & integration tests** (including cross-tenant IDOR checks) with a GitHub Actions CI pipeline.
-* Containerized the multi-service architecture using **Docker & Docker Compose**, optimizing production images via multi-stage builds and deploying Nginx with SPA routing fallback.
+**NutriAI — Nền tảng dinh dưỡng & lập kế hoạch ăn uống cho người Việt (Đồ án tốt nghiệp)**
+*Full-Stack Developer* | React 19, FastAPI, PostgreSQL, Redis, Qdrant, Docker, Google Gemini
+
+- Xây dựng web app theo dõi dinh dưỡng với cơ sở dữ liệu 695 thực phẩm và 315 công thức món Việt, gồm nhật ký ăn uống, mục tiêu (BMR/TDEE), thống kê, thực đơn 7 ngày và danh sách đi chợ tự gộp nguyên liệu.
+- Tích hợp trợ lý dinh dưỡng **RAG** (Qdrant, embedding cục bộ, Gemini) có ngữ cảnh cá nhân hóa và cơ chế trả lời dự phòng khi hết quota; nhận diện món từ ảnh bằng Gemini Vision, đối chiếu với database và cache bằng Redis.
+- Thiết kế xác thực JWT với `jti`, xoay vòng refresh token và blacklist Redis; kiểm soát truy cập theo người dùng và có test chống IDOR.
+- Viết 173 test backend, 23 test AI service, 36 test frontend; thiết lập CI GitHub Actions (ruff, pytest, lint, build).
+- Đóng gói bằng Docker Compose (frontend, backend, AI service, PostgreSQL, Redis, Qdrant), cấu hình Nginx cho production.
+
+### English
+
+**NutriAI — Vietnamese Nutrition & Meal Planning Platform (Capstone Project)**
+*Full-Stack Developer* | React 19, FastAPI, PostgreSQL, Redis, Qdrant, Docker, Google Gemini
+
+- Built a nutrition-tracking web app on a database of 695 Vietnamese foods and 315 recipes: food log, BMR/TDEE-based goals, analytics, 7-day meal planner, and a grocery list that merges duplicate ingredients across recipes.
+- Integrated a **RAG** nutrition assistant (Qdrant, local embeddings, Gemini) with per-user context and a fallback answer path when the LLM quota is exhausted; added photo-based dish recognition with Gemini Vision, database matching, and Redis caching.
+- Designed JWT authentication with `jti` claims, refresh-token rotation and a Redis blacklist; enforced per-user data isolation, covered by cross-tenant (IDOR) tests.
+- Wrote 173 backend, 23 AI-service and 36 frontend tests; set up GitHub Actions CI (ruff, pytest, lint, build).
+- Containerized all services with Docker Compose and provided Nginx configuration for production.
 
 ---
 
-## ⚠️ Known Limitations
+## Hạn chế đã biết
 
-* **Chưa có quên mật khẩu / xác thực email qua OTP:** backend chưa tích hợp gửi email nên các trang này đã được gỡ khỏi giao diện.
-* **Token lưu trong `localStorage`:** thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
-* **Admin có thể thêm thực phẩm và công thức, nhưng chưa sửa/xóa thực phẩm** (API chưa hỗ trợ).
-* Tính năng AI (Vision, Chat RAG) cần `GOOGLE_API_KEY` hợp lệ; khi hết quota, chat dùng cơ chế trả lời dự phòng.
-* Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
+- Chưa có quên mật khẩu hoặc xác thực email (backend chưa gửi được email nên các trang này đã được gỡ).
+- Token lưu trong `localStorage`: thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
+- Tính năng AI cần `GOOGLE_API_KEY` hợp lệ và còn quota. **Độ chính xác nhận diện của Vision chưa được đo** và phụ thuộc model Gemini đang dùng.
+- Dự án dùng SDK `google-generativeai`, Google đã ngừng phát triển SDK này (vẫn chạy được); chưa chuyển sang `google-genai`.
+- Nước uống tính theo ngày UTC, chưa theo múi giờ người dùng.
+- Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
 
 ---
 
-## 📜 License & Acknowledgements
+## Giấy phép
 
-Distributed under the **MIT License**. See `LICENSE` for more information.  
-Built with passion for healthy living and modern software engineering excellence.
+Phát hành theo giấy phép **MIT**, xem tệp [LICENSE](LICENSE).

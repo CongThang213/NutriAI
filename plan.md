@@ -11,7 +11,7 @@ Chú thích: `[x]` đã xong và đã kiểm chứng, `[ ]` chưa làm.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Backend pytest | 171 test pass (139 cũ và 32 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
+| Backend pytest | 173 test pass (139 cũ và 32 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
 | Frontend lint và build | Lint sạch, build qua |
 | Seed DB trống | `python -m scripts.seed_all` cho 695 thực phẩm và 315 công thức |
 | Admin UI | Nối API thật (Dashboard, Users, Foods, Recipes) |
@@ -74,7 +74,7 @@ Môi trường dev:
 - [x] **T4. Thêm file `LICENSE` (MIT)**
   - README đang ghi MIT nhưng thiếu file.
 
-- [~] **T5. Thử clone sạch và chạy từ đầu** — chạy cuối cùng, trước khi viết README bản cuối
+- [x] **T5. Thử clone sạch và chạy từ đầu** — đã clone từ GitHub, `docker compose up --build`, admin đăng nhập, đăng ký người dùng mới, seed 695 thực phẩm / 315 công thức, frontend `npm ci` + lint + 36 test + build đều chạy. Phát hiện và sửa 2 lỗi: `entrypoint.sh` bị CRLF khi clone trên Windows (thêm `.gitattributes`), 1 thực phẩm seed chưa được duyệt (694/695 hiển thị).
   - `git clone` vào thư mục mới, `cp .env.example .env`, điền `GOOGLE_API_KEY`, `docker compose up -d --build`.
   - Xong khi: DB tự seed, đăng nhập admin được, chat và vision gọi được AI service.
 
@@ -105,7 +105,7 @@ Môi trường dev:
 - [x] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
   - Thêm bước `npm test` vào CI.
-  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 29 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
+  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 36 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
 - [x] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
@@ -156,13 +156,13 @@ Môi trường dev:
 
 ### P3 — Hoàn thiện hồ sơ (để dùng cho CV)
 
-- [ ] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin). — hoãn đến khi hoàn thiện xong project
-- [ ] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng. — hoãn đến khi hoàn thiện xong project
+- [x] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin). — đã có 14 ảnh trong `docs/screenshots/` và mục Screenshots trong README (từ tài khoản demo). đã có ảnh AI Vision và Chatbot RAG (kết quả Gemini thật, `15-ai-vision.png`, `16-ai-chat.png`). Chưa có GIF.
+- [x] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng. — đã viết `docs/ARCHITECTURE.md`; README đã trỏ tới. `docs/BAO_CAO.MD` và `WEB_APP_BUILD_GUIDE.md` chưa cập nhật.
 - [ ] **T24. Cập nhật Postman collection** theo API hiện tại (thêm các endpoint admin và uploads).
 - [ ] **T25. Triển khai demo công khai** (VPS hoặc dịch vụ miễn phí) dùng `docker-compose.prod.yml` và Nginx trong `deploy/`; ghi URL demo vào README. Dùng mật khẩu admin riêng, không dùng mật khẩu mặc định. — hoãn đến khi hoàn thiện xong project
 - [-] **T26. Đánh giá chất lượng AI** (số liệu để nói trong CV): chạy `scripts/evaluate_vision_sample_set.py`, ghi độ chính xác nhận diện, và vài ví dụ câu hỏi RAG kèm kết quả. Chỉ ghi số liệu đã đo thật. — script đã sửa lỗi mã hóa trên Windows và chạy được, nhưng Gemini trả 429 (hết credit/quota) nên chưa có số liệu hợp lệ; chạy lại khi key còn quota. Không ghi số đo lỗi vào CV.
   - Bỏ: kết quả phụ thuộc model/quota Gemini miễn phí.
-- [ ] **T27. Rà soát CV/README: mọi con số và tính năng phải kiểm chứng được** (test, số món, số công thức, "chống IDOR", "token rotation").
+- [x] **T27. Rà soát CV/README: mọi con số và tính năng phải kiểm chứng được** (test, số món, số công thức, "chống IDOR", "token rotation").
 
 ---
 

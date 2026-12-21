@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     
     # === Gemini API Configuration ===
     GOOGLE_API_KEY: str = ""  # Load from .env - no hardcoded default
-    GEMINI_MODEL: str = "gemini-2.0-flash"  # Latest flash model with vision support
-    GEMINI_VISION_MODEL: str = "gemini-flash-latest"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_VISION_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_TEMPERATURE: float = 0.4
     
     # === Image Processing Settings ===

@@ -1,3 +1,4 @@
+import copy
 from sqlalchemy.orm import Session
 from uuid import UUID
 from datetime import datetime, timezone
@@ -67,7 +68,8 @@ def import_user_memory(db: Session, user_id: UUID, knowledge, notes):
 
 
 def _normalize_knowledge(memory: UserMemory) -> dict:
-    data = memory.knowledge if isinstance(memory.knowledge, dict) else {}
+    # deepcopy: gán lại cùng một dict đã sửa tại chỗ thì SQLAlchemy không phát hiện thay đổi (JSON không tự theo dõi)
+    data = copy.deepcopy(memory.knowledge) if isinstance(memory.knowledge, dict) else {}
     if "water_tracking" not in data or not isinstance(data.get("water_tracking"), dict):
         data["water_tracking"] = {
             "daily_target_ml": DEFAULT_WATER_TARGET_ML,

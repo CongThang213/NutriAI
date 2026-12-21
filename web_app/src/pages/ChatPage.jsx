@@ -33,6 +33,18 @@ const QUICK_PROMPTS = [
   'Mỗi ngày tôi nên uống bao nhiêu lít nước?',
 ];
 
+// Hiển thị **chữ đậm** trong câu trả lời của AI (không dùng dangerouslySetInnerHTML)
+const renderBold = (text) =>
+  String(text ?? '')
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        part
+      )
+    );
+
 const ChatPage = () => {
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
@@ -159,6 +171,9 @@ const ChatPage = () => {
       // Refresh recent keywords and history
       getChatKeywordsApi({ limit: 10 })
         .then((kw) => kw?.keywords && setKeywords(kw.keywords))
+        .catch(() => {});
+      getChatHistoryApi({ limit: 15 })
+        .then((h) => Array.isArray(h) && setRecentHistory(h))
         .catch(() => {});
     } catch (err) {
       console.error('Lỗi khi gửi tin nhắn chat:', err);
@@ -287,7 +302,7 @@ const ChatPage = () => {
                       }`}
                     >
                       <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words">
-                        {msg.text}
+                        {renderBold(msg.text)}
                       </div>
 
                       {/* Bot Message Sources / Citations */}

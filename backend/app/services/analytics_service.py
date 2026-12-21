@@ -58,6 +58,7 @@ def get_nutrition_trends(
         func.count(FoodLog.log_id).label('meal_count')
     ).filter(
         FoodLog.user_id == user_id,
+        FoodLog.is_deleted == False,
         FoodLog.meal_date >= start_date,
         FoodLog.meal_date <= end_date
     ).group_by(date_field).order_by(date_field).all()
@@ -177,6 +178,7 @@ def get_macro_distribution(
         func.sum(FoodLog.calories).label('total_calories')
     ).filter(
         FoodLog.user_id == user_id,
+        FoodLog.is_deleted == False,
         FoodLog.meal_date == target_date
     ).first()
     
@@ -258,6 +260,7 @@ def get_calorie_comparison(
         func.sum(FoodLog.calories).label('actual_calories')
     ).filter(
         FoodLog.user_id == user_id,
+        FoodLog.is_deleted == False,
         FoodLog.meal_date >= start_date,
         FoodLog.meal_date <= end_date
     ).group_by(FoodLog.meal_date).order_by(FoodLog.meal_date).all()
@@ -313,6 +316,7 @@ def get_meal_patterns(
         func.avg(FoodLog.calories).label('avg_calories')
     ).filter(
         FoodLog.user_id == user_id,
+        FoodLog.is_deleted == False,
         FoodLog.meal_date >= cutoff_date
     ).group_by(FoodLog.meal_type).all()
     
@@ -430,6 +434,7 @@ def get_food_frequency(
         func.avg(FoodLog.calories).label('avg_calories')
     ).filter(
         FoodLog.user_id == user_id,
+        FoodLog.is_deleted == False,
         FoodLog.meal_date >= cutoff_date
     ).group_by(FoodLog.food_name).order_by(
         func.count(FoodLog.log_id).desc()
