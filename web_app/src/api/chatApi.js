@@ -7,7 +7,7 @@ import { authClient, getApiErrorMessage } from './httpClient';
  * @returns {Promise<Object>}
  */
 export const sendChatMessageApi = async (payload) => {
-  const response = await authClient.post('/chat/message', payload);
+  const response = await authClient.post('/api/v1/chat/message', payload);
   return response.data;
 };
 
@@ -18,7 +18,7 @@ export const sendChatMessageApi = async (payload) => {
  * @returns {Promise<Array>}
  */
 export const getChatHistoryApi = async (params = {}) => {
-  const response = await authClient.get('/chat/history', { params });
+  const response = await authClient.get('/api/v1/chat/history', { params });
   return response.data;
 };
 
@@ -29,7 +29,7 @@ export const getChatHistoryApi = async (params = {}) => {
  * @returns {Promise<Object>}
  */
 export const getChatKeywordsApi = async (params = {}) => {
-  const response = await authClient.get('/chat/keywords', { params });
+  const response = await authClient.get('/api/v1/chat/keywords', { params });
   return response.data;
 };
 
@@ -39,7 +39,7 @@ export const getChatKeywordsApi = async (params = {}) => {
  * @returns {Promise<Object>}
  */
 export const getChatHealthApi = async () => {
-  const response = await authClient.get('/chat/health');
+  const response = await authClient.get('/api/v1/chat/health');
   return response.data;
 };
 
@@ -49,7 +49,7 @@ export const getChatHealthApi = async () => {
  * @returns {Promise<Object>}
  */
 export const getChatRemindersApi = async () => {
-  const response = await authClient.get('/chat/reminder/');
+  const response = await authClient.get('/api/v1/chat/reminder/');
   return response.data;
 };
 

@@ -5,7 +5,14 @@ import RecipeFormModal from '../../components/admin/RecipeFormModal';
 import DataTable from '../../components/admin/DataTable';
 import Pager from '../../components/admin/Pager';
 import StatusBadge from '../../components/admin/StatusBadge';
-import { createAdminRecipeApi, deleteAdminRecipeApi, listAdminRecipesApi, verifyAdminRecipeApi } from '../../api/adminApi';
+import {
+  createAdminRecipeApi,
+  deleteAdminRecipeApi,
+  getAdminRecipeApi,
+  listAdminRecipesApi,
+  updateAdminRecipeApi,
+  verifyAdminRecipeApi,
+} from '../../api/adminApi';
 import { getApiErrorMessage } from '../../api/httpClient';
 
 const PAGE_SIZE = 20;
@@ -16,6 +23,7 @@ const RecipesPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -35,18 +43,30 @@ const RecipesPage = () => {
     load();
   }, [load]);
 
-  const handleCreate = async (payload) => {
+  const handleSave = async (payload) => {
     setSubmitting(true);
     setFormError('');
     try {
-      await createAdminRecipeApi(payload);
+      if (editing) await updateAdminRecipeApi(editing.recipe_id, payload);
+      else await createAdminRecipeApi(payload);
       setModalOpen(false);
-      setSkip(0);
+      setEditing(null);
+      if (!editing) setSkip(0);
       load();
     } catch (e) {
-      setFormError(getApiErrorMessage(e, 'Không tạo được công thức.'));
+      setFormError(getApiErrorMessage(e, editing ? 'Không cập nhật được công thức.' : 'Không tạo được công thức.'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openEdit = async (r) => {
+    try {
+      setEditing(await getAdminRecipeApi(r.recipe_id));
+      setFormError('');
+      setModalOpen(true);
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Không tải được công thức.'));
     }
   };
 
@@ -88,6 +108,9 @@ const RecipesPage = () => {
               Duyệt
             </button>
           )}
+          <button type="button" className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-100`} onClick={() => openEdit(r)}>
+            Sửa
+          </button>
           <button
             type="button"
             className={`${btn} border-rose-200 text-rose-600 hover:bg-rose-50`}
@@ -136,8 +159,12 @@ const RecipesPage = () => {
 
       <RecipeFormModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleCreate}
+        initial={editing}
+        onClose={() => {
+          setModalOpen(false);
+          setEditing(null);
+        }}
+        onSubmit={handleSave}
         submitting={submitting}
         error={formError}
       />

@@ -20,6 +20,7 @@ from slowapi.errors import RateLimitExceeded
 from app.limiter import limiter
 
 import logging
+from contextlib import asynccontextmanager
 
 # Import all routers
 from app.routes import auth
@@ -44,11 +45,25 @@ from fastapi.staticfiles import StaticFiles
 
 
 
-# Khởi tạo Logger để ghi lại vết lỗi hệ thống
+# Cấu hình logging thống nhất theo LOG_LEVEL (mặc định INFO)
+logging.basicConfig(
+    level=settings.LOG_LEVEL.upper(),
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
 logger = logging.getLogger("uvicorn.error")
 
 # Initialize FastAPI app
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Startup/shutdown tasks"""
+    logger.info(f"{settings.APP_NAME} v{settings.APP_VERSION} starting...")
+    logger.info(f"Environment: {settings.ENVIRONMENT}")
+    yield
+    logger.info(f"{settings.APP_NAME} shutting down...")
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
@@ -201,22 +216,6 @@ app.include_router(chat_reminder.router, prefix=API_V1_PREFIX)  # Chatbot remind
 app.include_router(user_memory.router, prefix=API_V1_PREFIX)  # User memory management
 app.include_router(ingredient.router, prefix=API_V1_PREFIX)   # Ingredient matching
 
-# Legacy compatibility routes hidden from schema.
-# This keeps current clients working while new integrations move to /api/v1/*.
-app.include_router(auth.router, include_in_schema=False)
-app.include_router(user.router, include_in_schema=False)
-app.include_router(goal.router, include_in_schema=False)
-app.include_router(food.router, include_in_schema=False)
-app.include_router(nutrition.router, include_in_schema=False)
-app.include_router(food_log.router, include_in_schema=False)
-app.include_router(ingredient.router, include_in_schema=False)
-app.include_router(meal_plan.router, include_in_schema=False)
-app.include_router(recipe.router, prefix="/api", include_in_schema=False)
-app.include_router(recommend.router, prefix="/api", include_in_schema=False)
-app.include_router(chat.router, include_in_schema=False)
-app.include_router(admin.router, include_in_schema=False)
-
-
 # ==========================================
 # HEALTH CHECK ENDPOINTS
 # ==========================================
@@ -275,20 +274,6 @@ async def test_database(db: Session = Depends(get_db)):
 # ==========================================
 # STARTUP/SHUTDOWN EVENTS
 # ==========================================
-
-@app.on_event("startup")
-async def startup_event():
-    """Application startup tasks"""
-    logger.info(f"{settings.APP_NAME} v{settings.APP_VERSION} starting...")
-    logger.info(f"Environment: {settings.ENVIRONMENT}")
-    logger.info(f"Swagger UI: http://{settings.HOST}:{settings.PORT}/docs")
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Application shutdown tasks"""
-    logger.info(f"{settings.APP_NAME} shutting down...")
-
 
 # ==========================================
 # MAIN

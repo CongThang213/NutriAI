@@ -24,6 +24,6 @@ import { authClient } from './httpClient';
  * }>} Match results with canonical food candidates and nutritional profile
  */
 export const matchIngredientsApi = async (payload) => {
-  const response = await authClient.post('/ingredients/match', payload);
+  const response = await authClient.post('/api/v1/ingredients/match', payload);
   return response.data;
 };

@@ -15,7 +15,7 @@ describe('authClient', () => {
     authMock.onGet().reply((config) =>
       config.headers.Authorization === 'Bearer new-access' ? [200, { ok: true }] : [401, {}]
     );
-    publicMock.onPost('/auth/refresh').reply(200, { access_token: 'new-access', refresh_token: 'new-refresh' });
+    publicMock.onPost('/api/v1/auth/refresh').reply(200, { access_token: 'new-access', refresh_token: 'new-refresh' });
   });
 
   afterEach(() => {
@@ -49,7 +49,7 @@ describe('authClient', () => {
 
   it('clears tokens and rejects when the refresh fails', async () => {
     publicMock.reset();
-    publicMock.onPost('/auth/refresh').reply(401, {});
+    publicMock.onPost('/api/v1/auth/refresh').reply(401, {});
     await expect(authClient.get('/protected')).rejects.toBeTruthy();
     expect(getAccessToken()).toBeNull();
     expect(getRefreshToken()).toBeNull();

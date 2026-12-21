@@ -7,7 +7,7 @@ import { authClient } from './httpClient';
  * @returns {Promise<Object>} Search candidates and match statistics
  */
 export const searchNutritionApi = async (payload) => {
-  const response = await authClient.post('/nutrition/search', payload);
+  const response = await authClient.post('/api/v1/nutrition/search', payload);
   return response.data;
 };
 
@@ -18,6 +18,6 @@ export const searchNutritionApi = async (payload) => {
  * @returns {Promise<Object>} Authoritative nutrition values calculated by backend
  */
 export const calculateNutritionApi = async (payload) => {
-  const response = await authClient.post('/nutrition/calculate-nutrition', payload);
+  const response = await authClient.post('/api/v1/nutrition/calculate-nutrition', payload);
   return response.data;
 };

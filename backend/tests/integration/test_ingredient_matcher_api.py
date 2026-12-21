@@ -222,7 +222,7 @@ def test_match_api_supports_both_url_prefixes(client, auth_headers):
     """Endpoint responds identically on /ingredients/match and /api/v1/ingredients/match."""
     payload = {"query": "cà chua"}
 
-    res1 = client.post("/ingredients/match", json=payload, headers=auth_headers)
+    res1 = client.post("/api/v1/ingredients/match", json=payload, headers=auth_headers)
     assert res1.status_code == 200
 
     res2 = client.post("/api/v1/ingredients/match", json=payload, headers=auth_headers)

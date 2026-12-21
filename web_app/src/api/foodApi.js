@@ -1,7 +1,7 @@
 import { authClient } from './httpClient';
 
 export const listFoodsApi = async ({ skip = 0, limit = 20, category, verifiedOnly = true } = {}) => {
-  const response = await authClient.get('/foods', {
+  const response = await authClient.get('/api/v1/foods', {
     params: {
       skip,
       limit,
@@ -14,7 +14,7 @@ export const listFoodsApi = async ({ skip = 0, limit = 20, category, verifiedOnl
 };
 
 export const searchFoodsApi = async (query, { skip = 0, limit = 20 } = {}) => {
-  const response = await authClient.get('/foods/search', {
+  const response = await authClient.get('/api/v1/foods/search', {
     params: {
       q: query,
       skip,
@@ -26,11 +26,11 @@ export const searchFoodsApi = async (query, { skip = 0, limit = 20 } = {}) => {
 };
 
 export const getFoodDetailApi = async (foodId) => {
-  const response = await authClient.get(`/foods/${foodId}`);
+  const response = await authClient.get(`/api/v1/foods/${foodId}`);
   return response.data;
 };
 
 export const listFoodCategoriesApi = async () => {
-  const response = await authClient.get('/foods/categories');
+  const response = await authClient.get('/api/v1/foods/categories');
   return response.data;
 };

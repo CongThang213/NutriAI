@@ -6,7 +6,7 @@ import { authClient } from './httpClient';
  * @returns {Promise<Object>} User profile object
  */
 export const getMyProfileApi = async () => {
-  const response = await authClient.get('/users/me/profile');
+  const response = await authClient.get('/api/v1/users/me/profile');
   return response.data;
 };
 
@@ -17,7 +17,7 @@ export const getMyProfileApi = async () => {
  * @returns {Promise<Object>} Updated profile object
  */
 export const updateMyProfileApi = async (payload) => {
-  const response = await authClient.patch('/users/me/profile', payload);
+  const response = await authClient.patch('/api/v1/users/me/profile', payload);
   return response.data;
 };
 
@@ -28,7 +28,7 @@ export const updateMyProfileApi = async (payload) => {
  * @returns {Promise<Object>} Active goal object
  */
 export const getActiveGoalApi = async () => {
-  const response = await authClient.get('/users/me/goals/active');
+  const response = await authClient.get('/api/v1/users/me/goals/active');
   return response.data;
 };
 
@@ -39,7 +39,7 @@ export const getActiveGoalApi = async () => {
  * @returns {Promise<Object>} Created goal object with calculated targets
  */
 export const createGoalApi = async (goalData) => {
-  const response = await authClient.post('/users/me/goals', goalData);
+  const response = await authClient.post('/api/v1/users/me/goals', goalData);
   return response.data;
 };
 
@@ -51,7 +51,7 @@ export const createGoalApi = async (goalData) => {
  * @returns {Promise<Object>} Updated goal object
  */
 export const updateGoalApi = async (goalId, goalData) => {
-  const response = await authClient.patch(`/users/me/goals/${goalId}`, goalData);
+  const response = await authClient.patch(`/api/v1/users/me/goals/${goalId}`, goalData);
   return response.data;
 };
 
@@ -62,7 +62,7 @@ export const updateGoalApi = async (goalId, goalData) => {
  * @returns {Promise<void>}
  */
 export const deleteGoalApi = async (goalId) => {
-  await authClient.delete(`/users/me/goals/${goalId}`);
+  await authClient.delete(`/api/v1/users/me/goals/${goalId}`);
 };
 
 /**
@@ -72,7 +72,7 @@ export const deleteGoalApi = async (goalId) => {
  * @returns {Promise<Array>} List of user goals
  */
 export const getGoalsApi = async (activeOnly = false) => {
-  const response = await authClient.get('/users/me/goals', {
+  const response = await authClient.get('/api/v1/users/me/goals', {
     params: { active_only: activeOnly },
   });
   return response.data;
@@ -85,7 +85,7 @@ export const getGoalsApi = async (activeOnly = false) => {
  * @returns {Promise<Object>} Latest weight entry
  */
 export const getLatestWeightApi = async () => {
-  const response = await authClient.get('/food-logs/weight/latest');
+  const response = await authClient.get('/api/v1/food-logs/weight/latest');
   return response.data;
 };
 
@@ -96,7 +96,7 @@ export const getLatestWeightApi = async () => {
  * @returns {Promise<Object>} Daily summary
  */
 export const getDailySummaryApi = async (mealDate) => {
-  const response = await authClient.get('/food-logs/summary', {
+  const response = await authClient.get('/api/v1/food-logs/summary', {
     params: {
       meal_date: mealDate,
     },
@@ -110,6 +110,6 @@ export const getDailySummaryApi = async (mealDate) => {
  * @returns {Promise<Object>} Goal sync status object
  */
 export const getGoalSyncStatusApi = async () => {
-  const response = await authClient.get('/users/me/goals/active/sync-status');
+  const response = await authClient.get('/api/v1/users/me/goals/active/sync-status');
   return response.data;
 };

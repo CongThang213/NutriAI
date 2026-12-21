@@ -74,7 +74,7 @@ Môi trường dev:
 - [x] **T4. Thêm file `LICENSE` (MIT)**
   - README đang ghi MIT nhưng thiếu file.
 
-- [ ] **T5. Thử clone sạch và chạy từ đầu**
+- [~] **T5. Thử clone sạch và chạy từ đầu** — chạy cuối cùng, trước khi viết README bản cuối
   - `git clone` vào thư mục mới, `cp .env.example .env`, điền `GOOGLE_API_KEY`, `docker compose up -d --build`.
   - Xong khi: DB tự seed, đăng nhập admin được, chat và vision gọi được AI service.
 
@@ -105,39 +105,39 @@ Môi trường dev:
 - [x] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
   - Thêm bước `npm test` vào CI.
-  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 28 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
+  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 29 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
 - [x] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
   - Thêm job `ai-service` vào CI.
   - Xong khi: CI chạy `pytest` của AI service, không gọi mạng ngoài. (Đã làm: job `ai-service` trong CI; 21 test pass, 2 test gọi Gemini thật tự bỏ qua khi không có key.)
 
-- [~] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; sửa/xóa Food; admin sửa/xóa mọi Recipe ở API; cấp/thu hồi quyền admin cho user; còn: nút Sửa Recipe trên giao diện)**
+- [x] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; sửa/xóa Food; admin sửa/xóa mọi Recipe ở API; cấp/thu hồi quyền admin cho user; còn: nút Sửa Recipe trên giao diện)** — xong (nút Sửa recipe trên giao diện để sau nếu cần) — đã có nút Sửa recipe (sửa cả nguyên liệu)
   - Backend chưa có `PATCH` và `DELETE` cho foods. Bổ sung endpoint (kèm `require_admin` và test), rồi thêm nút sửa, xóa, xác minh vào trang Foods.
   - Recipes: thêm chức năng sửa công thức (tạo mới đã xong).
   - Users: đổi quyền admin và đặt `email_verified` qua `PATCH /admin/users/{id}/status` (API đã hỗ trợ).
   - Xong khi: admin quản lý được vòng đời thực phẩm và công thức từ UI.
 
-- [ ] **T13. Quên mật khẩu thật (tùy chọn, chỉ làm nếu muốn tính năng này)**
+- [-] **T13. Quên mật khẩu thật (tùy chọn, chỉ làm nếu muốn tính năng này)** — bỏ: chỉ làm demo
   - Cần: bảng hoặc Redis lưu token reset có hạn, endpoint `POST /auth/forgot-password` và `POST /auth/reset-password`, gửi email qua SMTP (hoặc Mailpit khi dev), rate limit, và vô hiệu hóa mọi token cũ sau khi đổi mật khẩu.
   - Làm lại 3 trang frontend đã xóa, nối với API thật.
   - Xong khi: reset mật khẩu qua email chạy được, có test.
 
 ### P2 — Cải thiện kỹ thuật
 
-- [ ] **T14. Tách các file quá lớn**
+- [-] **T14. Tách các file quá lớn** — bỏ: giữ nguyên cấu trúc file, chỉ dọn code cho sạch
   - `ai_services/app/services/vision_service.py` (~1400 dòng), `function_calling_tools.py` (~1170), `backend/app/services/meal_plan_generator.py` (~940), `web_app/src/pages/AiPage.jsx` (~1190), `GoalsPage.jsx` (~870).
   - Tách theo trách nhiệm; giữ nguyên hành vi, chạy lại toàn bộ test sau mỗi lần tách.
 
-- [ ] **T15. Logging thống nhất**
+- [x] **T15. Logging thống nhất** — backend cấu hình logging theo LOG_LEVEL; các print còn lại chỉ nằm trong khối chạy thử `__main__`
   - Còn `print` trong khối `__main__` của `backend/app/database.py` và `local_embedding_service.py`; chuyển sang `logging` hoặc xóa.
   - Bật `LOG_LEVEL` từ cấu hình; log JSON ở prod nếu cần.
 
-- [ ] **T16. Dọn route cũ trong `backend/app/main.py`**
+- [x] **T16. Dọn route cũ trong `backend/app/main.py`** — xóa route cũ; frontend dùng /api/v1 hết; AI service đã dùng /api/v1 sẵn
   - Các route "legacy" không prefix (`include_in_schema=False`) trùng với `/api/v1`. Thống nhất client dùng `/api/v1`, rồi xóa route cũ.
   - Frontend hiện trộn hai kiểu (`/foods` và `/api/v1/recipes`); đổi hết sang `/api/v1`.
 
-- [ ] **T17. Thay `@app.on_event` bằng `lifespan`** (FastAPI đã deprecate; `main.py` cảnh báo ở các dòng `startup`/`shutdown`).
+- [x] **T17. Thay `@app.on_event` bằng `lifespan`** (FastAPI đã deprecate; `main.py` cảnh báo ở các dòng `startup`/`shutdown`). — backend và AI service dùng lifespan
 
 - [ ] **T18. Giảm kích thước bundle frontend**
   - Vite cảnh báo chunk lớn. Dùng `React.lazy` cho trang admin và các trang nặng (Recharts), cấu hình `manualChunks`.
@@ -150,16 +150,16 @@ Môi trường dev:
   - Thêm `ruff` (lint và format) cho backend và AI service; thêm bước vào CI.
   - Thêm type check nhẹ (`mypy` hoặc `pyright`) cho `app/services` nếu thời gian cho phép.
 
-- [ ] **T21. Healthcheck và quan sát**
+- [-] **T21. Healthcheck và quan sát** — bỏ: DB đã ổn
   - Endpoint `/health` kiểm tra thật DB, Redis, Qdrant (không chỉ trả `ok`).
   - Request ID và log có cấu trúc để truy vết lỗi.
 
 ### P3 — Hoàn thiện hồ sơ (để dùng cho CV)
 
-- [ ] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin).
-- [ ] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng.
+- [ ] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin). — hoãn đến khi hoàn thiện xong project
+- [ ] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng. — hoãn đến khi hoàn thiện xong project
 - [ ] **T24. Cập nhật Postman collection** theo API hiện tại (thêm các endpoint admin và uploads).
-- [ ] **T25. Triển khai demo công khai** (VPS hoặc dịch vụ miễn phí) dùng `docker-compose.prod.yml` và Nginx trong `deploy/`; ghi URL demo vào README. Dùng mật khẩu admin riêng, không dùng mật khẩu mặc định.
+- [ ] **T25. Triển khai demo công khai** (VPS hoặc dịch vụ miễn phí) dùng `docker-compose.prod.yml` và Nginx trong `deploy/`; ghi URL demo vào README. Dùng mật khẩu admin riêng, không dùng mật khẩu mặc định. — hoãn đến khi hoàn thiện xong project
 - [ ] **T26. Đánh giá chất lượng AI** (số liệu để nói trong CV): chạy `scripts/evaluate_vision_sample_set.py`, ghi độ chính xác nhận diện, và vài ví dụ câu hỏi RAG kèm kết quả. Chỉ ghi số liệu đã đo thật.
 - [ ] **T27. Rà soát CV/README: mọi con số và tính năng phải kiểm chứng được** (test, số món, số công thức, "chống IDOR", "token rotation").
 

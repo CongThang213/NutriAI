@@ -68,7 +68,7 @@ const refreshAccessToken = async () => {
     throw new Error('Missing refresh token');
   }
 
-  const response = await publicClient.post('/auth/refresh', {
+  const response = await publicClient.post('/api/v1/auth/refresh', {
     refresh_token: refreshToken,
   });
 

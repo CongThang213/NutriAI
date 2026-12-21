@@ -22,6 +22,29 @@ const emptyForm = () => ({
   ingredients: [emptyIngredient(), emptyIngredient()],
 });
 
+const stepText = (s) => (typeof s === 'string' ? s : s?.description || s?.text || s?.instruction || '');
+
+// Chuyển chi tiết công thức từ API thành state của form (chế độ sửa)
+const toForm = (r) => ({
+  name_vi: r.name_vi ?? '',
+  name_en: r.name_en ?? '',
+  category: r.category ?? '',
+  servings: String(r.servings ?? '2'),
+  prep_time_minutes: r.prep_time_minutes == null ? '' : String(r.prep_time_minutes),
+  cook_time_minutes: r.cook_time_minutes == null ? '' : String(r.cook_time_minutes),
+  difficulty_level: r.difficulty_level || 'easy',
+  description: r.description ?? '',
+  steps: (r.instructions_steps || []).map(stepText).filter(Boolean).join('\n'),
+  tags: (r.tags || []).join(', '),
+  ingredients: (r.ingredients?.length ? r.ingredients : [{}]).map((i) => ({
+    key: Math.random().toString(36).slice(2),
+    name: i.ingredient_name ?? '',
+    food_id: i.food_id ?? null,
+    quantity: i.quantity == null ? '' : String(Number(i.quantity)),
+    unit: i.unit === 'ml' ? 'ml' : 'gram',
+  })),
+});
+
 const EXAMPLE = {
   name_vi: 'Salad ức gà',
   name_en: 'Chicken breast salad',
@@ -108,17 +131,16 @@ const IngredientName = ({ value, linked, onText, onPick }) => {
   );
 };
 
-const RecipeFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = '' }) => {
-  const [form, setForm] = useState(emptyForm);
+const RecipeForm = ({ onClose, onSubmit, submitting, error, initial }) => {
+  const editing = Boolean(initial);
+  const [form, setForm] = useState(() => (initial ? toForm(initial) : emptyForm()));
   const [categories, setCategories] = useState([]);
   const [localError, setLocalError] = useState('');
 
   useEffect(() => {
-    if (!isOpen || categories.length) return;
+    if (categories.length) return;
     listRecipeCategoriesApi().then(setCategories).catch(() => {});
-  }, [isOpen, categories.length]);
-
-  if (!isOpen) return null;
+  }, [categories.length]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const setIng = (key, patch) =>
@@ -174,7 +196,7 @@ const RecipeFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error 
       instructions: steps.map((s, i) => `${i + 1}. ${s}`).join('\n') || null,
       instructions_steps: steps.length ? steps : null,
       tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
-      is_public: true,
+      ...(editing ? {} : { is_public: true }),
       ingredients,
     });
   };
@@ -187,8 +209,9 @@ const RecipeFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error 
         <button type="button" aria-label="Đóng" onClick={close} className="absolute right-4 top-4 rounded-full border border-slate-200 p-2 text-slate-600">
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-semibold text-slate-800">Thêm công thức</h2>
+        <h2 className="text-lg font-semibold text-slate-800">{editing ? 'Sửa công thức' : 'Thêm công thức'}</h2>
 
+        {!editing && (
         <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
           <p className="flex items-center gap-2 font-semibold">
             <Lightbulb className="h-4 w-4" /> Hướng dẫn nhanh
@@ -203,6 +226,7 @@ const RecipeFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error 
             Điền ví dụ mẫu (Salad ức gà)
           </button>
         </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tên tiếng Việt" required hint="Ví dụ: Salad ức gà">
@@ -288,12 +312,18 @@ const RecipeFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={close} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600">Hủy</button>
           <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60">
-            {submitting ? 'Đang lưu...' : 'Lưu công thức'}
+            {submitting ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Lưu công thức'}
           </button>
         </div>
       </form>
     </div>
   );
 };
+
+// Chỉ mount form khi mở -> state khởi tạo lại mỗi lần
+const RecipeFormModal = ({ isOpen, initial = null, submitting = false, error = '', ...rest }) =>
+  isOpen ? (
+    <RecipeForm key={initial?.recipe_id ?? 'new'} initial={initial} submitting={submitting} error={error} {...rest} />
+  ) : null;
 
 export default RecipeFormModal;
