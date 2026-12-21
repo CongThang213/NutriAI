@@ -1,3 +1,4 @@
+import FoodThumb from '../components/FoodThumb';
 import React, { useState, useEffect } from 'react';
 import {
   ChefHat,
@@ -320,15 +321,12 @@ const RecipeDetailPage = () => {
 
                   {/* Visual Fallback / Image */}
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-white to-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner">
-                    {recipe.image_url ? (
-                      <img
-                        src={recipe.image_url}
-                        alt={recipe.name_vi}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ChefHat size={36} className="text-emerald-600/80" />
-                    )}
+                    <FoodThumb
+                      name={recipe.name_vi}
+                      category={recipe.category}
+                      imageUrl={recipe.image_url}
+                      className="h-full w-full text-5xl"
+                    />
                   </div>
                 </div>
               </div>
@@ -406,7 +404,7 @@ const RecipeDetailPage = () => {
                 <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Chất đạm (Protein)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700">
                       PRO
                     </span>
                   </div>
@@ -425,7 +423,7 @@ const RecipeDetailPage = () => {
                 <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Tinh bột (Carbs)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700">
                       CHO
                     </span>
                   </div>
@@ -444,7 +442,7 @@ const RecipeDetailPage = () => {
                 <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Chất béo (Fat)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-700">
                       FAT
                     </span>
                   </div>
@@ -471,17 +469,17 @@ const RecipeDetailPage = () => {
                   </div>
                   <div className="w-full h-2.5 rounded-full overflow-hidden bg-slate-100 flex">
                     <div
-                      className="bg-emerald-500 h-full transition-all duration-300"
+                      className="bg-blue-500 h-full transition-all duration-300"
                       style={{ width: `${proteinPct}%` }}
                       title={`Đạm: ${proteinPct}%`}
                     />
                     <div
-                      className="bg-blue-500 h-full transition-all duration-300"
+                      className="bg-amber-400 h-full transition-all duration-300"
                       style={{ width: `${carbsPct}%` }}
                       title={`Carbs: ${carbsPct}%`}
                     />
                     <div
-                      className="bg-purple-500 h-full transition-all duration-300"
+                      className="bg-pink-500 h-full transition-all duration-300"
                       style={{ width: `${fatPct}%` }}
                       title={`Chất béo: ${fatPct}%`}
                     />

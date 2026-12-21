@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { BookOpen, Plus, RefreshCw, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import DateSelector from '../components/food_log/DateSelector';
 import DailyNutritionSummary from '../components/food_log/DailyNutritionSummary';
@@ -17,6 +18,7 @@ const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const FoodLogPage = () => {
   // Selected diary date (browser-local Date object)
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Data states
   const [logs, setLogs] = useState([]);
@@ -31,8 +33,16 @@ const FoodLogPage = () => {
   const [toastMessage, setToastMessage] = useState('');
 
   // Modals state
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [addMealType, setAddMealType] = useState('breakfast');
+  // Từ Dashboard bấm "+" ở một bữa -> mở sẵn form thêm món cho bữa đó (?add=lunch)
+  const presetMeal = ['breakfast', 'lunch', 'dinner', 'snack'].includes(searchParams.get('add'))
+    ? searchParams.get('add')
+    : null;
+  const [isAddOpen, setIsAddOpen] = useState(Boolean(presetMeal));
+  const [addMealType, setAddMealType] = useState(presetMeal || 'breakfast');
+
+  useEffect(() => {
+    if (presetMeal) setSearchParams({}, { replace: true });
+  }, [presetMeal, setSearchParams]);
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);

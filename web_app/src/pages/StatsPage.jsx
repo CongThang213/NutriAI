@@ -44,9 +44,9 @@ const RANGE_CONFIG = {
 };
 
 const MACRO_COLORS = {
-  protein: '#10b981', // emerald-500
-  carbs: '#38bdf8',   // sky-400
-  fat: '#f59e0b',     // amber-500
+  protein: '#3B82F6', // đạm: xanh dương
+  carbs: '#F59E0B',   // tinh bột: vàng
+  fat: '#EC4899',     // béo: hồng
 };
 
 const MEAL_TYPE_LABELS = {

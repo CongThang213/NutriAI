@@ -341,7 +341,7 @@ const HomePage = () => {
         <div className="px-6 md:px-8 pb-8">
           <div className="max-w-7xl mx-auto">
             {dashboardError && (
-              <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800">
                 {dashboardError}
               </div>
             )}

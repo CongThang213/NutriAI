@@ -1,3 +1,4 @@
+import FoodThumb from '../components/FoodThumb';
 import React, { useState, useEffect } from 'react';
 import {
   ChefHat,
@@ -398,20 +399,12 @@ const RecipesPage = () => {
                   <div className="space-y-3.5">
                     {/* Visual Card Banner with Icon Fallback */}
                     <div className="relative h-28 w-full rounded-2xl bg-gradient-to-br from-white to-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
-                      {recipe.image_url ? (
-                        <img
-                          src={recipe.image_url}
-                          alt={recipe.name_vi}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center gap-1.5 text-emerald-600/70 group-hover:text-emerald-600 group-hover:scale-110 transition-all">
-                          <ChefHat size={32} />
-                          <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-                            {recipe.category || 'Món ăn'}
-                          </span>
-                        </div>
-                      )}
+                      <FoodThumb
+                        name={recipe.name_vi}
+                        category={recipe.category}
+                        imageUrl={recipe.image_url}
+                        className="h-full w-full text-5xl group-hover:scale-105 transition-transform duration-300"
+                      />
 
                       {/* Difficulty Pill (Top-Right) */}
                       {recipe.difficulty_level && (

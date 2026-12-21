@@ -379,9 +379,9 @@ const AiPage = () => {
           </span>
         </div>
         <div className="w-full h-2 rounded-full overflow-hidden bg-slate-100 flex">
-          <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${pPct}%` }} title={`Đạm: ${pPct}%`} />
-          <div className="bg-blue-500 h-full transition-all duration-300" style={{ width: `${cPct}%` }} title={`Carbs: ${cPct}%`} />
-          <div className="bg-purple-500 h-full transition-all duration-300" style={{ width: `${fPct}%` }} title={`Chất béo: ${fPct}%`} />
+          <div className="bg-blue-500 h-full transition-all duration-300" style={{ width: `${pPct}%` }} title={`Đạm: ${pPct}%`} />
+          <div className="bg-amber-400 h-full transition-all duration-300" style={{ width: `${cPct}%` }} title={`Carbs: ${cPct}%`} />
+          <div className="bg-pink-500 h-full transition-all duration-300" style={{ width: `${fPct}%` }} title={`Chất béo: ${fPct}%`} />
         </div>
       </div>
     );
@@ -572,12 +572,12 @@ const AiPage = () => {
                 <div className="p-5 bg-rose-500/10 border border-rose-500/20 rounded-3xl flex items-start gap-3.5 text-xs text-rose-600">
                   <AlertCircle size={20} className="flex-shrink-0 text-rose-600 mt-0.5" />
                   <div className="space-y-2">
-                    <span className="font-bold text-sm block text-rose-200">Không thể phân tích ảnh</span>
+                    <span className="font-bold text-sm block text-rose-800">Không thể phân tích ảnh</span>
                     <p className="leading-relaxed">{analyzeError}</p>
                     <button
                       type="button"
                       onClick={handleAnalyzeImage}
-                      className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 rounded-xl font-semibold transition-colors"
+                      className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-800 rounded-xl font-semibold transition-colors"
                     >
                       Thử lại
                     </button>
@@ -626,7 +626,7 @@ const AiPage = () => {
                   <div className="flex items-start gap-3.5">
                     <AlertTriangle size={24} className="text-amber-700 flex-shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <h3 className="text-base font-bold text-amber-200">Không nhận diện được món ăn</h3>
+                      <h3 className="text-base font-bold text-amber-800">Không nhận diện được món ăn</h3>
                       <p className="text-xs text-slate-600 leading-relaxed">
                         Hệ thống không nhận dạng được thực phẩm nào trong ảnh này.
                       </p>
@@ -851,7 +851,7 @@ const AiPage = () => {
                         <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                             <span>Đạm (Protein)</span>
-                            <span className="text-[10px] font-bold text-emerald-600">PRO</span>
+                            <span className="text-[10px] font-bold text-blue-700">PRO</span>
                           </div>
                           <span className="text-2xl font-bold text-slate-800">
                             {calculatedVisionNutrition.nutrition?.protein_g ?? 0}
@@ -863,7 +863,7 @@ const AiPage = () => {
                         <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                             <span>Tinh bột</span>
-                            <span className="text-[10px] font-bold text-blue-600">CHO</span>
+                            <span className="text-[10px] font-bold text-amber-700">CHO</span>
                           </div>
                           <span className="text-2xl font-bold text-slate-800">
                             {calculatedVisionNutrition.nutrition?.carbs_g ?? 0}
@@ -875,7 +875,7 @@ const AiPage = () => {
                         <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                             <span>Chất béo</span>
-                            <span className="text-[10px] font-bold text-purple-600">FAT</span>
+                            <span className="text-[10px] font-bold text-pink-700">FAT</span>
                           </div>
                           <span className="text-2xl font-bold text-slate-800">
                             {calculatedVisionNutrition.nutrition?.fat_g ?? 0}

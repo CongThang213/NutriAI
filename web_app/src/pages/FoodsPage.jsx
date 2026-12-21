@@ -1,3 +1,4 @@
+import FoodThumb from '../components/FoodThumb';
 import React, { useState, useEffect } from 'react';
 import {
   Search,
@@ -388,9 +389,12 @@ const FoodsPage = () => {
                   <div className="space-y-3">
                     {/* Top: Icon + Name */}
                     <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                        <Apple size={22} />
-                      </div>
+                      <FoodThumb
+                        name={food.name_vi}
+                        category={food.category}
+                        imageUrl={food.image_url}
+                        className="h-12 w-12 rounded-2xl text-2xl group-hover:scale-105 transition-transform"
+                      />
                       <div className="min-w-0 flex-1">
                         <h2 className="text-sm font-bold text-slate-800 group-hover:text-emerald-600 transition-colors line-clamp-1">
                           {food.name_vi}

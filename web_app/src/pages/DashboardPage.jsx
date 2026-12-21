@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/useAuth';
 import { getDailySummaryApi, getFoodLogsByDateApi } from '../api/foodLogApi';
 import { getActiveGoalApi } from '../api/userApi';
 import { addWaterLogApi, getWaterSummaryApi } from '../api/chatApi';
+import FoodThumb from '../components/FoodThumb';
 import { getApiErrorMessage } from '../api/httpClient';
 
 const MEALS = [
@@ -326,7 +327,7 @@ const DashboardPage = () => {
                     </div>
                   </div>
                   <Link
-                    to="/food-logs"
+                    to={`/food-logs?add=${meal.key}`}
                     aria-label={`Thêm món cho ${meal.label}`}
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-400 text-white shadow-sm transition hover:bg-amber-500"
                   >
@@ -337,7 +338,10 @@ const DashboardPage = () => {
                   <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3">
                     {items.map((l) => (
                       <li key={l.log_id} className="flex items-center justify-between text-sm">
-                        <span className="truncate pr-3 text-slate-700">{l.food_name}</span>
+                        <span className="flex min-w-0 items-center gap-2.5 pr-3 text-slate-700">
+                          <FoodThumb name={l.food_name} className="h-8 w-8 rounded-xl text-base" />
+                          <span className="truncate">{l.food_name}</span>
+                        </span>
                         <span className="shrink-0 font-semibold text-slate-500">{num(l.calories)} kcal</span>
                       </li>
                     ))}

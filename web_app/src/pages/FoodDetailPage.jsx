@@ -1,3 +1,4 @@
+import FoodThumb from '../components/FoodThumb';
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
@@ -239,9 +240,12 @@ const FoodDetailPage = () => {
             <div className="p-6 sm:p-8 bg-white/90 border border-slate-200/90 rounded-3xl shadow-xl backdrop-blur-sm">
               <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                 {/* Large Food Icon Fallback */}
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/10">
-                  <Apple size={36} />
-                </div>
+                <FoodThumb
+                  name={food.name_vi}
+                  category={food.category}
+                  imageUrl={food.image_url}
+                  className="h-20 w-20 sm:h-24 sm:w-24 rounded-3xl text-5xl shadow-sm"
+                />
 
                 <div className="space-y-3 flex-1">
                   <div>
@@ -320,7 +324,7 @@ const FoodDetailPage = () => {
                 <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Chất đạm (Protein)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700">
                       PRO
                     </span>
                   </div>
@@ -337,7 +341,7 @@ const FoodDetailPage = () => {
                 <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Tinh bột (Carbs)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700">
                       CHO
                     </span>
                   </div>
@@ -354,7 +358,7 @@ const FoodDetailPage = () => {
                 <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-slate-500">Chất béo (Fat)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-700">
                       FAT
                     </span>
                   </div>
@@ -531,17 +535,17 @@ const FoodDetailPage = () => {
                     </div>
                     <div className="w-full h-2 rounded-full overflow-hidden bg-slate-100 flex">
                       <div
-                        className="bg-emerald-500 h-full transition-all duration-300"
+                        className="bg-blue-500 h-full transition-all duration-300"
                         style={{ width: `${proteinPct}%` }}
                         title={`Protein: ${proteinPct}%`}
                       ></div>
                       <div
-                        className="bg-blue-500 h-full transition-all duration-300"
+                        className="bg-amber-400 h-full transition-all duration-300"
                         style={{ width: `${carbsPct}%` }}
                         title={`Carbs: ${carbsPct}%`}
                       ></div>
                       <div
-                        className="bg-purple-500 h-full transition-all duration-300"
+                        className="bg-pink-500 h-full transition-all duration-300"
                         style={{ width: `${fatPct}%` }}
                         title={`Fat: ${fatPct}%`}
                       ></div>

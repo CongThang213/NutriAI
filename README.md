@@ -323,7 +323,7 @@ docker exec -e DATABASE_URL=$U -e TEST_DATABASE_URL=$U -e PYTHONPATH=/app nutria
 cd web_app
 npm test
 ```
-*33 tests: token storage, tự động refresh token (axios interceptor), route guard `RequireAuth`/`RequireAdmin`, trang quản lý người dùng admin, form thêm/sửa thực phẩm.*
+*36 tests: token storage, tự động refresh token (axios interceptor), route guard `RequireAuth`/`RequireAdmin`, trang quản lý người dùng admin, form thêm/sửa thực phẩm.*
 
 ### 4. Verify Frontend Production Build
 ```bash

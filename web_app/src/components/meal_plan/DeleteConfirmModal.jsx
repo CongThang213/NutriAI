@@ -5,7 +5,7 @@ const DeleteConfirmModal = ({ isOpen, onClose, onConfirm, title, message, isDele
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in !mt-0">
       <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden border border-slate-200 p-5 space-y-4">
         <div className="flex items-start justify-between">
           <div className="p-3 bg-rose-100 rounded-xl text-rose-600">

@@ -47,9 +47,9 @@ export default {
             },
             animation: {
                 'spin-slow': 'spin 3s linear infinite',
-                fadeIn: 'fadeIn 0.35s ease-out both',
-                'fade-in': 'fadeIn 0.25s ease-out both',
-                pop: 'pop 0.5s ease-out both',
+                fadeIn: 'fadeIn 0.35s ease-out backwards',
+                'fade-in': 'fadeIn 0.25s ease-out backwards',
+                pop: 'pop 0.5s ease-out backwards',
             },
         },
     },
