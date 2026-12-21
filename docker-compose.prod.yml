@@ -96,8 +96,8 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - CORS_ORIGINS=${CORS_ORIGINS}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
-      - GEMINI_VISION_MODEL=${GEMINI_VISION_MODEL:-gemini-flash-latest}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - GEMINI_VISION_MODEL=${GEMINI_VISION_MODEL:-gemini-3.5-flash-lite}
       - GEMINI_TEMPERATURE=${GEMINI_TEMPERATURE:-0.3}
       - BACKEND_API_URL=http://backend:8000
       - REDIS_URL=${REDIS_URL}

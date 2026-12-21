@@ -520,7 +520,7 @@ curl -X GET "http://localhost:8001/analytics/weekly-insights?user_id=test123" \
 |----------|---------|-------------|
 | **Gemini API** | | |
 | `GOOGLE_API_KEY` | - | **Required** - Gemini API key |
-| `GEMINI_MODEL` | gemini-2.5-flash-latest | Model for chat/vision |
+| `GEMINI_MODEL` | gemini-3.5-flash-lite | Model for chat/vision |
 | `GEMINI_PRO_MODEL` | gemini-2.0-flash-exp | Model for analytics |
 | `GEMINI_TEMPERATURE` | 0.4 | Response randomness (0-1) |
 | **Database** | | |

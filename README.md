@@ -96,9 +96,10 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
 | **Thống kê** — xu hướng calo, tỷ lệ macro<br>![Stats](docs/screenshots/04-stats.png) | **Kế hoạch ăn 7 ngày**<br>![Meal plan](docs/screenshots/05-meal-plan.png) |
 | **Danh sách đi chợ** tự tổng hợp từ kế hoạch<br>![Shopping list](docs/screenshots/06-shopping-list.png) | **Mục tiêu** (calo/macro tự tính theo BMR/TDEE)<br>![Goals](docs/screenshots/07-goals.png) |
 | **Tra cứu thực phẩm** (695 món)<br>![Foods](docs/screenshots/08-foods.png) | **Công thức** (315 công thức)<br>![Recipes](docs/screenshots/09-recipes.png) |
+| **AI Vision** — nhận diện món từ ảnh, chọn khẩu phần<br>![AI Vision](docs/screenshots/15-ai-vision.png) | **Chatbot RAG** — trả lời theo mục tiêu và nhật ký hôm nay<br>![AI Chat](docs/screenshots/16-ai-chat.png) |
 | **Quản trị — người dùng**<br>![Admin users](docs/screenshots/12-admin-users.png) | **Quản trị — thực phẩm**<br>![Admin foods](docs/screenshots/13-admin-foods.png) |
 
-> Chức năng AI Vision và Chatbot RAG cần `GOOGLE_API_KEY` còn quota nên không có ảnh trong bộ này.
+> Ảnh AI Vision và Chatbot RAG là kết quả thật từ Gemini (model `gemini-3.5-flash-lite`), chụp bằng tài khoản demo.
 
 ---
 
