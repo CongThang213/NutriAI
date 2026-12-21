@@ -13,14 +13,12 @@ Covers:
 """
 
 import pytest
-from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
 from app.models.user import User
 from app.models.food import Food
 from app.models.recipe import Recipe
-from app.models.meal_plan import MealPlan, MealPlanItem
 from app.utils.security import create_access_token, get_password_hash
 
 

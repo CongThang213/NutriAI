@@ -11,13 +11,13 @@ Covers:
 """
 
 import pytest
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 from pydantic import ValidationError
 
 from app.models.meal_plan import MealPlan, MealPlanItem
-from app.models.food import Food, PortionPreset
+from app.models.food import Food
 from app.models.recipe import Recipe
 from app.models.user import User
 from app.utils.security import get_password_hash

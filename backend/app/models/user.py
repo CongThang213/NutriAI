@@ -4,8 +4,7 @@ User Related Models
 
 from sqlalchemy import (
     Column, Index, String, Boolean, Date, Integer, 
-    DECIMAL, ARRAY, ForeignKey, CheckConstraint, UniqueConstraint,
-    DateTime, text  # ⬅️ Đã thêm ở lần trước
+    DECIMAL, ARRAY, ForeignKey, CheckConstraint, DateTime, text  # ⬅️ Đã thêm ở lần trước
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship

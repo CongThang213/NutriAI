@@ -5,10 +5,9 @@ Uses NutritionCalculatorCore for all calculations
 """
 
 from sqlalchemy.orm import Session
-from typing import List, Dict, Optional, Any
+from typing import Dict, Optional, Any
 from uuid import UUID
 from datetime import date, datetime
-from decimal import Decimal
 import logging
 
 from app.services.nutrition_calculator import NutritionCalculatorCore

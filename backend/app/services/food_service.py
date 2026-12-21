@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
 from uuid import UUID
 
-from app.models.food import Food, FoodServing
+from app.models.food import Food
 from app.schemas.food import FoodCreate
 from app.services.name_matcher_service import get_dynamic_threshold, name_matcher
 

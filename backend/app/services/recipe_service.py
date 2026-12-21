@@ -4,8 +4,8 @@ Business logic for recipe management
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
-from typing import List, Optional, Dict
+from sqlalchemy import func
+from typing import List, Optional
 from uuid import UUID
 from decimal import Decimal
 

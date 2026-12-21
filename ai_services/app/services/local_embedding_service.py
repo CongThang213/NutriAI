@@ -3,7 +3,7 @@ Local Embedding Service using sentence-transformers
 Provides embeddings without requiring external API calls
 """
 
-from typing import List, Union
+from typing import List
 from sentence_transformers import SentenceTransformer
 import numpy as np
 import logging
@@ -205,11 +205,11 @@ def test_local_embeddings():
     # Test similarity
     sim = service.similarity(embeddings[0], embeddings[1])
     print(f"\n✅ Similarity (Phở bò vs Beef Pho): {sim:.3f}")
-    print(f"   Expected: High similarity (>0.7) since same dish")
+    print("   Expected: High similarity (>0.7) since same dish")
     
     sim2 = service.similarity(embeddings[0], embeddings[2])
     print(f"\n✅ Similarity (Phở bò vs Cơm tấm): {sim2:.3f}")
-    print(f"   Expected: Lower similarity (<0.5) since different dishes")
+    print("   Expected: Lower similarity (<0.5) since different dishes")
     
     print("\n🎉 Local embeddings working perfectly!")
 

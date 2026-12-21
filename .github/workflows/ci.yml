@@ -42,6 +42,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check app scripts tests alembic
       - name: Migrate and seed
         run: |
           alembic upgrade head
@@ -67,6 +69,8 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
       # Tests are offline: no Gemini key, Qdrant or backend needed.
       # Two live-Gemini tests are skipped automatically without GOOGLE_API_KEY.
+      - name: Lint (ruff)
+        run: ruff check app tests
       - name: Pytest
         run: python -m pytest -q -W ignore -rs
         env:

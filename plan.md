@@ -139,14 +139,14 @@ Môi trường dev:
 
 - [x] **T17. Thay `@app.on_event` bằng `lifespan`** (FastAPI đã deprecate; `main.py` cảnh báo ở các dòng `startup`/`shutdown`). — backend và AI service dùng lifespan
 
-- [ ] **T18. Giảm kích thước bundle frontend**
+- [x] **T18. Giảm kích thước bundle frontend** — main bundle 1223kB -> 358kB nhờ lazy-load trang
   - Vite cảnh báo chunk lớn. Dùng `React.lazy` cho trang admin và các trang nặng (Recharts), cấu hình `manualChunks`.
 
 - [x] **T19. Cấu hình pytest**
   - Thêm `pytest.ini` hoặc `pyproject.toml` với `asyncio_mode` và đăng ký marker, để hết cảnh báo `Unknown pytest.mark.asyncio`.
   - Test DB riêng: sửa `conftest.py` để mặc định dùng DB test, không dùng DB dev (hiện `create_all` chạy trên DB dev nếu không đặt `TEST_DATABASE_URL`).
 
-- [ ] **T20. Chuẩn hóa chất lượng code Python**
+- [x] **T20. Chuẩn hóa chất lượng code Python** — ruff (F,E9) cho backend và AI service, có trong CI; bỏ mypy
   - Thêm `ruff` (lint và format) cho backend và AI service; thêm bước vào CI.
   - Thêm type check nhẹ (`mypy` hoặc `pyright`) cho `app/services` nếu thời gian cho phép.
 

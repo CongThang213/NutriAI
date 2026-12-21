@@ -5,7 +5,6 @@ Business logic for user authentication
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
 from datetime import datetime, timezone
 from uuid import UUID

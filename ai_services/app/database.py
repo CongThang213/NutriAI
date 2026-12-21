@@ -94,7 +94,7 @@ def check_database_connection() -> bool:
 # === MODELS ===
 # Kept only for legacy/offline helpers that still inspect the shared database.
 
-from sqlalchemy import Column, String, Numeric, Boolean, DateTime, Text
+from sqlalchemy import Column, String, Numeric, Boolean, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 

@@ -11,7 +11,6 @@ Pydantic Settings tự động:
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, field_validator, model_validator
 from typing import List
-import secrets
 
 
 class Settings(BaseSettings):

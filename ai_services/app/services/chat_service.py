@@ -11,7 +11,7 @@ import re
 import inspect
 
 from app.services.retrieval_service import RetrievalService
-from app.prompts.chatbot_prompt import build_chatbot_prompt, build_prompt_with_vision
+from app.prompts.chatbot_prompt import build_chatbot_prompt
 from app.services.function_calling_tools import FunctionCallingTools, TOOLS
 
 logger = logging.getLogger(__name__)
@@ -129,7 +129,7 @@ class ChatService:
         self.retrieval = retrieval_service
         self.function_tools = FunctionCallingTools(retrieval_service)
         
-        logger.info(f"✅ ChatService initialized with Gemini 2.5 Flash + 9 Function Calling tools (⭐ Updated - Task 11)")
+        logger.info("✅ ChatService initialized with Gemini 2.5 Flash + 9 Function Calling tools (⭐ Updated - Task 11)")
     
     def _synthesize_rag_fallback(
         self,

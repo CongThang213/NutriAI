@@ -263,7 +263,7 @@ def build_prompt_with_vision(
         food_name = vision_context.get('food_name', 'món ăn')
         components = vision_context.get('components', [])
         
-        vision_text = f"\n**📸 Ảnh món ăn vừa phân tích:**\n"
+        vision_text = "\n**📸 Ảnh món ăn vừa phân tích:**\n"
         vision_text += f"- Tên món: {food_name}\n"
         
         if components:
@@ -288,7 +288,7 @@ def build_prompt_with_vision(
         # Include portion presets if available
         presets = vision_context.get('portion_presets', [])
         if presets:
-            vision_text += f"- Khẩu phần có sẵn: "
+            vision_text += "- Khẩu phần có sẵn: "
             preset_names = [p.get('display_name_vi', p.get('size_label', '')) for p in presets]
             vision_text += ", ".join(preset_names) + "\n"
     

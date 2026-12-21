@@ -1,4 +1,3 @@
-import uuid
 
 from sqlalchemy import Column, Integer, ForeignKey, Text, JSON, DateTime, func
 from sqlalchemy.dialects.postgresql import UUID

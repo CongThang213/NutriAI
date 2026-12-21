@@ -14,17 +14,15 @@ Covers:
 
 import pytest
 from datetime import date, timedelta
-from decimal import Decimal
 from uuid import uuid4
 
-from app.models.user import User, UserGoal
+from app.models.user import User
 from app.models.food_log import WeightLog
 from app.utils.security import (
     create_access_token,
     create_refresh_token,
     get_password_hash,
 )
-from app.services.token_blacklist import is_token_blacklisted
 
 
 def _auth_header_for_user(user: User) -> tuple[str, dict]:

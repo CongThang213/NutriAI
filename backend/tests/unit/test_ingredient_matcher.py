@@ -13,7 +13,6 @@ Covers:
 - Batch processing & performance
 """
 
-import pytest
 
 from app.services.ingredient_matcher_service import (
     IngredientMatcherService,

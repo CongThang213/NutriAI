@@ -1,0 +1,12 @@
+# Lint nhẹ: chỉ bắt lỗi thật (pyflakes + lỗi cú pháp). Mở rộng dần khi cần.
+line-length = 120
+extend-exclude = ["alembic/versions"]
+
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+# import chỉ để đăng ký model/router -> không phải import thừa
+"__init__.py" = ["F401"]
+"alembic/env.py" = ["F401"]
+"tests/conftest.py" = ["F401"]

@@ -6,7 +6,6 @@ API endpoints for nutrition analytics and progress tracking
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from datetime import date, timedelta
-from typing import List
 
 from app.database import get_db
 from app.models.user import User

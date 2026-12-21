@@ -10,18 +10,14 @@ from __future__ import annotations
 import re
 import time
 from typing import Dict, List, Optional, Sequence, Tuple
-from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.food import Food
 from app.services.name_matcher_service import (
     NameMatcher,
-    SearchHit,
-    get_dynamic_threshold,
     name_matcher,
     normalize_text,
-    remove_diacritics,
 )
 from app.schemas.ingredient import (
     IngredientCandidate,

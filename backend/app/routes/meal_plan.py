@@ -247,7 +247,7 @@ def api_mark_plan_completed(
     """
     try:
         return mark_plan_completed(db, current_user.user_id, plan_id)
-    except ValueError as e:
+    except ValueError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal plan not found")
 
 

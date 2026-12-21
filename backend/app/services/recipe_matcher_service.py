@@ -15,8 +15,7 @@ Business Logic:
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func, and_
-from typing import List, Dict, Set, Optional
+from typing import List, Dict, Optional
 from uuid import UUID
 from collections import defaultdict
 import logging

@@ -4,8 +4,7 @@ Run: python -m pytest tests/test_recommendations.py -v
 """
 
 import pytest
-from datetime import date, datetime
-from uuid import uuid4
+from datetime import date
 
 
 # === TEST HELPER FUNCTIONS ===

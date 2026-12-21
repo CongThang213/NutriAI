@@ -3,7 +3,7 @@ Image Upload Routes
 Endpoints for uploading images (food photos, profile pictures, etc.)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 import os

@@ -5,7 +5,6 @@ FastAPI application for vision, nutrition proxy, chat, and analytics insights.
 
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 import logging
 from contextlib import asynccontextmanager

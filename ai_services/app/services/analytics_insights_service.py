@@ -10,7 +10,6 @@ import logging
 from typing import Dict, List, Optional, Any
 from datetime import datetime, date, timedelta
 import httpx
-from decimal import Decimal
 
 from app.config import settings
 import google.generativeai as genai

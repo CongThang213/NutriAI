@@ -14,7 +14,7 @@ from uuid import UUID
 from app.models.food_log import FoodLog, WeightLog
 from app.models.food import Food, FoodServing, PortionPreset
 from app.models.recipe import Recipe
-from app.models.user import User, UserGoal, UserProfile
+from app.models.user import UserGoal
 from app.schemas.food_log import FoodLogUpdate
 
 

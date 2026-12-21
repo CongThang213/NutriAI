@@ -7,7 +7,6 @@ Mixins = Reusable pieces of code
 """
 
 from sqlalchemy import Column, DateTime, func, Boolean
-from sqlalchemy.dialects.postgresql import UUID
 import uuid
 from datetime import datetime, timezone
 

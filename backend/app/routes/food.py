@@ -17,7 +17,7 @@ from app.services.food_service import (
     get_foods, search_foods, get_food_by_id,
     create_food, get_categories, update_food, delete_food
 )
-from app.utils.dependencies import get_current_active_user, require_admin
+from app.utils.dependencies import require_admin
 from app.models.user import User
 from app.models.food import PortionPreset
 

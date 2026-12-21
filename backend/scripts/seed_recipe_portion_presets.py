@@ -318,14 +318,14 @@ def seed_recipe_portion_presets(dry_run: bool = False):
             recipes_processed += 1
         
         if dry_run:
-            logger.info(f"\n🔄 Dry run mode - rolling back changes")
+            logger.info("\n🔄 Dry run mode - rolling back changes")
             db.rollback()
         else:
-            logger.info(f"\n💾 Committing changes to database...")
+            logger.info("\n💾 Committing changes to database...")
             db.commit()
         
         logger.info(f"\n{'=' * 50}")
-        logger.info(f"✅ Seeding complete!")
+        logger.info("✅ Seeding complete!")
         logger.info(f"   Recipes processed: {recipes_processed}")
         logger.info(f"   Presets created: {total_created}")
         logger.info(f"{'=' * 50}")

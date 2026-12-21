@@ -5,10 +5,9 @@ Handles database operations for meal plans and items with Decimal-safe snapshot 
 
 from sqlalchemy.orm import Session, joinedload, with_loader_criteria
 from sqlalchemy.exc import IntegrityError
-from typing import List, Optional, Union, Dict
+from typing import List, Optional, Union
 from uuid import UUID
 from decimal import Decimal, ROUND_HALF_UP
-from datetime import date
 
 from app.models.meal_plan import MealPlan, MealPlanItem
 from app.models.food import Food, PortionPreset

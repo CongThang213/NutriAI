@@ -7,7 +7,7 @@ These endpoints expose one unified nutrition search/calculation surface for both
 """
 
 from time import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status

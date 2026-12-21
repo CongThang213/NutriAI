@@ -4,7 +4,6 @@ Handles intelligent meal plan creation with recipe recommendations
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, func
 from typing import List, Dict, Optional, Set, Tuple
 from uuid import UUID
 from decimal import Decimal, ROUND_HALF_UP
@@ -16,7 +15,7 @@ import re
 logger = logging.getLogger(__name__)
 
 from app.models.user import UserGoal
-from app.models.recipe import Recipe, RecipeIngredient
+from app.models.recipe import Recipe
 from app.models.meal_plan import MealPlan, MealPlanItem
 from app.models.food import Food
 from app.services.ingredient_matcher_service import REGIONAL_SYNONYMS

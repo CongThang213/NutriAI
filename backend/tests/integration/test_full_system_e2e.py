@@ -15,11 +15,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from app.models.user import User, UserProfile, UserGoal
+from app.models.user import User, UserGoal
 from app.models.food import Food
 from app.models.recipe import Recipe
-from app.models.meal_plan import MealPlan, MealPlanItem
-from app.models.food_log import FoodLog, WeightLog
+from app.models.meal_plan import MealPlan
 from app.models.chat_history import ChatHistory
 from app.utils.security import create_access_token, get_password_hash
 
@@ -326,7 +325,7 @@ class TestEndToEndUserJourney:
         assert rotate_res.status_code == 200
         new_tokens = rotate_res.json()
         new_access_token = new_tokens["access_token"]
-        new_refresh_token = new_tokens["refresh_token"]
+        new_tokens["refresh_token"]
 
         # Ensure old refresh token is now dead
         replay_res = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
@@ -443,7 +442,7 @@ class TestMultiUserSecurityAndIsolation:
         assert res_b_del.status_code == 404
 
     def test_analytics_and_chat_isolation(self, client, user_a, user_b, db_session):
-        headers_a = _auth_header_for_user(user_a)
+        _auth_header_for_user(user_a)
         headers_b = _auth_header_for_user(user_b)
 
         # Seed private chat history for User A
@@ -516,7 +515,7 @@ class TestDataIntegrityAndSoftDelete:
             headers=headers_a,
         )
         assert res1.status_code == 201
-        goal1_id = res1.json()["goal_id"]
+        res1.json()["goal_id"]
 
         # Create goal 2
         res2 = client.post(

@@ -247,7 +247,7 @@ def seed_portion_presets(db: Session, dry_run: bool = False):
             total_presets += presets_created
             logger.info(f"   ✅ Created {presets_created} presets")
         else:
-            logger.info(f"   ℹ️  No new presets (already exist)")
+            logger.info("   ℹ️  No new presets (already exist)")
     
     # Commit or rollback
     if dry_run:

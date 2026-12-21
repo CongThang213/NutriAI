@@ -115,7 +115,7 @@ async def get_weekly_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error generating insights")
 
 
@@ -179,7 +179,7 @@ async def get_goal_progress_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error generating goal insights")
 
 
@@ -255,7 +255,7 @@ async def get_nutrition_trend_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error generating trend insights")
 
 

@@ -262,7 +262,7 @@ if __name__ == "__main__":
         with engine.connect() as conn:
             result = conn.execute(text("SELECT version()"))
             version = result.fetchone()[0]
-            print(f"✅ Connected to PostgreSQL!")
+            print("✅ Connected to PostgreSQL!")
             print(f"📊 Version: {version}")
             print()
             

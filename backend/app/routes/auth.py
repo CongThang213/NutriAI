@@ -7,7 +7,6 @@ API endpoints for user authentication
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from datetime import timedelta
 from sqlalchemy.orm import joinedload, selectinload
 from app.limiter import limiter
 
