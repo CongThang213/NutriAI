@@ -44,7 +44,7 @@ def run_vision_request(ai_url: str, image_path: Path, user_hint: str) -> Dict[st
     if user_hint:
         cmd.extend(["-F", f"user_hint={user_hint}"])
 
-    completed = subprocess.run(cmd, capture_output=True, text=True)
+    completed = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode != 0:
         raise RuntimeError(f"curl failed for {image_path}: {completed.stderr.strip()}")
 
@@ -202,7 +202,8 @@ def main() -> int:
     if args.output_json:
         output_path = Path(args.output_json)
         output_path.write_text(
-            json.dumps({"summary": summary, "results": results}, ensure_ascii=False, indent=2)
+            json.dumps({"summary": summary, "results": results}, ensure_ascii=False, indent=2),
+            encoding="utf-8"
         )
         print(f"\nSaved detailed report to {output_path}")
 

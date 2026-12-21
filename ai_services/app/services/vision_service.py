@@ -837,10 +837,8 @@ Không thêm giải thích, không markdown, không JSON.
     def _initialize_redis(self) -> None:
         """Initialize Redis client for caching"""
         try:
-            self.redis_client = redis.Redis(
-                host='nutriai_redis',  # Docker service name
-                port=6379,
-                db=0,
+            self.redis_client = redis.Redis.from_url(
+                settings.REDIS_URL,
                 decode_responses=True,
                 socket_connect_timeout=2
             )

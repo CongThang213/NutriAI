@@ -100,6 +100,7 @@ services:
       - GEMINI_VISION_MODEL=${GEMINI_VISION_MODEL:-gemini-flash-latest}
       - GEMINI_TEMPERATURE=${GEMINI_TEMPERATURE:-0.3}
       - BACKEND_API_URL=http://backend:8000
+      - REDIS_URL=${REDIS_URL}
       - QDRANT_URL=${QDRANT_URL:-http://qdrant:6333}
       - MAX_IMAGE_SIZE_MB=${MAX_IMAGE_SIZE_MB:-10}
     volumes:

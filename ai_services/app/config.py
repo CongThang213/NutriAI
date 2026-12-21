@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # === Service Configuration ===
     ENVIRONMENT: Literal["development", "production"] = "development"
     LOG_LEVEL: str = "INFO"
+    REDIS_URL: str = "redis://redis:6379/0"  # cache kết quả vision
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
     
     model_config = ConfigDict(extra="allow")

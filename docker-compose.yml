@@ -123,6 +123,7 @@ services:
       
       # Backend Communication
       - BACKEND_API_URL=http://backend:8000
+      - REDIS_URL=redis://redis:6379/0
       
       # Qdrant Vector Database (Module 6)
       - QDRANT_URL=http://qdrant:6333
