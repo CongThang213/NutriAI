@@ -27,8 +27,7 @@ S_PLATE   = [{"description": "1 đĩa (150g)", "size_g": 150, "is_default": True
 # HÀM HỖ TRỢ (HELPER)
 # ==========================================
 def F(vi, en, cat, cal, p, c, f, 
-      desc=None, cuisine="global", fiber=0, sugar=0, sodium=0, 
-      barcode=None, image=None, servings=None):
+    desc=None, cuisine="global", image=None, servings=None):
     """
     Đóng gói dữ liệu thực phẩm theo chuẩn cấu trúc bảng foods.
     Thứ tự tham số tối ưu: Tên -> Category -> Macro cơ bản -> Thông tin bổ sung.
@@ -43,10 +42,6 @@ def F(vi, en, cat, cal, p, c, f,
         "protein_per_100g": p, 
         "carbs_per_100g": c, 
         "fat_per_100g": f,
-        "fiber_per_100g": fiber, 
-        "sugar_per_100g": sugar, 
-        "sodium_per_100g": sodium,
-        "barcode": barcode,
         "image_url": image,
         "servings": servings or S_DEFAULT
     }
@@ -1523,10 +1518,6 @@ def seed_foods():
                 protein_per_100g=Decimal(str(data.get("protein_per_100g", 0))),
                 carbs_per_100g=Decimal(str(data.get("carbs_per_100g", 0))),
                 fat_per_100g=Decimal(str(data.get("fat_per_100g", 0))),
-                fiber_per_100g=Decimal(str(data.get("fiber_per_100g", 0))),
-                sugar_per_100g=Decimal(str(data.get("sugar_per_100g", 0))),
-                sodium_per_100g=Decimal(str(data.get("sodium_per_100g", 0))),
-                barcode=data.get("barcode"),
                 image_url=data.get("image_url"),
                 source="admin",
                 is_verified=True,

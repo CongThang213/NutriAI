@@ -5,12 +5,12 @@ Business logic for food operations
 """
 
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import func, or_
 from typing import List, Optional
 from uuid import UUID
 
-from app.models.food import Food, FoodServing
+from app.models.food import Food
 from app.schemas.food import FoodCreate
+from app.services.name_matcher_service import get_dynamic_threshold, name_matcher
 
 
 def get_foods(
@@ -35,7 +35,7 @@ def get_foods(
     """
     
     # Base query
-    query = db.query(Food)
+    query = db.query(Food).filter(Food.is_deleted == False)
     
     # Apply filters
     if verified_only:
@@ -57,7 +57,8 @@ def search_foods(
     db: Session,
     query: str,
     skip: int = 0,
-    limit: int = 20
+    limit: int = 20,
+    threshold: Optional[int] = None
 ) -> tuple[List[Food], int]:
     """
     Search foods by name (full-text search)
@@ -72,23 +73,30 @@ def search_foods(
         Tuple of (foods list, total count)
     """
     
-    # Simple ILIKE search (fallback if pg_trgm not available)
-    search_query = db.query(Food).filter(
-        or_(
-            Food.name_vi.ilike(f'%{query}%'),
-            Food.name_en.ilike(f'%{query}%')
-        )
-    ).filter(Food.is_verified == True)
-    
-    # Get total
-    total = search_query.count()
-    
-    # Apply pagination with simple ordering
-    foods = search_query.order_by(
-        Food.name_vi
-    ).offset(skip).limit(limit).all()
-    
-    return foods, total
+    foods = db.query(Food).filter(
+        Food.is_deleted == False,
+        Food.is_verified == True
+    ).all()
+
+    ranked_matches = name_matcher.rank_candidates(
+        query=query,
+        candidates=[
+            ([food.name_vi, food.name_en], food)
+            for food in foods
+        ],
+        threshold=threshold if threshold is not None else get_dynamic_threshold(query)
+    )
+
+    total = len(ranked_matches)
+    paginated_hits = ranked_matches[skip:skip + limit]
+    paginated_foods: List[Food] = []
+
+    for hit in paginated_hits:
+        hit.item.match_score = round(hit.score / 100.0, 3)
+        hit.item.matched_name = hit.matched_name
+        paginated_foods.append(hit.item)
+
+    return paginated_foods, total
 
 
 def get_food_by_id(db: Session, food_id: UUID) -> Optional[Food]:
@@ -104,32 +112,42 @@ def get_food_by_id(db: Session, food_id: UUID) -> Optional[Food]:
     """
     food = db.query(Food).options(
         joinedload(Food.servings)
-    ).filter(Food.food_id == food_id).first()
+    ).filter(Food.food_id == food_id, Food.is_deleted == False).first()
     
     return food
 
 
-def get_food_by_barcode(db: Session, barcode: str) -> Optional[Food]:
-    """
-    Get food by barcode
-    
-    Args:
-        db: Database session
-        barcode: Barcode string
-    
-    Returns:
-        Food or None
-    """
-    food = db.query(Food).options(
-        joinedload(Food.servings)
-    ).filter(Food.barcode == barcode).first()
-    
+def update_food(db: Session, food_id: UUID, changes: dict) -> Optional[Food]:
+    """Update a food (admin only). Returns None if not found."""
+    food = db.query(Food).filter(
+        Food.food_id == food_id, Food.is_deleted == False
+    ).first()
+    if not food:
+        return None
+    for field, value in changes.items():
+        setattr(food, field, value)
+    db.commit()
+    db.refresh(food)
     return food
+
+
+def delete_food(db: Session, food_id: UUID) -> bool:
+    """Soft delete a food (admin only). Returns False if not found."""
+    food = db.query(Food).filter(
+        Food.food_id == food_id, Food.is_deleted == False
+    ).first()
+    if not food:
+        return False
+    food.soft_delete()
+    db.commit()
+    return True
+
+
 
 
 def create_food(db: Session, food_data: FoodCreate, created_by: UUID) -> Food:
     """
-    Create new food (admin only)
+    Create new food (admin only). Admin-created foods are verified immediately.
     
     Args:
         db: Database session
@@ -139,11 +157,12 @@ def create_food(db: Session, food_data: FoodCreate, created_by: UUID) -> Food:
     Returns:
         Created food
     """
+    # `create_by` (schema) is not a column; `source` is always set by the server.
+    data = food_data.model_dump(exclude={"create_by", "source"})
     food = Food(
-        **food_data.model_dump(),
-        description=food_data.description,
+        **data,
         created_by=created_by,
-        is_verified=False,  # Requires manual verification
+        is_verified=True,  # created by an admin, so trusted and immediately searchable
         source="admin"
     )
     

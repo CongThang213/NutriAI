@@ -29,7 +29,7 @@ def R(
     protein: float,
     carbs: float,
     fat: float,
-    fiber: float = 0,
+    fiber: float | None = None,
     prep: int = 10,
     cook: int = 15,
     difficulty: str = "easy",
@@ -53,7 +53,6 @@ def R(
         "protein_per_serving": protein,
         "carbs_per_serving": carbs,
         "fat_per_serving": fat,
-        "fiber_per_serving": fiber,
         "tags": tags or [],
         "image_url": image_url,
     }
@@ -4469,8 +4468,30 @@ RECIPES_DATA = [
         tags=["resistant-starch", "low-gi", "digestive-health"],
         desc="Nguồn tinh bột chậm lành mạnh, giúp no lâu, ổn định đường huyết và cực kỳ kinh tế."
     ),
-    
 ]
+
+# ========== CATEGORY NORMALIZATION (chuẩn hóa category) ==========
+CATEGORY_MAP = {
+    "Healthy": "High Protein",
+    "Balanced": "Lunch/Dinner",
+    "Keto": "Low Carb",
+    "Soup": "Noodle Soup",
+    "Street Food": "Bread/Pastry",
+    "Rice Dish": "Rice Dish",
+    "Vegetarian": "Vegetarian",
+    "Breakfast": "Breakfast",
+    "Side": "Side Dish",
+    "Cleanse": "Detox",
+    "Other": "Other",
+    # ... bổ sung nếu có ...
+}
+
+def normalize_category(cat):
+    return CATEGORY_MAP.get(cat, "Other")
+
+# Áp dụng chuẩn hóa cho toàn bộ RECIPES_DATA
+for recipe in RECIPES_DATA:
+    recipe["category"] = normalize_category(recipe["category"])
 
 # ==========================================
 # MAIN SEED FUNCTION
@@ -4514,7 +4535,6 @@ def seed_recipes():
                 protein_per_serving=Decimal(str(data["protein_per_serving"])),
                 carbs_per_serving=Decimal(str(data["carbs_per_serving"])),
                 fat_per_serving=Decimal(str(data["fat_per_serving"])),
-                fiber_per_serving=Decimal(str(data["fiber_per_serving"])),
                 tags=data["tags"],
                 source="admin_seed_v1.0",
                 is_verified=True,

@@ -10,7 +10,6 @@ import logging
 from typing import Dict, List, Optional, Any
 from datetime import datetime, date, timedelta
 import httpx
-from decimal import Decimal
 
 from app.config import settings
 import google.generativeai as genai
@@ -73,7 +72,7 @@ class AnalyticsInsightsService:
         
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch multiple endpoints in parallel
                 tasks = [
@@ -107,19 +106,51 @@ class AnalyticsInsightsService:
                             "end_date": today.isoformat()
                         },
                         headers=headers
+                    ),
+                    client.get(
+                        f"{self.backend_url}/api/v1/chat/water-summary",
+                        headers=headers
+                    ),
+                    client.get(
+                        f"{self.backend_url}/api/v1/chat/health-meal-suggestions",
+                        headers=headers
                     )
                 ]
                 
                 responses = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 # Parse responses
-                data = {
-                    "nutrition_trends": responses[0].json() if not isinstance(responses[0], Exception) else None,
-                    "weight_progress": responses[1].json() if not isinstance(responses[1], Exception) else None,
-                    "goal_progress": responses[2].json() if not isinstance(responses[2], Exception) else None,
-                    "meal_patterns": responses[3].json() if not isinstance(responses[3], Exception) else None,
-                    "calorie_comparison": responses[4].json() if not isinstance(responses[4], Exception) else None
-                }
+                endpoint_names = [
+                    "nutrition_trends",
+                    "weight_progress",
+                    "goal_progress",
+                    "meal_patterns",
+                    "calorie_comparison",
+                    "water_summary",
+                    "health_meal_suggestions",
+                ]
+                data: Dict[str, Any] = {}
+                for idx, endpoint in enumerate(endpoint_names):
+                    response = responses[idx]
+                    if isinstance(response, Exception):
+                        logger.warning("⚠️ Analytics fetch failed for %s: %s", endpoint, response)
+                        data[endpoint] = None
+                        continue
+
+                    if response.status_code >= 400:
+                        logger.warning(
+                            "⚠️ Analytics endpoint %s returned status %s",
+                            endpoint,
+                            response.status_code,
+                        )
+                        data[endpoint] = None
+                        continue
+
+                    try:
+                        data[endpoint] = response.json()
+                    except Exception:
+                        logger.warning("⚠️ Analytics endpoint %s returned invalid JSON", endpoint)
+                        data[endpoint] = None
                 
                 logger.info(f"📊 Fetched analytics data for {days} days")
                 return data
@@ -127,6 +158,42 @@ class AnalyticsInsightsService:
             except Exception as e:
                 logger.error(f"❌ Error fetching analytics data: {e}")
                 raise
+
+    async def _fetch_recovery_context(self, user_token: str) -> Dict[str, Any]:
+        """Fetch health and hydration context for recovery-aware analytics."""
+        headers = {"Authorization": f"Bearer {user_token}"}
+
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            try:
+                responses = await asyncio.gather(
+                    client.get(f"{self.backend_url}/api/v1/chat/water-summary", headers=headers),
+                    client.get(f"{self.backend_url}/api/v1/chat/health-meal-suggestions", headers=headers),
+                    return_exceptions=True,
+                )
+
+                data: Dict[str, Any] = {}
+                names = ["water_summary", "health_meal_suggestions"]
+                for idx, name in enumerate(names):
+                    response = responses[idx]
+                    if isinstance(response, Exception):
+                        logger.warning("⚠️ Recovery context fetch failed for %s: %s", name, response)
+                        data[name] = None
+                        continue
+
+                    if response.status_code >= 400:
+                        logger.warning("⚠️ Recovery endpoint %s returned %s", name, response.status_code)
+                        data[name] = None
+                        continue
+
+                    try:
+                        data[name] = response.json()
+                    except Exception:
+                        data[name] = None
+
+                return data
+            except Exception as exc:
+                logger.warning("⚠️ Recovery context unavailable: %s", exc)
+                return {"water_summary": None, "health_meal_suggestions": None}
     
     
     # ==========================================
@@ -157,6 +224,7 @@ class AnalyticsInsightsService:
         """
         # Fetch data
         data = await self.fetch_analytics_data(user_token, days=7)
+        data["recovery_context"] = await self._fetch_recovery_context(user_token)
         
         # Build prompt for Gemini
         prompt = self._build_insights_prompt(data, language)
@@ -199,7 +267,7 @@ class AnalyticsInsightsService:
         """
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch goal progress
                 response = await client.get(
@@ -226,9 +294,10 @@ class AnalyticsInsightsService:
                     raise ValueError(f"Failed to fetch goal progress: {response.status_code}")
                 
                 goal_data = response.json()
+                recovery_context = await self._fetch_recovery_context(user_token)
                 
                 # Build prompt
-                prompt = self._build_goal_insights_prompt(goal_data, language)
+                prompt = self._build_goal_insights_prompt(goal_data, language, recovery_context)
                 
                 # Generate with AI
                 ai_response = await self.model.generate_content_async(prompt)
@@ -267,7 +336,7 @@ class AnalyticsInsightsService:
         
         headers = {"Authorization": f"Bearer {user_token}"}
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             try:
                 # Fetch nutrition trends
                 response = await client.get(
@@ -284,12 +353,13 @@ class AnalyticsInsightsService:
                     raise ValueError(f"Failed to fetch nutrition trends: {response.status_code}")
                 
                 trends_data = response.json()
+                recovery_context = await self._fetch_recovery_context(user_token)
                 
                 # Analyze trends
                 analysis = self._analyze_trends(trends_data.get("trends", []))
                 
                 # Generate AI insights
-                prompt = self._build_trend_insights_prompt(trends_data, analysis, language)
+                prompt = self._build_trend_insights_prompt(trends_data, analysis, language, recovery_context)
                 ai_response = await self.model.generate_content_async(prompt)
                 
                 insights = {
@@ -326,13 +396,18 @@ class AnalyticsInsightsService:
         goal = data.get("goal_progress", {})
         patterns = data.get("meal_patterns", {})
         comparison = data.get("calorie_comparison", {})
+        recovery_context = data.get("recovery_context", {}) or {}
+        water_summary = recovery_context.get("water_summary") or {}
+        health_suggestions = recovery_context.get("health_meal_suggestions") or {}
         
         # Calculate averages
         if nutrition:
             avg_calories = sum(d.get("total_calories", 0) for d in nutrition) / len(nutrition)
             avg_protein = sum(d.get("total_protein_g", 0) for d in nutrition) / len(nutrition)
+            avg_carbs = sum(d.get("total_carbs_g", 0) for d in nutrition) / len(nutrition)
+            avg_fat = sum(d.get("total_fat_g", 0) for d in nutrition) / len(nutrition)
         else:
-            avg_calories = avg_protein = 0
+            avg_calories = avg_protein = avg_carbs = avg_fat = 0
         
         prompt = f"""
 Bạn là chuyên gia dinh dưỡng AI của NutriAI. Phân tích dữ liệu dinh dưỡng 7 ngày qua và tạo insights.
@@ -342,7 +417,7 @@ Bạn là chuyên gia dinh dưỡng AI của NutriAI. Phân tích dữ liệu di
 **DỮ LIỆU PHÂN TÍCH (7 ngày qua):**
 
 **1. Nutrition Overview:**
-- Trung bình mỗi ngày: {avg_calories:.0f} calories, {avg_protein:.0f}g protein
+- Trung bình mỗi ngày: {avg_calories:.0f} calories, {avg_protein:.0f}g protein, {avg_carbs:.0f}g carbs, {avg_fat:.0f}g fat
 - Số ngày ghi nhận: {len(nutrition)} ngày
 - Số bữa ăn: {patterns.get('total_meals', 0)} bữa
 
@@ -364,6 +439,10 @@ Bạn là chuyên gia dinh dưỡng AI của NutriAI. Phân tích dữ liệu di
 
 **5. Meal Patterns:**
 {patterns.get('patterns', {})}
+
+**6. Recovery & Hydration Context:**
+- Water summary: {water_summary}
+- Health meal suggestions: {health_suggestions}
 
 **YÊU CẦU TRẢ LỜI (định dạng STRICT):**
 
@@ -389,6 +468,7 @@ Trả lời theo cấu trúc JSON này (KHÔNG thêm markdown, KHÔNG thêm ```j
 
 **LƯU Ý:**
 - Phân tích dựa trên dữ liệu thực tế
+- Chỉ tập trung chính vào 4 chỉ số: calories, protein, carbs, fat, nhưng được phép nhắc ngắn gọn đến hydration/recovery nếu chúng ảnh hưởng đến tuần qua
 - Highlights: Thành tựu, điểm mạnh (nếu có tiến bộ)
 - Concerns: Vấn đề cần cải thiện (nếu có)
 - Recommendations: Cụ thể, thực tế, có thể thực hiện ngay
@@ -398,7 +478,12 @@ Trả lời theo cấu trúc JSON này (KHÔNG thêm markdown, KHÔNG thêm ```j
         return prompt
     
     
-    def _build_goal_insights_prompt(self, goal_data: Dict, language: str) -> str:
+    def _build_goal_insights_prompt(
+        self,
+        goal_data: Dict,
+        language: str,
+        recovery_context: Optional[Dict[str, Any]] = None,
+    ) -> str:
         """Build prompt for goal progress insights"""
         
         lang_instructions = {
@@ -410,6 +495,8 @@ Trả lời theo cấu trúc JSON này (KHÔNG thêm markdown, KHÔNG thêm ```j
 Bạn là chuyên gia dinh dưỡng AI. Phân tích tiến độ mục tiêu của người dùng.
 
 **Yêu cầu:** {lang_instructions.get(language, lang_instructions["vi"])}
+
+    **Recovery context (nếu có):** {recovery_context or {}}
 
 **DỮ LIỆU MỤC TIÊU:**
 - Loại mục tiêu: {goal_data.get('goal_type')}
@@ -446,7 +533,8 @@ Không thêm markdown, không thêm ```json.
         self,
         trends_data: Dict,
         analysis: Dict,
-        language: str
+        language: str,
+        recovery_context: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Build prompt for nutrition trend insights"""
         
@@ -455,12 +543,16 @@ Bạn là chuyên gia dinh dưỡng AI. Phân tích xu hướng dinh dưỡng.
 
 **Ngôn ngữ:** {"Tiếng Việt" if language == "vi" else "English"}
 
+**Recovery context (nếu có):** {recovery_context or {}}
+
 **PHÂN TÍCH XU HƯỚNG:**
 - Tổng số ngày: {len(trends_data.get('trends', []))}
 - Calories trung bình: {analysis.get('avg_calories', 0):.0f} kcal/ngày
 - Xu hướng calories: {analysis.get('calorie_trend', 'stable')}
 - Protein trung bình: {analysis.get('avg_protein', 0):.0f}g/ngày
 - Xu hướng protein: {analysis.get('protein_trend', 'stable')}
+- Carbs trung bình: {analysis.get('avg_carbs', 0):.0f}g/ngày
+- Fat trung bình: {analysis.get('avg_fat', 0):.0f}g/ngày
 - Ngày ghi nhận đầy đủ: {analysis.get('consistent_days', 0)}/{len(trends_data.get('trends', []))}
 
 **YÊU CẦU:**
@@ -471,6 +563,8 @@ Tạo phân tích tự nhiên (2-4 đoạn văn) về:
 3. Đánh giá tính consistency
 4. Khuyến nghị cải thiện
 
+Chỉ tập trung vào 4 chỉ số: calories, protein, carbs, fat.
+Nếu recovery context cho thấy người dùng đang ốm, mất nước, hoặc đang hồi phục, có thể nhắc thêm 1 câu ngắn về tác động của điều đó lên xu hướng ăn uống.
 Trả lời trực tiếp bằng tự nhiên (KHÔNG dùng JSON, KHÔNG dùng markdown format).
 """
         

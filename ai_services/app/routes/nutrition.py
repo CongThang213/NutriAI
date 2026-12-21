@@ -1,32 +1,118 @@
 """
-Nutrition API Routes - Fuzzy Search cho Vietnamese Food
-Endpoint: POST /nutrition/search
+Nutrition API Routes - compatibility proxy to backend nutrition endpoints.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field, model_validator
-from typing import Optional
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field, model_validator, ConfigDict
+from typing import Any, Dict, List, Literal, Optional
 import logging
+import httpx
 
-from app.database import get_db
-from app.services.nutrition_service import nutrition_service
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/nutrition", tags=["Nutrition Search"])
+router = APIRouter(prefix="/nutrition", tags=["Nutrition Proxy"])
+
+
+def _build_backend_base() -> str:
+    base = settings.BACKEND_API_URL.rstrip("/")
+    if base.endswith("/api/v1"):
+        return base[: -len("/api/v1")]
+    return base
+
+
+async def _proxy_backend_request(method: str, path: str, payload: Optional[dict] = None):
+    url = f"{_build_backend_base()}{path}"
+    payload = payload or None
+    if payload and payload.get("query"):
+        payload.pop("food_name", None)
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.request(method, url, json=payload)
+    except Exception as exc:
+        logger.error(f"❌ Backend nutrition proxy failed: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Backend nutrition service unavailable"
+        ) from exc
+
+    if response.status_code >= 400:
+        try:
+            detail = response.json().get("detail", response.text)
+        except Exception:
+            detail = response.text
+
+        raise HTTPException(status_code=response.status_code, detail=detail)
+
+    return response.json()
 
 
 # === REQUEST/RESPONSE SCHEMAS ===
 
+class PortionNutritionResponse(BaseModel):
+    calories: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+
+
+class NutritionSearchCandidateResponse(BaseModel):
+    item_type: Literal["food", "recipe"]
+    item_id: str
+    item_name: str
+    item: Dict[str, Any]
+    similarity_score: float
+    matched_name: str
+    food: Optional[Dict[str, Any]] = None
+    recipe: Optional[Dict[str, Any]] = None
+
+
+class NutritionSearchResponse(BaseModel):
+    matched: bool
+    query: Optional[str] = None
+    message: Optional[str] = None
+    item_type: Optional[Literal["food", "recipe"]] = None
+    item_id: Optional[str] = None
+    item_name: Optional[str] = None
+    item: Optional[Dict[str, Any]] = None
+    similarity_score: Optional[float] = None
+    matched_name: Optional[str] = None
+    search_time_ms: int
+    total_matches: Optional[int] = None
+    candidates: Optional[List[NutritionSearchCandidateResponse]] = None
+    food: Optional[Dict[str, Any]] = None
+    recipe: Optional[Dict[str, Any]] = None
+
+
+class CalculateNutritionResponse(BaseModel):
+    item_type: Literal["food", "recipe"]
+    item_id: str
+    item_name: str
+    query: Optional[str] = None
+    food_name: str
+    portion_grams: float
+    nutrition: PortionNutritionResponse
+    food_id: Optional[str] = None
+    recipe_id: Optional[str] = None
+    reference_portion_grams: Optional[float] = None
+    reference_portion_label: Optional[str] = None
+
 class NutritionSearchRequest(BaseModel):
     """Request schema cho nutrition search"""
     
-    food_name: str = Field(
-        ...,
+    query: Optional[str] = Field(
+        None,
         min_length=1,
         max_length=200,
-        description="Tên món ăn cần tìm (VD: 'pho bo', 'Phở bò', 'beef pho')"
+        description="Chuỗi tìm kiếm food/recipe (VD: 'pho bo', 'Phở bò', 'beef pho')"
+    )
+    food_name: Optional[str] = Field(
+        None,
+        min_length=1,
+        max_length=200,
+        description="Legacy alias for query"
     )
     return_top_k: bool = Field(
         False,
@@ -44,67 +130,104 @@ class NutritionSearchRequest(BaseModel):
         le=100,
         description="Minimum similarity score (0-100). If not provided, uses dynamic threshold based on query length"
     )
+    item_types: List[str] = Field(
+        default_factory=lambda: ["food", "recipe"],
+        description="Tìm trong food, recipe hoặc cả hai"
+    )
+
+    @model_validator(mode='after')
+    def normalize_query(self) -> 'NutritionSearchRequest':
+        resolved_query = (self.query or self.food_name or "").strip()
+        if not resolved_query:
+            raise ValueError("Must provide query (or legacy food_name)")
+        self.query = resolved_query
+        self.food_name = resolved_query
+        return self
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
-                "food_name": "pho bo",
+                "query": "pho bo",
                 "return_top_k": False,
-                "threshold": 80
+                "threshold": 80,
+                "item_types": ["food", "recipe"],
             }
         }
+    )
 
 
 class CalculateNutritionRequest(BaseModel):
-    """Request schema cho calculate nutrition (flexible - accepts food_id OR food_name)"""
+    """Request schema cho calculate nutrition (supports food hoặc recipe)"""
     
+    item_id: Optional[str] = Field(None, description="UUID generic cho food hoặc recipe")
+    item_type: Optional[str] = Field(None, description="food | recipe (required when using item_id)")
     food_id: Optional[str] = Field(None, description="UUID của món ăn")
-    food_name: Optional[str] = Field(None, description="Tên món ăn (alternative to food_id)")
+    recipe_id: Optional[str] = Field(None, description="UUID của recipe")
+    query: Optional[str] = Field(None, description="Tên food/recipe (alternative to id)")
+    food_name: Optional[str] = Field(None, description="Legacy alias for query")
     portion_grams: float = Field(..., gt=0, description="Khối lượng (grams)")
     
     @model_validator(mode='after')
     def check_food_identifier(self) -> 'CalculateNutritionRequest':
-        if not self.food_id and not self.food_name:
-            raise ValueError("Must provide either 'food_id' or 'food_name'")
+        resolved_query = (self.query or self.food_name or "").strip()
+        if resolved_query:
+            self.query = resolved_query
+            self.food_name = resolved_query
+
+        if not any([self.item_id, self.food_id, self.recipe_id, self.query]):
+            raise ValueError(
+                "Must provide one of: item_id + item_type, food_id, recipe_id, or query"
+            )
+        if self.item_id and not self.item_type:
+            raise ValueError("Must provide item_type when using item_id")
         return self
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "examples": [
                 {
                     "food_id": "123e4567-e89b-12d3-a456-426614174000",
-                    "portion_grams": 500
+                    "portion_grams": 500,
                 },
                 {
-                    "food_name": "Cơm trắng",
-                    "portion_grams": 200
-                }
+                    "query": "Cơm trắng",
+                    "portion_grams": 200,
+                },
+                {
+                    "recipe_id": "123e4567-e89b-12d3-a456-426614174111",
+                    "portion_grams": 350,
+                },
             ]
         }
+    )
 
 
 # === ENDPOINTS ===
 
-@router.post("/search")
+@router.post(
+    "/search",
+    response_model=NutritionSearchResponse,
+    response_model_exclude_none=True,
+    summary="Proxy unified nutrition search to backend"
+)
 async def search_food(
-    request: NutritionSearchRequest,
-    db: Session = Depends(get_db)
+    request: NutritionSearchRequest
 ):
     """
-    **Tìm món ăn trong database bằng fuzzy matching**
+    **Proxy unified nutrition search to backend**
     
     ### Use Cases:
     1. **Best Match Mode** (`return_top_k=false`):
        - User upload ảnh → AI Vision nhận diện → "Phở bò"
        - Backend search database với fuzzy matching
-       - Return món ăn khớp nhất (nếu similarity ≥ threshold)
+       - Return food hoặc recipe khớp nhất
     
     2. **Top K Mode** (`return_top_k=true`):
        - User nhập tên món không chắc chắn
        - Return top 3 kết quả gần nhất
        - User chọn đúng món
     
-    ### Fuzzy Matching Features:
+    ### Matching Features (implemented in backend):
     - Xử lý Vietnamese diacritics ("pho" matches "Phở")
     - Word order independence ("Phở bò tái" matches "Bò tái phở")
     - Synonym expansion ("cha gio" matches "nem rán")
@@ -113,9 +236,10 @@ async def search_food(
     ### Request:
     ```json
     {
-      "food_name": "pho bo",
-      "return_top_k": false,
-      "threshold": 80
+       "query": "pho bo",
+       "return_top_k": false,
+       "threshold": 80,
+       "item_types": ["food", "recipe"]
     }
     ```
     
@@ -123,8 +247,12 @@ async def search_food(
     ```json
     {
       "matched": true,
-      "food": {
-        "food_id": "uuid",
+      "query": "pho bo",
+      "item_type": "recipe",
+      "item_id": "uuid",
+      "item_name": "Phở bò",
+      "item": {
+        "recipe_id": "uuid",
         "name_vi": "Phở bò",
         "name_en": "Beef Pho",
         "nutrition": {...}
@@ -139,59 +267,57 @@ async def search_food(
     ```json
     {
       "matched": true,
+      "query": "pho bo",
       "candidates": [
         {
-          "food": {...},
+          "item_type": "recipe",
+          "item_id": "uuid",
+          "item_name": "Phở bò",
+          "item": {...},
           "similarity_score": 95.2,
           "matched_name": "Phở bò"
         },
         {
-          "food": {...},
+          "item_type": "food",
+          "item_id": "uuid-2",
+          "item_name": "Bánh phở tươi",
+          "item": {...},
           "similarity_score": 87.5,
-          "matched_name": "Phở gà"
+          "matched_name": "Bánh phở tươi"
         }
       ],
       "search_time_ms": 52
     }
     ```
     
-    ### Error Codes:
-    - **400**: Invalid request (empty food_name)
-    - **503**: Database connection error
+    ### Notes:
+    - `query` is the canonical request field
+    - Legacy `food_name` is still accepted for compatibility
+    - Backend is the single source of truth for food/recipe matching
     """
     
-    try:
-        logger.info(
-            f"➡️  Search request: '{request.food_name}' "
-            f"(top_k={request.return_top_k}, threshold={request.threshold})"
-        )
-        
-        # Call service (use limit if provided, otherwise default to 3)
-        result = nutrition_service.search_food(
-            db=db,
-            food_name=request.food_name,
-            return_top_k=request.return_top_k,
-            threshold=request.threshold,
-            top_k=request.limit if request.limit else 3
-        )
-        
-        return result
-    
-    except Exception as e:
-        logger.error(f"❌ Search endpoint error: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
+    logger.info(
+        f"➡️  Proxy nutrition search: '{request.query}' "
+        f"(top_k={request.return_top_k}, threshold={request.threshold})"
+    )
+    return await _proxy_backend_request(
+        "POST",
+        "/api/v1/nutrition/search",
+        payload=request.model_dump(exclude_none=True)
+    )
 
 
-@router.post("/calculate-nutrition")
+@router.post(
+    "/calculate-nutrition",
+    response_model=CalculateNutritionResponse,
+    response_model_exclude_none=True,
+    summary="Proxy portion nutrition calculation to backend"
+)
 async def calculate_nutrition(
-    request: CalculateNutritionRequest,
-    db: Session = Depends(get_db)
+    request: CalculateNutritionRequest
 ):
     """
-    **Tính nutrition cho portion cụ thể**
+    **Proxy portion nutrition calculation to backend**
     
     ### Use Case:
     User đã chọn món ăn, giờ cần tính nutrition cho khẩu phần thực tế
@@ -199,80 +325,48 @@ async def calculate_nutrition(
     ### Request:
     ```json
     {
-      "food_id": "123e4567-e89b-12d3-a456-426614174000",
-      "portion_grams": 500
+      "recipe_id": "123e4567-e89b-12d3-a456-426614174000",
+      "portion_grams": 350
     }
     ```
     
     ### Response:
     ```json
     {
-      "food_id": "uuid",
+      "item_type": "recipe",
+      "item_id": "uuid",
+      "item_name": "Phở bò",
+      "query": null,
+      "item_name": "Phở bò",
       "food_name": "Phở bò",
-      "portion_grams": 500,
+      "portion_grams": 350,
       "nutrition": {
-        "calories": 600,
-        "protein_g": 42.5,
-        "carbs_g": 75,
-        "fat_g": 15,
-        ...
+        "calories": 420,
+        "protein_g": 28.5,
+        "carbs_g": 52,
+        "fat_g": 12
       }
     }
     ```
+    
+    Canonical response fields:
+    - `item_type`
+    - `item_id`
+    - `item_name`
+
+    Compatibility:
+    - `food_name` is still returned because older clients may still read it
     """
     
-    try:
-        # Get food by ID or name
-        if request.food_id:
-            food = nutrition_service.get_food_by_id(db, request.food_id)
-            
-            if not food:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Food not found: {request.food_id}"
-                )
-        else:
-            # Search by name using fuzzy matching
-            search_result = nutrition_service.search_food(
-                db=db,
-                food_name=request.food_name,
-                return_top_k=False,
-                threshold=70
-            )
-            
-            if not search_result.get('matched'):
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Food not found: {request.food_name}"
-                )
-            
-            food = search_result['food']
-        
-        # Calculate nutrition for portion
-        nutrition = nutrition_service.calculate_nutrition_for_portion(
-            food_dict=food,
-            portion_grams=request.portion_grams
-        )
-        
-        return {
-            "food_id": food["food_id"],
-            "food_name": food["name_vi"],
-            "portion_grams": request.portion_grams,
-            "nutrition": nutrition
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ Calculate nutrition error: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
+    return await _proxy_backend_request(
+        "POST",
+        "/api/v1/nutrition/calculate-nutrition",
+        payload=request.model_dump(exclude_none=True)
+    )
 
 
 @router.get("/health")
-async def nutrition_health_check(db: Session = Depends(get_db)):
+async def nutrition_health_check():
     """
     Health check cho Nutrition module
     
@@ -280,32 +374,11 @@ async def nutrition_health_check(db: Session = Depends(get_db)):
     - Database connection
     - Number of foods in database
     """
-    try:
-        from app.database import Food
-        
-        # Count foods
-        food_count = db.query(Food).filter(
-            Food.is_deleted == False
-        ).count()
-        
-        return {
-            "status": "healthy",
-            "message": "Nutrition search ready",
-            "database_connected": True,
-            "foods_count": food_count
-        }
-    
-    except Exception as e:
-        logger.error(f"❌ Nutrition health check failed: {str(e)}")
-        return {
-            "status": "unhealthy",
-            "message": str(e),
-            "database_connected": False
-        }
+    return await _proxy_backend_request("GET", "/api/v1/nutrition/health")
 
 
 @router.get("/stats")
-async def get_database_stats(db: Session = Depends(get_db)):
+async def get_database_stats():
     """
     Thống kê database
     
@@ -313,40 +386,4 @@ async def get_database_stats(db: Session = Depends(get_db)):
     - Số lượng foods theo category
     - Verified vs unverified
     """
-    try:
-        from app.database import Food
-        from sqlalchemy import func
-        
-        # Total foods
-        total = db.query(Food).filter(Food.is_deleted == False).count()
-        
-        # By category
-        by_category = db.query(
-            Food.category,
-            func.count(Food.food_id).label('count')
-        ).filter(
-            Food.is_deleted == False
-        ).group_by(Food.category).all()
-        
-        # Verified
-        verified = db.query(Food).filter(
-            Food.is_deleted == False,
-            Food.is_verified == True
-        ).count()
-        
-        return {
-            "total_foods": total,
-            "verified_foods": verified,
-            "unverified_foods": total - verified,
-            "by_category": [
-                {"category": cat, "count": count}
-                for cat, count in by_category
-            ]
-        }
-    
-    except Exception as e:
-        logger.error(f"❌ Stats error: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
+    return await _proxy_backend_request("GET", "/api/v1/nutrition/stats")

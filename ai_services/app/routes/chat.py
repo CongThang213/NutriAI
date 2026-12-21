@@ -3,16 +3,19 @@ Chat Routes - RAG Chatbot Endpoint
 API endpoints for nutrition Q&A chatbot
 """
 
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, List
+from fastapi import APIRouter, HTTPException, Depends, Header
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, Dict, List, Any
 import logging
 import os
+import httpx
+from datetime import datetime, timezone
 
 from app.services.chat_service import ChatService, get_chat_service
 from app.services.retrieval_service import RetrievalService, get_retrieval_service
 from app.services.local_embedding_service import get_local_embedding_service
-from app.services.memory_service import get_memory_service, ConversationMemoryService
+from app.services.memory_service import get_memory_service
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +24,104 @@ router = APIRouter(prefix="/chat", tags=["Chatbot"])
 # Global service instances (initialized on startup)
 _chat_service: Optional[ChatService] = None
 _retrieval_service: Optional[RetrievalService] = None
+
+
+def _build_backend_api_base() -> str:
+    base = settings.BACKEND_API_URL.rstrip("/")
+    if base.endswith("/api/v1"):
+        return base
+    return f"{base}/api/v1"  
+
+async def _resolve_authenticated_user_id(authorization: Optional[str]) -> Optional[str]:
+    """Resolve canonical user identity from backend using bearer token."""
+    if not authorization:
+        return None
+
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+
+    token = authorization.replace("Bearer ", "", 1).strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+
+    base = _build_backend_api_base()
+    url = f"{base}/auth/me"
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        raise HTTPException(status_code=503, detail="Unable to validate authentication token")
+
+    if response.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid or expired authentication token")
+
+    try:
+        payload = response.json()
+    except Exception:
+        raise HTTPException(status_code=502, detail="Invalid auth response from backend")
+
+    user_id = payload.get("user_id")
+    if not user_id:
+        raise HTTPException(status_code=502, detail="Auth response missing user identity")
+
+    return str(user_id)
+
+
+async def _fetch_backend_conversation_context(
+    authorization: Optional[str],
+    session_id: Optional[str],
+    max_turns: int = 5,
+) -> str:
+    """Rebuild conversation context from backend chat history when local memory is empty."""
+    if not authorization or not session_id:
+        return ""
+
+    if not authorization.startswith("Bearer "):
+        return ""
+
+    token = authorization.replace("Bearer ", "", 1).strip()
+    if not token:
+        return ""
+
+    base = _build_backend_api_base()
+    url = f"{base}/chat/history/paginated"
+    params = {"session_id": session_id, "limit": max_turns, "offset": 0}
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(url, headers={"Authorization": f"Bearer {token}"}, params=params)
+    except Exception as exc:
+        logger.warning("⚠️  Failed to fetch backend chat history for session %s: %s", session_id, exc)
+        return ""
+
+    if response.status_code != 200:
+        logger.warning(
+            "⚠️  Backend history fetch returned %s for session %s",
+            response.status_code,
+            session_id,
+        )
+        return ""
+
+    try:
+        payload = response.json()
+    except Exception:
+        return ""
+
+    items = payload.get("items") or []
+    if not items:
+        return ""
+
+    lines = []
+    for item in reversed(items):
+        message = (item.get("message") or "").strip()
+        response_text = (item.get("response") or "").strip()
+        if message:
+            lines.append(f"User: {message}")
+        if response_text:
+            lines.append(f"Assistant: {response_text}")
+
+    return "\n".join(lines)
 
 
 def get_services():
@@ -89,6 +190,69 @@ class UserContext(BaseModel):
     goal_type: Optional[str] = Field(None, description="lose_weight, maintain, gain_weight, build_muscle")
     daily_target: Optional[int] = Field(None, description="Daily calorie target")
     consumed_today: Optional[int] = Field(None, description="Calories consumed today")
+    health_status: Optional[str] = Field(None, description="normal, sick_light, sick_moderate, recovery")
+    recovery_mode: Optional[bool] = Field(None, description="Whether recovery mode is active")
+    water_tracking: Optional[Dict[str, Any]] = Field(None, description="Hydration summary for current day")
+
+
+def _build_hydration_nudge_message(user_ctx: Optional[Dict[str, Any]]) -> str:
+    if not user_ctx:
+        return ""
+
+    health_status = str(user_ctx.get("health_status") or "").strip().lower()
+    water_tracking = user_ctx.get("water_tracking") or {}
+    remaining_ml = water_tracking.get("remaining_ml")
+
+    if health_status == "sick_moderate":
+        return "Nhac nhe: ban thu uong them 150-200ml nuoc am nhe, chia nho tung ngum se de chiu hon do."
+    if health_status in {"sick_light", "recovery"}:
+        return "Nhac vui: bo sung them 200ml nuoc am nha, co the se giup co the phuc hoi nhanh hon do."
+
+    if isinstance(remaining_ml, (int, float)) and remaining_ml > 800:
+        return "Nhac vui: hom nay minh con thieu kha nhieu nuoc, ban thu them 200ml ngay bay gio nhe."
+
+    return "Nhac vui: dung quen them mot it nuoc nua nha, co the se giup ban tinh tao hon do."
+
+
+def _should_attach_hydration_nudge(
+    session,
+    user_ctx: Optional[Dict[str, Any]],
+    max_daily_nudges: int = 3,
+) -> bool:
+    if not user_ctx:
+        return False
+
+    health_status = str(user_ctx.get("health_status") or "").strip().lower()
+    recovery_mode = bool(user_ctx.get("recovery_mode"))
+    water_tracking = user_ctx.get("water_tracking") or {}
+    completion_percent = water_tracking.get("completion_percent")
+    remaining_ml = water_tracking.get("remaining_ml")
+
+    low_hydration = False
+    if isinstance(completion_percent, (int, float)) and completion_percent < 75:
+        low_hydration = True
+    if isinstance(remaining_ml, (int, float)) and remaining_ml > 600:
+        low_hydration = True
+
+    needs_nudge = recovery_mode or health_status in {"sick_light", "sick_moderate", "recovery"} or low_hydration
+    if not needs_nudge:
+        return False
+
+    metadata = session.metadata or {}
+    hydration_nudges = metadata.get("hydration_nudges") or {}
+    today_key = datetime.now(timezone.utc).date().isoformat()
+    nudge_count_today = int(hydration_nudges.get(today_key, 0))
+
+    return nudge_count_today < max_daily_nudges
+
+
+def _mark_hydration_nudge_sent(session) -> None:
+    metadata = session.metadata or {}
+    hydration_nudges = metadata.get("hydration_nudges") or {}
+    today_key = datetime.now(timezone.utc).date().isoformat()
+    hydration_nudges[today_key] = int(hydration_nudges.get(today_key, 0)) + 1
+    metadata["hydration_nudges"] = hydration_nudges
+    session.metadata = metadata
 
 
 class ChatRequest(BaseModel):
@@ -99,8 +263,8 @@ class ChatRequest(BaseModel):
     top_k: Optional[int] = Field(3, description="Number of documents to retrieve", ge=1, le=10)
     score_threshold: Optional[float] = Field(0.35, description="Minimum relevance score (optimized for Vietnamese)", ge=0.0, le=1.0)
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "question": "Phở bò có bao nhiêu calo?",
                 "session_id": "optional-session-uuid",
@@ -109,12 +273,13 @@ class ChatRequest(BaseModel):
                     "current_weight": 70,
                     "goal_type": "lose_weight",
                     "daily_target": 2000,
-                    "consumed_today": 1200
+                    "consumed_today": 1200,
                 },
                 "top_k": 3,
-                "score_threshold": 0.5
+                "score_threshold": 0.5,
             }
         }
+    )
 
 
 class SourceDocument(BaseModel):
@@ -131,21 +296,22 @@ class ChatResponse(BaseModel):
     processing_time_ms: int = Field(..., description="Processing time in milliseconds")
     retrieved_docs: int = Field(..., description="Number of documents retrieved")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "answer": "Một tô phở bò (500g) có khoảng 450-550 calories. Trong đó protein từ thịt bò khoảng 30g, carbs từ bánh phở khoảng 70g, và chất béo khoảng 15g. Lưu ý phở có hàm lượng sodium cao (1200mg = 50% khuyến nghị hàng ngày).",
                 "session_id": "abc-123-def-456",
                 "sources": [
                     {
                         "title": "Phở Bò Thông Tin Dinh Dưỡng",
-                        "relevance_score": 0.92
+                        "relevance_score": 0.92,
                     }
                 ],
                 "processing_time_ms": 2345,
-                "retrieved_docs": 3
+                "retrieved_docs": 3,
             }
         }
+    )
 
 
 class HealthCheckResponse(BaseModel):
@@ -157,7 +323,11 @@ class HealthCheckResponse(BaseModel):
 # Endpoints
 
 @router.post("/ask", response_model=ChatResponse)
-async def ask_question(request: ChatRequest, chat_service: ChatService = Depends(get_services)):
+async def ask_question(
+    request: ChatRequest,
+    authorization: Optional[str] = Header(None),
+    chat_service: ChatService = Depends(get_services)
+):
     """
     Ask nutrition question using RAG chatbot with conversation memory (⭐ UPDATED - Task 9!)
     
@@ -186,13 +356,17 @@ async def ask_question(request: ChatRequest, chat_service: ChatService = Depends
         ChatResponse with answer, session_id, sources, and processing time
     """
     try:
+        if not request.question or not request.question.strip():
+            raise HTTPException(status_code=400, detail="Question cannot be empty")
+
         logger.info(f"📨 Received question: {request.question[:100]}")
         
         # Get memory service
         memory_service = get_memory_service()
+        authenticated_user_id = await _resolve_authenticated_user_id(authorization)
         
         # Get or create session
-        user_id = request.user_context.user_id if request.user_context else None
+        user_id = authenticated_user_id
         session = memory_service.get_or_create_session(
             session_id=request.session_id,
             user_id=user_id,
@@ -205,15 +379,26 @@ async def ask_question(request: ChatRequest, chat_service: ChatService = Depends
         # Add user question to memory
         memory_service.add_message(session_id, "user", request.question)
         
-        # Get conversation context for prompt
+        # Get conversation context for prompt, falling back to backend history when local memory is empty.
         conversation_context = memory_service.get_conversation_context(
             session_id, max_turns=5
         )
+        if not conversation_context:
+            conversation_context = await _fetch_backend_conversation_context(
+                authorization=authorization,
+                session_id=session_id,
+                max_turns=5,
+            )
         
         # Convert user_context to dict
         user_ctx = None
         if request.user_context:
             user_ctx = request.user_context.model_dump(exclude_none=True)
+            # Never trust client-supplied identity fields.
+            user_ctx.pop("user_id", None)
+        if authenticated_user_id:
+            user_ctx = user_ctx or {}
+            user_ctx["user_id"] = authenticated_user_id
         
         # Process question with conversation context
         result = await chat_service.answer_question(
@@ -223,6 +408,16 @@ async def ask_question(request: ChatRequest, chat_service: ChatService = Depends
             score_threshold=request.score_threshold,
             conversation_context=conversation_context  # NEW!
         )
+
+        answer_text = result["answer"]
+        # Standard product flow goes through backend /api/v1/chat/message, where persistent
+        # anti-spam nudge logic is applied per user. Keep ai_services nudge as fallback only.
+        if not authenticated_user_id and _should_attach_hydration_nudge(session=session, user_ctx=user_ctx):
+            hydration_nudge = _build_hydration_nudge_message(user_ctx)
+            if hydration_nudge:
+                answer_text = f"{answer_text}\n\n{hydration_nudge}"
+                _mark_hydration_nudge_sent(session)
+                result["answer"] = answer_text
         
         # Add assistant answer to memory
         memory_service.add_message(session_id, "assistant", result["answer"])
@@ -244,10 +439,15 @@ async def ask_question(request: ChatRequest, chat_service: ChatService = Depends
             f"(session: {session_id}, turn: {len(session.messages)//2})"
         )
         return response
-        
+
+    except ValueError as e:
+        logger.warning(f"⚠️ Invalid chat request: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"❌ Error in /chat/ask: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to process question: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to process question")
 
 
 @router.post("/rag")
@@ -316,18 +516,19 @@ class FunctionCallingRequest(BaseModel):
     user_context: Optional[UserContext] = Field(None, description="Optional user context")
     user_id: Optional[str] = Field(None, description="User ID for backend API calls")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "query": "Find high protein foods",
                 "user_context": {
                     "user_id": "123",
                     "current_weight": 70,
-                    "goal_type": "build_muscle"
+                    "goal_type": "build_muscle",
                 },
-                "user_id": "123"
+                "user_id": "123",
             }
         }
+    )
 
 
 class FunctionCallingResponse(BaseModel):
@@ -337,8 +538,8 @@ class FunctionCallingResponse(BaseModel):
     function_result: Optional[Dict] = Field(None, description="Result from function execution")
     processing_time_ms: int = Field(..., description="Processing time in milliseconds")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "answer": "Here are some high-protein foods: Rabbit Loin (24.5g), Greek Yogurt (9.0g)...",
                 "function_called": "search_food",
@@ -347,16 +548,18 @@ class FunctionCallingResponse(BaseModel):
                     "results": [
                         {"title": "Rabbit Loin", "content": "...", "score": 0.95}
                     ],
-                    "count": 2
+                    "count": 2,
                 },
-                "processing_time_ms": 1850
+                "processing_time_ms": 1850,
             }
         }
+    )
 
 
 @router.post("/function-calling", response_model=FunctionCallingResponse)
 async def chat_with_functions(
     request: FunctionCallingRequest,
+    authorization: Optional[str] = Header(None),
     chat_service: ChatService = Depends(get_services)
 ):
     """
@@ -398,18 +601,29 @@ async def chat_with_functions(
         FunctionCallingResponse with answer, function details, and timing
     """
     try:
+        if not request.query or not request.query.strip():
+            raise HTTPException(status_code=400, detail="Query cannot be empty")
+
         logger.info(f"📨 Function Calling Query: {request.query[:100]}")
+        authenticated_user_id = await _resolve_authenticated_user_id(authorization)
         
         # Convert user_context to dict
         user_ctx = None
         if request.user_context:
             user_ctx = request.user_context.model_dump(exclude_none=True)
+            user_ctx.pop("user_id", None)
+        if authenticated_user_id:
+            user_ctx = user_ctx or {}
+            user_ctx["user_id"] = authenticated_user_id
         
         # Process with function calling
+        user_token = authorization.replace("Bearer ", "", 1).strip() if authenticated_user_id else None
+
         result = await chat_service.answer_with_functions(
             query=request.query,
             user_context=user_ctx,
-            user_id=request.user_id
+            user_id=authenticated_user_id,
+            user_token=user_token,
         )
         
         # Format response
@@ -425,10 +639,12 @@ async def chat_with_functions(
             logger.info(f"   Function used: {result['function_called']}")
         
         return response
-        
+
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"❌ Error in /chat/function-calling: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to process query: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to process query")
 
 
 # === Vision + Chat Integration (Task 8) ===
@@ -439,8 +655,8 @@ class VisionChatRequest(BaseModel):
     vision_context: Dict = Field(..., description="Vision analysis result from /vision/analyze")
     user_context: Optional[UserContext] = Field(None, description="Optional user context")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "question": "Món này bao nhiêu calories?",
                 "vision_context": {
@@ -454,16 +670,17 @@ class VisionChatRequest(BaseModel):
                             "calories_per_serving": 450,
                             "protein_g": 25,
                             "carbs_g": 60,
-                            "fat_g": 10
-                        }
-                    }
+                            "fat_g": 10,
+                        },
+                    },
                 },
                 "user_context": {
                     "user_id": "123",
-                    "current_weight": 70
-                }
+                    "current_weight": 70,
+                },
             }
         }
+    )
 
 
 class VisionChatResponse(BaseModel):
@@ -562,7 +779,7 @@ async def chat_with_vision(
         raise
     except Exception as e:
         logger.error(f"❌ Error in /chat/with-vision: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to process question: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to process question")
 
 
 @router.get("/health", response_model=HealthCheckResponse)
@@ -575,9 +792,10 @@ async def health_check(chat_service: ChatService = Depends(get_services)):
     """
     try:
         collection_info = chat_service.retrieval.get_collection_info()
+        chat_status = "healthy" if collection_info.get("healthy", True) else "degraded"
         
         return HealthCheckResponse(
-            status="healthy",
+            status=chat_status,
             collection_info=collection_info
         )
         

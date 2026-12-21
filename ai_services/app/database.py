@@ -1,6 +1,8 @@
 """
 Database Connection - NutriAI AI Service
-Kết nối tới Backend PostgreSQL database để fuzzy search foods
+Legacy direct database access for optional offline AI tooling.
+
+Active nutrition requests now go through backend `/api/v1/nutrition/*`.
 """
 
 from sqlalchemy import create_engine, text
@@ -89,11 +91,10 @@ def check_database_connection() -> bool:
         return False
 
 
-# === MODELS (Import từ Backend) ===
-# Note: Vì AI Service và Backend cùng database,
-# chúng ta cần define lại Food model ở đây (hoặc share models)
+# === MODELS ===
+# Kept only for legacy/offline helpers that still inspect the shared database.
 
-from sqlalchemy import Column, String, Numeric, Boolean, DateTime, Text
+from sqlalchemy import Column, String, Numeric, Boolean, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
@@ -101,7 +102,7 @@ import uuid
 class Food(Base):
     """
     Food model - mirror từ backend/app/models/food.py
-    Chỉ cần các fields cần thiết cho nutrition search
+    Mirror of the active backend food schema.
     """
     
     __tablename__ = "foods"
@@ -122,9 +123,6 @@ class Food(Base):
     protein_per_100g = Column(Numeric(6, 2), default=0)
     carbs_per_100g = Column(Numeric(6, 2), default=0)
     fat_per_100g = Column(Numeric(6, 2), default=0)
-    fiber_per_100g = Column(Numeric(6, 2), default=0)
-    sugar_per_100g = Column(Numeric(6, 2), default=0)
-    sodium_per_100g = Column(Numeric(8, 2), default=0)
     
     # Metadata
     is_verified = Column(Boolean, default=False)
@@ -147,10 +145,7 @@ class Food(Base):
                 "calories_per_100g": float(self.calories_per_100g),
                 "protein_per_100g": float(self.protein_per_100g) if self.protein_per_100g else 0.0,
                 "carbs_per_100g": float(self.carbs_per_100g) if self.carbs_per_100g else 0.0,
-                "fat_per_100g": float(self.fat_per_100g) if self.fat_per_100g else 0.0,
-                "fiber_per_100g": float(self.fiber_per_100g) if self.fiber_per_100g else 0.0,
-                "sugar_per_100g": float(self.sugar_per_100g) if self.sugar_per_100g else 0.0,
-                "sodium_per_100g": float(self.sodium_per_100g) if self.sodium_per_100g else 0.0
+                "fat_per_100g": float(self.fat_per_100g) if self.fat_per_100g else 0.0
             },
             "is_verified": self.is_verified
         }

@@ -10,6 +10,8 @@ from app.routes import food_log
 from app.routes import user 
 from app.routes import goal    
 from app.routes import admin
+from app.routes import nutrition
+from app.routes import chat
 
 # List available routers
 __all__ = [
@@ -18,5 +20,7 @@ __all__ = [
     "food_log",
     "user",   
     "goal",   
-    "admin"
+    "admin",
+    "nutrition",
+    "chat"
 ]

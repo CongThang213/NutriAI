@@ -1,16 +1,18 @@
 """
 NutriAI - AI Service
-FastAPI Application - Vision Analysis Module
+FastAPI application for vision, nutrition proxy, chat, and analytics insights.
 """
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 import logging
+from contextlib import asynccontextmanager
 import time
 
 from app.config import settings
 from app.routes import vision, nutrition, chat, analytics
+from app.utils.error_response import error_json_response
 
 # === LOGGING CONFIGURATION ===
 logging.basicConfig(
@@ -20,9 +22,48 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # === CREATE FASTAPI APP ===
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Chạy khi service khởi động / dừng"""
+    logger.info("=" * 60)
+    logger.info("🚀 NutriAI AI Service Starting...")
+    logger.info(f"Environment: {settings.ENVIRONMENT}")
+    logger.info(f"Gemini Model: {settings.GEMINI_MODEL}")
+    logger.info(f"Max Image Size: {settings.MAX_IMAGE_SIZE_MB}MB")
+    logger.info(f"Target Image Size: {settings.TARGET_IMAGE_SIZE_PX}px")
+    
+    # Validate API key
+    if not settings.validate_api_key():
+        logger.warning("⚠️  GOOGLE_API_KEY chưa được cấu hình!")
+        logger.warning("⚠️  AI Vision sẽ không hoạt động cho đến khi có API key")
+    else:
+        logger.info("✅ Gemini API key configured")
+    
+    # Optional DB check kept for legacy tooling / direct data tasks
+    from app.database import check_database_connection
+    if check_database_connection():
+        logger.info("✅ Database connection successful")
+    else:
+        logger.warning("⚠️  Database connection failed - some legacy AI data tools may be unavailable")
+    
+    # Initialize chat services (Module 6)
+    try:
+        from app.routes.chat import initialize_chat_services
+        initialize_chat_services()
+        logger.info("✅ RAG Chatbot services initialized")
+    except Exception as e:
+        logger.warning(f"⚠️  Chatbot initialization failed: {str(e)}")
+        logger.warning("⚠️  Chatbot will be unavailable until Qdrant is running")
+    
+    logger.info("=" * 60)
+    yield
+    logger.info("🛑 NutriAI AI Service shutting down...")
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="NutriAI - AI Service",
-    description="AI-powered food recognition và nutrition analysis",
+    description="AI-powered vision, chat, analytics insights, and backend nutrition proxy",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc"
@@ -31,10 +72,10 @@ app = FastAPI(
 # === CORS MIDDLEWARE ===
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Production: specify exact origins
+    allow_origins=settings.CORS_ORIGINS_LIST,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Accept-Language"],
 )
 
 
@@ -78,7 +119,7 @@ async def root():
         "service": "NutriAI AI Service",
         "version": "1.0.0",
         "status": "operational",
-        "modules": ["vision", "nutrition", "chatbot", "analytics"],  # Added analytics
+        "modules": ["vision", "nutrition_proxy", "chatbot", "analytics"],
         "documentation": "/docs"
     }
 
@@ -119,16 +160,43 @@ async def global_exception_handler(request: Request, exc: Exception):
     Xử lý tất cả unhandled exceptions
     """
     logger.error(f"❌ Unhandled exception: {str(exc)}", exc_info=True)
-    
-    # Chỉ show detail nếu development
-    detail = str(exc) if not settings.is_production else "Internal server error"
-    
-    return JSONResponse(
-        status_code=500,
-        content={
-            "error": "Internal server error",
-            "detail": detail
-        }
+
+    return error_json_response(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        message="Internal server error",
+        request=request,
+        error_code="INTERNAL_ERROR",
+    )
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    message = "Request failed"
+    details = None
+
+    if isinstance(exc.detail, dict):
+        details = exc.detail
+        message = str(exc.detail.get("message") or exc.detail.get("detail") or message)
+    elif exc.detail:
+        message = str(exc.detail)
+
+    return error_json_response(
+        status_code=exc.status_code,
+        message=message,
+        request=request,
+        error_code=f"HTTP_{exc.status_code}",
+        details=details,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
+    return error_json_response(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        message="Invalid request payload or query parameters",
+        request=request,
+        error_code="REQUEST_VALIDATION_ERROR",
+        details=exc.errors(),
     )
 
 
@@ -137,54 +205,6 @@ app.include_router(vision.router)
 app.include_router(nutrition.router)
 app.include_router(chat.router)
 app.include_router(analytics.router)  # Task 10: Analytics Insights
-
-
-# === STARTUP EVENT ===
-@app.on_event("startup")
-async def startup_event():
-    """
-    Chạy khi service khởi động
-    """
-    logger.info("=" * 60)
-    logger.info("🚀 NutriAI AI Service Starting...")
-    logger.info(f"Environment: {settings.ENVIRONMENT}")
-    logger.info(f"Gemini Model: {settings.GEMINI_MODEL}")
-    logger.info(f"Max Image Size: {settings.MAX_IMAGE_SIZE_MB}MB")
-    logger.info(f"Target Image Size: {settings.TARGET_IMAGE_SIZE_PX}px")
-    
-    # Validate API key
-    if not settings.validate_api_key():
-        logger.warning("⚠️  GOOGLE_API_KEY chưa được cấu hình!")
-        logger.warning("⚠️  AI Vision sẽ không hoạt động cho đến khi có API key")
-    else:
-        logger.info("✅ Gemini API key configured")
-    
-    # Check database connection (Module 2)
-    from app.database import check_database_connection
-    if check_database_connection():
-        logger.info("✅ Database connection successful")
-    else:
-        logger.warning("⚠️  Database connection failed - Nutrition search unavailable")
-    
-    # Initialize chat services (Module 6)
-    try:
-        from app.routes.chat import initialize_chat_services
-        initialize_chat_services()
-        logger.info("✅ RAG Chatbot services initialized")
-    except Exception as e:
-        logger.warning(f"⚠️  Chatbot initialization failed: {str(e)}")
-        logger.warning("⚠️  Chatbot will be unavailable until Qdrant is running")
-    
-    logger.info("=" * 60)
-
-
-# === SHUTDOWN EVENT ===
-@app.on_event("shutdown")
-async def shutdown_event():
-    """
-    Chạy khi service shutdown
-    """
-    logger.info("🛑 NutriAI AI Service shutting down...")
 
 
 # === RUN APPLICATION ===

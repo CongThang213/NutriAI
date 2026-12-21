@@ -6,7 +6,7 @@ API endpoints for AI-powered analytics insights
 
 from fastapi import APIRouter, Depends, HTTPException, Header
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.services.analytics_insights_service import get_analytics_insights_service, AnalyticsInsightsService
 
@@ -15,25 +15,6 @@ router = APIRouter(
     prefix="/analytics",
     tags=["Analytics Insights"]
 )
-
-
-# ==========================================
-# REQUEST/RESPONSE MODELS
-# ==========================================
-
-class AnalyticsInsightsRequest(BaseModel):
-    """Request model for analytics insights"""
-    
-    days: Optional[int] = Field(7, ge=7, le=90, description="Number of days to analyze")
-    language: Optional[str] = Field("vi", pattern="^(vi|en)$", description="Language for insights (vi/en)")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "days": 7,
-                "language": "vi"
-            }
-        }
 
 
 class WeeklyInsightsResponse(BaseModel):
@@ -46,28 +27,29 @@ class WeeklyInsightsResponse(BaseModel):
     recommendations: list = Field(..., description="Actionable recommendations")
     generated_at: str = Field(..., description="Generated timestamp")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "period": "last_7_days",
                 "summary": "Tuần qua bạn duy trì tốt chế độ ăn, trung bình 1800 kcal/ngày",
                 "highlights": [
                     "Duy trì ăn đủ 3 bữa chính mỗi ngày",
                     "Protein ổn định ở mức 80-90g/ngày",
-                    "Giảm được 0.5kg so với đầu tuần"
+                    "Giảm được 0.5kg so với đầu tuần",
                 ],
                 "concerns": [
                     "2 ngày vượt mục tiêu calories (thứ 5 và thứ 7)",
-                    "Carbs hơi cao vào buổi tối"
+                    "Carbs hơi cao vào buổi tối",
                 ],
                 "recommendations": [
                     "Giảm carbs buổi tối xuống còn 50-60g",
                     "Tăng rau xanh ở bữa trưa",
-                    "Uống đủ 2L nước mỗi ngày"
+                    "Uống đủ 2L nước mỗi ngày",
                 ],
-                "generated_at": "2026-03-05T10:30:00"
+                "generated_at": "2026-03-05T10:30:00",
             }
         }
+    )
 
 
 # ==========================================
@@ -133,8 +115,8 @@ async def get_weekly_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating insights: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error generating insights")
 
 
 @router.post("/goal-insights")
@@ -197,8 +179,8 @@ async def get_goal_progress_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating goal insights: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error generating goal insights")
 
 
 @router.post("/nutrition-trend-insights")
@@ -273,8 +255,8 @@ async def get_nutrition_trend_insights(
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating trend insights: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error generating trend insights")
 
 
 @router.get("/health")

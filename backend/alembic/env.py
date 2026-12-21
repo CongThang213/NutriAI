@@ -28,6 +28,8 @@ from app.database import Base
 
 # Import ALL models here so Alembic can detect them
 from app.models.user import User, UserProfile, UserGoal
+from app.models.chat_history import ChatHistory
+from app.models.user_memory import UserMemory
 
 # ⬇️ Khi tạo models mới, PHẢI import ở đây!
 # from app.models.food import Food, FoodServing

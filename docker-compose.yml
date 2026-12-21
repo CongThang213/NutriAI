@@ -1,5 +1,4 @@
 # docker-compose.yml
-version: '3.8'
 
 services:
   # ============================================
@@ -17,7 +16,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/init-scripts:/docker-entrypoint-initdb.d
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"  # 5433 để tránh đụng Postgres cài sẵn trên máy (5432)
     networks:
       - nutriai_network
     healthcheck:
@@ -37,7 +36,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - nutriai_network
     healthcheck:
@@ -56,8 +55,8 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
     networks:
       - nutriai_network
     restart: unless-stopped
@@ -70,17 +69,18 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: nutriai_backend
+    entrypoint: ["/app/entrypoint.sh"]
     command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend:/app
       - uploads:/app/uploads
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - DATABASE_URL=postgresql://nutriai_user:${POSTGRES_PASSWORD:-nutriai_pass_dev}@postgres:5432/nutriai_db
       - REDIS_URL=redis://redis:6379/0
       - QDRANT_URL=http://qdrant:6333
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
       - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
       - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
       - REFRESH_TOKEN_EXPIRE_DAYS=${REFRESH_TOKEN_EXPIRE_DAYS:-7}
@@ -89,6 +89,8 @@ services:
       - AI_SERVICE_URL=http://ai_service:8001
       - ENVIRONMENT=development
       - DEBUG=True
+      - AUTO_SEED=${AUTO_SEED:-true}
+      - SEED_ADMIN=${SEED_ADMIN:-true}
     depends_on:
       postgres:
         condition: service_healthy
@@ -111,52 +113,34 @@ services:
       - ./ai_services:/app
       - ai_temp_uploads:/app/temp_uploads
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     environment:
       # AI Configuration
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - GEMINI_MODEL=gemini-flash-latest
       - GEMINI_VISION_MODEL=gemini-flash-latest
-      - GEMINI_MAX_TOKENS=2048
       - GEMINI_TEMPERATURE=0.3
       
       # Backend Communication
       - BACKEND_API_URL=http://backend:8000
+      - REDIS_URL=redis://redis:6379/0
       
       # Qdrant Vector Database (Module 6)
       - QDRANT_URL=http://qdrant:6333
       
-      # Redis Cache (shared with backend)
-      - REDIS_URL=redis://redis:6379/1
-      - CACHE_ENABLED=false
-      - CACHE_TTL=3600
-      
       # Service Settings
-      - AI_SERVICE_HOST=0.0.0.0
-      - AI_SERVICE_PORT=8001
       - ENVIRONMENT=development
       - LOG_LEVEL=INFO
-      
-      # Rate Limiting (Gemini Free Tier)
-      - RATE_LIMIT_PER_MINUTE=15
-      - RATE_LIMIT_PER_DAY=1500
-      
+
       # Image Processing
       - MAX_IMAGE_SIZE_MB=5
-      - ALLOWED_IMAGE_FORMATS=jpg,jpeg,png,webp
-      
-      # Feature Toggles
-      - FEATURE_VISION_ENABLED=true
-      - FEATURE_CHATBOT_ENABLED=true
-      - FEATURE_MEAL_PLANNER_ENABLED=true
-      - FEATURE_RECOMMENDATIONS_ENABLED=true
     depends_on:
       - redis
       - qdrant
     networks:
       - nutriai_network
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8001/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -210,19 +194,20 @@ services:
   #   restart: unless-stopped
 
   # ============================================
-  # PGADMIN (Database GUI)
+  # PGADMIN (Database GUI) - profile "tools"
   # ============================================
   pgadmin:
+    profiles: ["tools"]   # chỉ chạy khi: docker compose --profile tools up -d
     image: dpage/pgadmin4:latest
     container_name: nutriai_pgadmin
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@nutriai.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@nutriai.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-change-me-pgadmin}
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     ports:
-      - "5050:80"
+      - "127.0.0.1:5050:80"
     networks:
       - nutriai_network
     depends_on:
@@ -233,12 +218,13 @@ services:
   # REDIS COMMANDER (Redis GUI)
   # ============================================
   redis_commander:
+    profiles: ["tools"]   # chỉ chạy khi: docker compose --profile tools up -d
     image: rediscommander/redis-commander:latest
     container_name: nutriai_redis_commander
     environment:
       - REDIS_HOSTS=local:redis:6379
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     networks:
       - nutriai_network
     depends_on:

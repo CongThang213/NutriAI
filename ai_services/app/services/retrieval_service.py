@@ -28,6 +28,18 @@ class RetrievalService:
         self.embedding_service = embedding_service
         self.collection_name = "nutriai_knowledge"
         logger.info(f"✅ RetrievalService connected to Qdrant at {qdrant_url}")
+
+    def _get_vector_size(self) -> int:
+        """
+        Read embedding dimension from the configured embedding service.
+        Defaults to 384D for the local MiniLM path.
+        """
+        get_dimension = getattr(self.embedding_service, "get_embedding_dimension", None)
+        if callable(get_dimension):
+            return int(get_dimension())
+
+        sample_vector = self.embedding_service.embed_text("dimension probe")
+        return len(sample_vector)
     
     def create_collection(self, recreate: bool = False):
         """
@@ -36,12 +48,14 @@ class RetrievalService:
         Args:
             recreate: If True, delete existing collection first
         """
+        vector_size = self._get_vector_size()
+
         try:
             if recreate:
                 logger.warning(f"⚠️ Recreating collection '{self.collection_name}'...")
                 self.client.recreate_collection(
                     collection_name=self.collection_name,
-                    vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+                    vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE)
                 )
             else:
                 # Check if collection exists
@@ -52,12 +66,24 @@ class RetrievalService:
                     logger.info(f"📦 Creating new collection '{self.collection_name}'...")
                     self.client.create_collection(
                         collection_name=self.collection_name,
-                        vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+                        vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE)
                     )
                 else:
-                    logger.info(f"✓ Collection '{self.collection_name}' already exists")
+                    collection_info = self.client.get_collection(collection_name=self.collection_name)
+                    existing_size = collection_info.config.params.vectors.size
+
+                    if existing_size != vector_size:
+                        logger.warning(
+                            "⚠️ Collection '%s' uses %sD vectors but current embedding service uses %sD. "
+                            "Please recreate/reseed the collection to keep chatbot stable.",
+                            self.collection_name,
+                            existing_size,
+                            vector_size
+                        )
+                    else:
+                        logger.info(f"✓ Collection '{self.collection_name}' already exists")
             
-            logger.info(f"✅ Collection '{self.collection_name}' ready")
+            logger.info(f"✅ Collection '{self.collection_name}' ready ({vector_size}D)")
             
         except Exception as e:
             logger.error(f"❌ Failed to create collection: {str(e)}")
@@ -150,11 +176,32 @@ class RetrievalService:
                 "name": self.collection_name,
                 "points_count": info.points_count,
                 "vectors_count": info.vectors_count,
-                "status": info.status
+                "status": info.status,
+                "vector_size": getattr(info.config.params.vectors, "size", None),
+                "embedding_size": self._get_vector_size(),
+                "healthy": True,
             }
         except Exception as e:
-            logger.error(f"❌ Failed to get collection info: {str(e)}")
-            return {"error": str(e)}
+            logger.warning("⚠️ Failed to parse full collection info: %s", e)
+
+            try:
+                collections = self.client.get_collections().collections
+                exists = any(c.name == self.collection_name for c in collections)
+                return {
+                    "name": self.collection_name,
+                    "exists": exists,
+                    "healthy": bool(exists),
+                    "status": "healthy" if exists else "missing",
+                    "warning": "Limited collection diagnostics due to Qdrant client/schema mismatch",
+                }
+            except Exception as fallback_error:
+                logger.error("❌ Failed to get fallback collection info: %s", fallback_error)
+                return {
+                    "name": self.collection_name,
+                    "healthy": False,
+                    "status": "unavailable",
+                    "warning": "Knowledge base info unavailable",
+                }
     
     def add_documents(self, documents: List[Dict]) -> int:
         """
@@ -188,19 +235,30 @@ class RetrievalService:
             texts = [doc["content"] for doc in documents]
             embeddings = self.embedding_service.embed_batch(texts, task_type="retrieval_document")
             
-            # Create points
+            import uuid
             points = []
             for doc, embedding in zip(documents, embeddings):
+                raw_id = doc.get("id")
+                try:
+                    point_id = str(uuid.UUID(str(raw_id)))
+                except (ValueError, TypeError, AttributeError):
+                    point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, str(raw_id or "point")))
+
+                payload = {
+                    "title": doc.get("title", ""),
+                    "content": doc.get("content", ""),
+                    "source": doc.get("source", "unknown"),
+                    "chunk_index": doc.get("chunk_index", 0)
+                }
+                for k, v in doc.items():
+                    if k not in payload and k not in ("id", "content"):
+                        payload[k] = v
+
                 points.append(
                     PointStruct(
-                        id=doc["id"],
+                        id=point_id,
                         vector=embedding,
-                        payload={
-                            "title": doc.get("title", ""),
-                            "content": doc.get("content", ""),
-                            "source": doc.get("source", "unknown"),
-                            "chunk_index": doc.get("chunk_index", 0)
-                        }
+                        payload=payload
                     )
                 )
             

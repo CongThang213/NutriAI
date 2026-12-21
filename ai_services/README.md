@@ -133,56 +133,139 @@ curl -X POST "http://localhost:8001/vision/analyze" \
 {
   "is_food": true,
   "food_name": "Phở bò",
+  "food_type": "recipe",
   "components": ["bánh phở", "thịt bò", "hành lá"],
-  "portion_estimate": "1 tô lớn (550g)",
-  "confidence": 0.85,
-  "processing_time_ms": 1234
+  "description": "Tô phở bò với bánh phở, thịt bò và rau ăn kèm.",
+  "confidence": 0.94,
+  "database_match": {
+    "item_type": "recipe",
+    "item_id": "uuid",
+    "name_vi": "Phở bò",
+    "calories_per_serving": 640.2,
+    "protein_per_serving": 32.5,
+    "carbs_per_serving": 67.1,
+    "fat_per_serving": 21.3,
+    "match_score": 1.0
+  },
+  "portion_presets": [
+    {
+      "preset_id": "uuid",
+      "display_name_vi": "Tô vừa",
+      "grams": 500,
+      "is_default": true,
+      "item_type": "recipe"
+    }
+  ],
+  "processing_time_ms": 1234,
+  "needs_retry": false,
+  "retry_suggestions": [],
+  "from_cache": false
 }
 ```
 
-#### POST /vision/analyze-with-nutrition
-Vision + Nutrition search integrated.
+#### POST /vision/calculate-nutrition
+Calculate calories/macros from a `vision_context` + selected portion.
 
 **Request:**
 ```bash
-curl -X POST "http://localhost:8001/vision/analyze-with-nutrition" \
-  -F "image=@food.jpg"
+curl -X POST "http://localhost:8001/vision/calculate-nutrition" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "vision_context": {
+      "is_food": true,
+      "food_name": "Phở bò",
+      "database_match": {
+        "item_type": "recipe",
+        "item_id": "uuid",
+        "name_vi": "Phở bò"
+      },
+      "portion_presets": [
+        {
+          "preset_id": "preset-medium",
+          "display_name_vi": "Tô vừa",
+          "grams": 500,
+          "is_default": true,
+          "item_type": "recipe"
+        }
+      ]
+    },
+    "preset_id": "preset-medium",
+    "quantity": 1
+  }'
 ```
 
 **Response:**
 ```json
 {
-  "vision_result": { "food_name": "Phở bò", ... },
-  "nutrition_matches": [
-    {
-      "food_id": "uuid",
-      "name_vi": "Phở bò",
-      "calories_per_100g": 120,
-      "similarity_score": 95.2
-    }
-  ],
-  "total_processing_time_ms": 2100
+  "item_type": "recipe",
+  "item_id": "uuid",
+  "item_name": "Phở bò",
+  "quantity": 1,
+  "selected_portion_grams": 500,
+  "total_portion_grams": 500,
+  "selected_portion_label": "Tô vừa",
+  "selected_preset_id": "preset-medium",
+  "nutrition": {
+    "calories": 640.2,
+    "protein_g": 32.5,
+    "carbs_g": 67.1,
+    "fat_g": 21.3
+  },
+  "reference_portion_grams": 500,
+  "reference_portion_label": "Tô vừa"
 }
 ```
 
-#### POST /vision/batch-analyze
-Batch analyze multiple images.
+#### POST /vision/log-meal
+Finalize the Vision flow by logging the selected portion into backend meal logs.
+
+**Request:**
+```bash
+curl -X POST "http://localhost:8001/vision/log-meal" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "vision_context": {
+      "is_food": true,
+      "food_name": "Phở bò",
+      "database_match": {
+        "item_type": "recipe",
+        "item_id": "uuid",
+        "name_vi": "Phở bò"
+      },
+      "portion_presets": [
+        {
+          "preset_id": "preset-medium",
+          "display_name_vi": "Tô vừa",
+          "grams": 500,
+          "is_default": true,
+          "item_type": "recipe"
+        }
+      ]
+    },
+    "preset_id": "preset-medium",
+    "quantity": 1,
+    "meal_type": "lunch",
+    "meal_date": "2026-03-24"
+  }'
+```
 
 ---
 
-### Module 2: Nutrition Intelligence (3 Endpoints)
+### Module 2: Nutrition Intelligence (2 Endpoints)
 
 #### POST /nutrition/search
-Fuzzy search with 839 foods.
+Unified backend-powered search for both raw foods and cooked recipes.
 
 **Request:**
 ```bash
 curl -X POST "http://localhost:8001/nutrition/search" \
   -H "Content-Type: application/json" \
   -d '{
-    "food_name": "pho bo",
-    "return_top_k": false,
-    "threshold": 80
+    "query": "pho bo",
+    "return_top_k": true,
+    "limit": 3,
+    "item_types": ["food", "recipe"]
   }'
 ```
 
@@ -190,17 +273,14 @@ curl -X POST "http://localhost:8001/nutrition/search" \
 ```json
 {
   "matched": true,
-  "food": {
-    "food_id": "uuid",
-    "name_vi": "Phở bò",
-    "name_en": "Beef Pho",
-    "nutrition": {
-      "calories_per_100g": 120,
-      "protein_per_100g": 8.5
-    }
-  },
-  "similarity_score": 95.2,
-  "search_time_ms": 45
+  "query": "pho bo",
+  "item_type": "recipe",
+  "item_id": "uuid",
+  "item_name": "Phở bò",
+  "similarity_score": 100.0,
+  "matched_name": "Phở bò",
+  "search_time_ms": 45,
+  "total_matches": 3
 }
 ```
 
@@ -212,29 +292,27 @@ Calculate nutrition for specific portion.
 curl -X POST "http://localhost:8001/nutrition/calculate-nutrition" \
   -H "Content-Type: application/json" \
   -d '{
-    "food_id": "uuid",
+    "recipe_id": "uuid",
     "portion_grams": 500
   }'
 ```
-
-#### GET /nutrition/recommend
-Get meal recommendations.
 
 ---
 
 ### Module 3: RAG Chatbot (5 Endpoints)
 
-#### POST /chat/query
-RAG-based question answering (839-doc knowledge base).
+#### POST /chat/ask
+RAG-based question answering with conversation memory.
 
 **Request:**
 ```bash
-curl -X POST "http://localhost:8001/chat/query" \
+curl -X POST "http://localhost:8001/chat/ask" \
   -H "Content-Type: application/json" \
   -d '{
-    "query": "Món nào giàu protein nhất?",
-    "user_id": "user123",
-    "language": "vi"
+    "question": "Món nào giàu protein nhất?",
+    "user_context": {
+      "user_id": "user123"
+    }
   }'
 ```
 
@@ -406,9 +484,7 @@ curl -X POST "http://localhost:8001/vision/analyze" \
 
 **Test RAG Chatbot:**
 ```bash
-curl -X POST "http://localhost:8001/chat/query" \
-  -H "Content-Type: application/json" \
-  -d '{"query": "Món nào giàu protein?", "user_id": "test123"}'
+curl -X POST "http://localhost:8001/chat/rag?question=M%C3%B3n%20n%C3%A0o%20gi%C3%A0u%20protein%3F"
 ```
 
 **Test Function Calling:**
@@ -717,9 +793,9 @@ SIMILARITY_THRESHOLD=0.4
 
 ### 4. Batch Operations
 
-Use batch endpoints when possible:
-- `/vision/batch-analyze` for multiple images
-- Batch food logging through Function Calling
+Current recommendation:
+- Use `/vision/analyze` first, then `/vision/calculate-nutrition`, then `/vision/log-meal`
+- Batch food logging can still be orchestrated through Function Calling or frontend queues
 
 ---
 

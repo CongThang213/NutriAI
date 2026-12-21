@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # ==========================================
 # UNIT CONFIGURATIONS FOR RECIPES
 # ==========================================
-# Recipes typically use plate/bowl serving sizes
+# Recipes primarily use bowl/plate sizes, with a few street-food exceptions.
 
 RECIPE_UNIT_CONFIGS = {
     # For rice dishes, stir-fries, grilled meats
@@ -98,6 +98,72 @@ RECIPE_UNIT_CONFIGS = {
                 "sort_order": 3
             }
         ]
+    },
+
+    # For banh mi and other sandwich-like dishes
+    "bread": {
+        "unit_type": "piece",
+        "unit_display_vi": "ổ",
+        "unit_display_en": "piece",
+        "sizes": [
+            {
+                "label": "small",
+                "display_vi": "1 ổ nhỏ",
+                "display_en": "1 small piece",
+                "grams": 140,
+                "is_default": False,
+                "sort_order": 1
+            },
+            {
+                "label": "medium",
+                "display_vi": "1 ổ vừa",
+                "display_en": "1 medium piece",
+                "grams": 180,
+                "is_default": True,
+                "sort_order": 2
+            },
+            {
+                "label": "large",
+                "display_vi": "1 ổ lớn",
+                "display_en": "1 large piece",
+                "grams": 220,
+                "is_default": False,
+                "sort_order": 3
+            }
+        ]
+    },
+
+    # For spring rolls and other countable roll dishes
+    "roll": {
+        "unit_type": "piece",
+        "unit_display_vi": "cuốn",
+        "unit_display_en": "roll",
+        "sizes": [
+            {
+                "label": "single",
+                "display_vi": "1 cuốn",
+                "display_en": "1 roll",
+                "grams": 120,
+                "is_default": True,
+                "sort_order": 1
+            },
+            {
+                "label": "double",
+                "display_vi": "2 cuốn",
+                "display_en": "2 rolls",
+                "grams": 240,
+                "is_default": False,
+                "sort_order": 2
+            },
+            {
+                "label": "triple",
+                "display_vi": "3 cuốn",
+                "display_en": "3 rolls",
+                "grams": 360,
+                "is_default": False,
+                "sort_order": 3
+            }
+        ]
     }
 }
 
@@ -133,8 +199,12 @@ RECIPE_NAME_PATTERNS = {
         "canh", "súp", "phở", "bún", "hủ tiếu", "mì", "miến",
         "cháo", "soup"
     ],
-    
-    # Everything else defaults to plate
+    "bread": [
+        "bánh mì", "banh mi"
+    ],
+    "roll": [
+        "gỏi cuốn", "goi cuon", "cuốn"
+    ],
 }
 
 
@@ -248,14 +318,14 @@ def seed_recipe_portion_presets(dry_run: bool = False):
             recipes_processed += 1
         
         if dry_run:
-            logger.info(f"\n🔄 Dry run mode - rolling back changes")
+            logger.info("\n🔄 Dry run mode - rolling back changes")
             db.rollback()
         else:
-            logger.info(f"\n💾 Committing changes to database...")
+            logger.info("\n💾 Committing changes to database...")
             db.commit()
         
         logger.info(f"\n{'=' * 50}")
-        logger.info(f"✅ Seeding complete!")
+        logger.info("✅ Seeding complete!")
         logger.info(f"   Recipes processed: {recipes_processed}")
         logger.info(f"   Presets created: {total_created}")
         logger.info(f"{'=' * 50}")

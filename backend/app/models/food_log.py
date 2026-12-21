@@ -8,10 +8,9 @@ Tables:
 
 from sqlalchemy import (
     Column, String, Boolean, Date, Time, Text,
-    DECIMAL, ForeignKey, CheckConstraint, Index, DateTime
+    DECIMAL, ForeignKey, CheckConstraint, Index
 )
 
-from datetime import datetime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.database import Base

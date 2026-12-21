@@ -7,7 +7,6 @@ Usage:
 
 Environment Variables:
     QDRANT_URL: Qdrant server URL (default: http://localhost:6333)
-    GOOGLE_AI_API_KEY: Google AI API key (required)
 """
 
 import os
@@ -22,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
-from app.services.embedding_service import EmbeddingService
+from app.services.local_embedding_service import get_local_embedding_service
 
 # Setup logging
 logging.basicConfig(
@@ -144,7 +143,7 @@ def load_markdown_files(knowledge_base_path: Path) -> List[Dict]:
     return documents
 
 
-def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Path):
+def ingest_knowledge_base(qdrant_url: str, knowledge_base_path: Path):
     """
     Main ingestion pipeline
     
@@ -156,7 +155,6 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     
     Args:
         qdrant_url: Qdrant server URL
-        api_key: Google AI API key
         knowledge_base_path: Path to knowledge_base/ directory
     """
     start_time = time.time()
@@ -170,7 +168,8 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     client = QdrantClient(url=qdrant_url)
     
     logger.info("🧠 Initializing embedding service...")
-    embedder = EmbeddingService(api_key)
+    embedder = get_local_embedding_service()
+    vector_size = embedder.get_embedding_dimension()
     
     collection_name = "nutriai_knowledge"
     
@@ -179,7 +178,7 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     try:
         client.recreate_collection(
             collection_name=collection_name,
-            vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE)
         )
         logger.info("   ✓ Collection created")
     except Exception as e:
@@ -209,12 +208,16 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     logger.info("\n📝 Creating Qdrant points...")
     points = []
     
+    import uuid
+
     for doc, embedding in zip(documents, embeddings):
+        point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, doc["id"]))
         points.append(
             PointStruct(
-                id=doc["id"],
+                id=point_id,
                 vector=embedding,
                 payload={
+                    "doc_id": doc["id"],
                     "title": doc["title"],
                     "content": doc["content"],
                     "source": doc["source"],
@@ -256,6 +259,7 @@ def ingest_knowledge_base(qdrant_url: str, api_key: str, knowledge_base_path: Pa
     logger.info(f"   - Documents: {len(documents)} chunks")
     logger.info(f"   - Embeddings: {len(embeddings)} vectors")
     logger.info(f"   - Collection: {collection_name}")
+    logger.info(f"   - Vector size: {vector_size}D")
     logger.info(f"   - Time: {elapsed_time:.1f}s")
     logger.info("=" * 60)
 
@@ -265,12 +269,6 @@ def main():
     
     # Get configuration
     qdrant_url = os.getenv("QDRANT_URL", "http://localhost:6333")
-    api_key = os.getenv("GOOGLE_AI_API_KEY")
-    
-    if not api_key:
-        logger.error("❌ GOOGLE_AI_API_KEY environment variable not set")
-        logger.error("   Set it with: export GOOGLE_AI_API_KEY='your-key-here'")
-        sys.exit(1)
     
     # Determine knowledge base path
     script_dir = Path(__file__).parent
@@ -284,7 +282,7 @@ def main():
     
     # Run ingestion
     try:
-        ingest_knowledge_base(qdrant_url, api_key, knowledge_base_path)
+        ingest_knowledge_base(qdrant_url, knowledge_base_path)
     except KeyboardInterrupt:
         logger.info("\n⚠️ Ingestion interrupted by user")
         sys.exit(1)

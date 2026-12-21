@@ -7,7 +7,7 @@ import time
 import logging
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
-from datetime import datetime, timedelta
+from datetime import timedelta
 import uuid
 
 logger = logging.getLogger(__name__)
@@ -198,6 +198,8 @@ class ConversationMemoryService:
         if session_id:
             session = self.get_session(session_id)
             if session:
+                if user_id is not None and session.user_id is not None and session.user_id != user_id:
+                    raise ValueError("Session does not belong to this user")
                 return session
         
         # Create new session

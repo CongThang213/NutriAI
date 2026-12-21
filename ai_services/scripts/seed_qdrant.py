@@ -27,7 +27,7 @@ async def fetch_foods():
     async with httpx.AsyncClient(timeout=30.0) as client:
         while True:
             response = await client.get(
-                f"{BACKEND_URL}/foods?skip={skip}&limit={limit}&verified_only=false"
+                f"{BACKEND_URL}/api/v1/foods?skip={skip}&limit={limit}&verified_only=false"
             )
             if response.status_code != 200:
                 if skip == 0:  # Only error on first fetch
@@ -59,7 +59,7 @@ async def fetch_recipes():
     async with httpx.AsyncClient(timeout=30.0) as client:
         while True:
             response = await client.get(
-                f"{BACKEND_URL}/api/recipes?skip={skip}&limit={limit}"
+                f"{BACKEND_URL}/api/v1/recipes?skip={skip}&limit={limit}"
             )
             if response.status_code != 200:
                 if skip == 0:  # Only error on first fetch

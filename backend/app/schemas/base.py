@@ -11,3 +11,15 @@ class PaginatedResponse(BaseModel, Generic[T]):
     page: int             # Số trang hiện tại
     page_size: int        # Số bản ghi mỗi trang
     pages: int            # Tổng số trang (total / page_size)
+
+
+class ErrorMeta(BaseModel):
+    code: str
+    message: str
+    path: str
+    details: Optional[dict | list | str] = None
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+    error: ErrorMeta

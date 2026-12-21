@@ -1,6 +1,9 @@
 """
-Nutrition Service - Business Logic cho Nutrition Search
-Kết hợp fuzzy matching với database để tìm món ăn
+Legacy Nutrition Service.
+
+This module is kept temporarily for offline experiments and migration safety.
+Active API traffic now goes through backend `/api/v1/nutrition/*` and the AI
+service only proxies those endpoints.
 """
 
 from sqlalchemy.orm import Session
@@ -275,9 +278,6 @@ class NutritionService:
                 "protein_g": round(nutrition["protein_per_100g"] * scale, 1),
                 "carbs_g": round(nutrition["carbs_per_100g"] * scale, 1),
                 "fat_g": round(nutrition["fat_per_100g"] * scale, 1),
-                "fiber_g": round(nutrition["fiber_per_100g"] * scale, 1),
-                "sugar_g": round(nutrition["sugar_per_100g"] * scale, 1),
-                "sodium_mg": round(nutrition["sodium_per_100g"] * scale, 1)
             }
             
             return scaled_nutrition

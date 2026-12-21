@@ -4,8 +4,7 @@ User Related Models
 
 from sqlalchemy import (
     Column, Index, String, Boolean, Date, Integer, 
-    DECIMAL, ARRAY, ForeignKey, CheckConstraint, UniqueConstraint,
-    DateTime, text  # ⬅️ Đã thêm ở lần trước
+    DECIMAL, ARRAY, ForeignKey, CheckConstraint, DateTime, text  # ⬅️ Đã thêm ở lần trước
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -133,6 +132,20 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         back_populates="user",
         cascade="all, delete-orphan",
         order_by="MealPlan.start_date.desc()"
+    )
+
+    chat_histories = relationship(
+        "ChatHistory",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="ChatHistory.created_at.desc()"
+    )
+
+    user_memory = relationship(
+        "UserMemory",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
     

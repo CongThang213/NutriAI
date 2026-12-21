@@ -235,7 +235,8 @@ def get_db_context():
     try:
         yield db
         db.commit()  # Auto commit khi không có lỗi
-    except Exception:
+    except Exception as e:
+        logger.exception(f"Database transaction error: {e}")
         db.rollback()  # Auto rollback khi có lỗi
         raise
     finally:
@@ -261,7 +262,7 @@ if __name__ == "__main__":
         with engine.connect() as conn:
             result = conn.execute(text("SELECT version()"))
             version = result.fetchone()[0]
-            print(f"✅ Connected to PostgreSQL!")
+            print("✅ Connected to PostgreSQL!")
             print(f"📊 Version: {version}")
             print()
             

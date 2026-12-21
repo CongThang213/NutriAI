@@ -1,10 +1,12 @@
 """
-Fuzzy Matching Service - Vietnamese Food Name Matching
-FIXED VERSION với caching, type hints, và expand_query
+Legacy fuzzy matching utilities.
+
+This module is no longer on the active request path for `/nutrition/*`.
+Backend is now the source of truth for nutrition lookup.
 """
 
 from rapidfuzz import fuzz, process
-from typing import List, Tuple, Optional, TypeVar, Generic, Dict
+from typing import List, Tuple, Optional, TypeVar, Dict
 import re
 import unicodedata
 import logging
@@ -77,14 +79,6 @@ class SearchLogger:
             search_time_ms: Search duration
             threshold: Threshold used
         """
-        log_data = {
-            "query": query,
-            "matched": matched,
-            "similarity_score": similarity_score,
-            "matched_name": matched_name,
-            "search_time_ms": search_time_ms,
-            "threshold": threshold
-        }
         
         if matched:
             logger.info(

@@ -2,7 +2,7 @@
 NutriAI - Recipe Ingredient & Auto-Nutrition Sync v1.1
 Logic: 
 1. Seed bảng recipe_ingredients.
-2. Tự động tính tổng Calo, Protein, Carbs, Fat, Fiber từ Foods.
+2. Tự động tính tổng Calo, Protein, Carbs, Fat từ Foods.
 3. Cập nhật lại các cột tương ứng trong bảng Recipes.
 """
 
@@ -2163,7 +2163,6 @@ def update_recipe_nutrition(recipe_id):
     total_pro = Decimal('0')
     total_carb = Decimal('0')
     total_fat = Decimal('0')
-    total_fib = Decimal('0')
 
     for ri, food in ingredients:
         ratio = Decimal(str(ri.quantity)) / Decimal('100')
@@ -2171,14 +2170,12 @@ def update_recipe_nutrition(recipe_id):
         total_pro += Decimal(str(food.protein_per_100g or 0)) * ratio
         total_carb += Decimal(str(food.carbs_per_100g or 0)) * ratio
         total_fat += Decimal(str(food.fat_per_100g or 0)) * ratio
-        total_fib += Decimal(str(food.fiber_per_100g or 0)) * ratio
 
     recipe = db.query(Recipe).get(recipe_id)
     recipe.calories_per_serving = total_cal
     recipe.protein_per_serving = total_pro
     recipe.carbs_per_serving = total_carb
     recipe.fat_per_serving = total_fat
-    recipe.fiber_per_serving = total_fib
     db.commit()
 
 # ==========================================

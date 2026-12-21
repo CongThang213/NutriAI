@@ -9,9 +9,8 @@ Pydantic Settings tự động:
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator, validator
+from pydantic import Field, field_validator, model_validator
 from typing import List
-import secrets
 
 
 class Settings(BaseSettings):
@@ -29,7 +28,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "NutriAI"
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False  # bật bằng DEBUG=True trong .env khi phát triển
     
     # ==========================================
     # Server
@@ -77,8 +76,15 @@ class Settings(BaseSettings):
     # ==========================================
     # CORS (Cross-Origin Resource Sharing)
     # ==========================================
-    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
+    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     
+    @model_validator(mode="after")
+    def validate_production_cors(self):
+        """Production: wildcard origin + credentials is unsafe."""
+        if self.ENVIRONMENT == "production" and "*" in self.CORS_ORIGINS_LIST:
+            raise ValueError("CORS_ORIGINS must list explicit origins in production (no '*')")
+        return self
+
     @property
     def CORS_ORIGINS_LIST(self) -> List[str]:
         """
@@ -92,7 +98,6 @@ class Settings(BaseSettings):
     # File Upload
     # ==========================================
     MAX_UPLOAD_SIZE_MB: int = 10
-    UPLOAD_DIR: str = "uploads"
     
     @property
     def MAX_UPLOAD_SIZE_BYTES(self) -> int:
@@ -102,34 +107,8 @@ class Settings(BaseSettings):
     # ==========================================
     # AI Services (Microservices URLs)
     # ==========================================
-    AI_VISION_SERVICE_URL: str = "http://localhost:8001"
-    AI_CHATBOT_SERVICE_URL: str = "http://localhost:8002"
-    AI_MEAL_PLANNER_SERVICE_URL: str = "http://localhost:8003"
-    
-    # ==========================================
-    # Celery (Async Tasks)
-    # ==========================================
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
-    
-    # ==========================================
-    # External APIs
-    # ==========================================
-    OPENAI_API_KEY: str = ""
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
-    
-    # ==========================================
-    # MongoDB (Optional - AI Logs)
-    # ==========================================
-    MONGODB_URL: str = "mongodb://localhost:27017"
-    MONGODB_DB_NAME: str = "nutriai_logs"
-    
-    # ==========================================
-    # Qdrant (Vector DB)
-    # ==========================================
-    QDRANT_URL: str = "http://localhost:6333"
-    QDRANT_API_KEY: str = ""
+    AI_SERVICE_URL: str = "http://ai_service:8001"
+    AI_CHATBOT_SERVICE_URL: str = "http://ai_service:8001/chat"
     
     # ==========================================
     # Logging
@@ -149,16 +128,18 @@ class Settings(BaseSettings):
     # ==========================================
     # Validators (Optional - Advanced)
     # ==========================================
-    @validator("ENVIRONMENT")
-    def validate_environment(cls, v):
+    @field_validator("ENVIRONMENT")
+    @classmethod
+    def validate_environment(cls, v: str) -> str:
         """Đảm bảo ENVIRONMENT chỉ có 3 giá trị hợp lệ"""
         allowed = ["development", "staging", "production"]
         if v not in allowed:
             raise ValueError(f"ENVIRONMENT must be one of {allowed}")
         return v
     
-    @validator("DATABASE_URL")
-    def validate_database_url(cls, v):
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, v: str) -> str:
         """Đảm bảo DATABASE_URL đúng format"""
         if not v.startswith("postgresql://"):
             raise ValueError("DATABASE_URL must start with 'postgresql://'")

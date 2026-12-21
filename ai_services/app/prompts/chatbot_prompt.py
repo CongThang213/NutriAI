@@ -6,6 +6,118 @@ Prompt engineering for nutrition Q&A with RAG
 from typing import List, Dict, Optional
 
 
+GOAL_MAP = {
+    "lose_weight": "Giảm cân",
+    "maintain": "Duy trì",
+    "gain_weight": "Tăng cân",
+    "build_muscle": "Tăng cơ",
+}
+
+
+def _format_context_docs(context_docs: List[Dict], empty_text: str) -> str:
+    if not context_docs:
+        return empty_text
+
+    return "\n\n".join(
+        [
+            f"[Tài liệu {i + 1}] {doc['title']}\n{doc['content']}"
+            for i, doc in enumerate(context_docs)
+        ]
+    )
+
+
+def _format_goal(goal_type: str) -> str:
+    return GOAL_MAP.get(goal_type, goal_type)
+
+
+def _format_user_context_block(user_context: Optional[Dict]) -> str:
+    if not user_context:
+        return ""
+
+    user_info_parts = []
+
+    if user_context.get("current_weight"):
+        user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
+
+    if user_context.get("goal_type"):
+        goal = _format_goal(user_context["goal_type"])
+        user_info_parts.append(f"- Mục tiêu: {goal}")
+
+    if user_context.get("daily_target"):
+        user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
+
+    if user_context.get("consumed_today") is not None:
+        consumed = user_context["consumed_today"]
+        remaining = user_context.get("daily_target", 0) - consumed
+        user_info_parts.append(f"- Đã ăn hôm nay: {consumed} kcal")
+        if user_context.get("daily_target"):
+            user_info_parts.append(f"- Còn lại hôm nay: {remaining} kcal")
+
+    health_status = user_context.get("health_status")
+    if health_status:
+        user_info_parts.append(f"- Trạng thái sức khỏe: {health_status}")
+
+    if user_context.get("recovery_mode") is not None:
+        recovery_mode = "có" if user_context.get("recovery_mode") else "không"
+        user_info_parts.append(f"- Recovery mode: {recovery_mode}")
+
+    water_tracking = user_context.get("water_tracking") or {}
+    if water_tracking:
+        total_water = water_tracking.get("total_water_ml")
+        daily_target_ml = water_tracking.get("daily_target_ml")
+        completion_percent = water_tracking.get("completion_percent")
+        water_status = water_tracking.get("status")
+        water_line_parts = []
+        if total_water is not None and daily_target_ml is not None:
+            water_line_parts.append(f"{total_water}/{daily_target_ml} ml")
+        if completion_percent is not None:
+            water_line_parts.append(f"{completion_percent}%")
+        if water_status:
+            water_line_parts.append(str(water_status))
+        if water_line_parts:
+            user_info_parts.append(f"- Nước hôm nay: {' | '.join(water_line_parts)}")
+
+    if not user_info_parts:
+        return ""
+
+    return "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+
+
+def _build_care_guidance(user_context: Optional[Dict]) -> str:
+    if not user_context:
+        return ""
+
+    health_status = (user_context.get("health_status") or "normal").strip().lower()
+    if health_status not in {"sick_light", "sick_moderate", "recovery"} and not user_context.get("recovery_mode"):
+        return ""
+
+    water_tracking = user_context.get("water_tracking") or {}
+    water_hint = ""
+    if water_tracking:
+        total = water_tracking.get("total_water_ml")
+        target = water_tracking.get("daily_target_ml")
+        remaining = water_tracking.get("remaining_ml")
+        status = water_tracking.get("status")
+        water_hint = (
+            f"\n- Tình trạng nước: {total}/{target} ml, còn {remaining} ml, trạng thái {status}."
+            if total is not None and target is not None and remaining is not None and status
+            else ""
+        )
+
+    tone_map = {
+        "sick_light": "Ưu tiên vai trò điều dưỡng tận tâm: trấn an ngắn, gợi ý 1-2 hành động nhỏ, khuyến nghị nước ấm và món dễ tiêu.",
+        "sick_moderate": "Ưu tiên hồi phục trước: tránh tạo áp lực goal, nhắc nghỉ ngơi, bù nước, ăn mềm/lỏng/dễ tiêu và chia nhỏ bữa.",
+        "recovery": "Duy trì giọng hỗ trợ nhẹ nhàng: ghi nhận tiến triển, tăng dần bám goal, khuyến nghị quay lại nhịp ăn uống bình thường từng bước.",
+    }
+
+    return (
+        "\n**Chế độ chăm sóc:**\n"
+        f"- Trạng thái hiện tại: {health_status}.\n"
+        f"- Hướng phản hồi: {tone_map.get(health_status, tone_map['recovery'])}\n"
+        f"- Quy tắc: Nếu người dùng đang ốm hoặc phục hồi, ưu tiên an ủi, nước, nghỉ ngơi, món mềm và hành động rất nhỏ.{water_hint}\n"
+    )
+
+
 def build_chatbot_prompt(
     question: str,
     context_docs: List[Dict],
@@ -44,51 +156,19 @@ def build_chatbot_prompt(
     if conversation_context:
         conversation_text = f"\n**Lịch sử trò chuyện:**\n{conversation_context}\n"
     
-    # Format context documents
-    if context_docs:
-        context_text = "\n\n".join([
-            f"[Tài liệu {i+1}] {doc['title']}\n{doc['content']}"
-            for i, doc in enumerate(context_docs)
-        ])
-    else:
-        context_text = "(Không có tài liệu liên quan trong cơ sở dữ liệu)"
-    
-    # Format user information
-    user_info = ""
-    if user_context:
-        user_info_parts = []
-        
-        if user_context.get('current_weight'):
-            user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
-        
-        if user_context.get('goal_type'):
-            goal_map = {
-                'lose_weight': 'Giảm cân',
-                'maintain': 'Duy trì',
-                'gain_weight': 'Tăng cân',
-                'build_muscle': 'Tăng cơ'
-            }
-            goal = goal_map.get(user_context['goal_type'], user_context['goal_type'])
-            user_info_parts.append(f"- Mục tiêu: {goal}")
-        
-        if user_context.get('daily_target'):
-            user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
-        
-        if user_context.get('consumed_today') is not None:
-            consumed = user_context['consumed_today']
-            remaining = user_context.get('daily_target', 0) - consumed
-            user_info_parts.append(f"- Đã ăn hôm nay: {consumed} kcal")
-            if user_context.get('daily_target'):
-                user_info_parts.append(f"- Còn lại hôm nay: {remaining} kcal")
-        
-        if user_info_parts:
-            user_info = "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+    context_text = _format_context_docs(
+        context_docs,
+        "(Không có tài liệu liên quan trong cơ sở dữ liệu)",
+    )
+    user_info = _format_user_context_block(user_context)
+    care_guidance = _build_care_guidance(user_context)
     
     # Build complete prompt
     prompt = f"""
 Bạn là chuyên gia dinh dưỡng AI của NutriAI, chuyên tư vấn về calories và dinh dưỡng Việt Nam.
 {conversation_text}
 {user_info}
+{care_guidance}
 **Ngữ cảnh từ kiến thức:**
 {context_text}
 
@@ -183,7 +263,7 @@ def build_prompt_with_vision(
         food_name = vision_context.get('food_name', 'món ăn')
         components = vision_context.get('components', [])
         
-        vision_text = f"\n**📸 Ảnh món ăn vừa phân tích:**\n"
+        vision_text = "\n**📸 Ảnh món ăn vừa phân tích:**\n"
         vision_text += f"- Tên món: {food_name}\n"
         
         if components:
@@ -208,42 +288,13 @@ def build_prompt_with_vision(
         # Include portion presets if available
         presets = vision_context.get('portion_presets', [])
         if presets:
-            vision_text += f"- Khẩu phần có sẵn: "
+            vision_text += "- Khẩu phần có sẵn: "
             preset_names = [p.get('display_name_vi', p.get('size_label', '')) for p in presets]
             vision_text += ", ".join(preset_names) + "\n"
     
-    # Format RAG context documents
-    if context_docs:
-        context_text = "\n\n".join([
-            f"[Tài liệu {i+1}] {doc['title']}\n{doc['content']}"
-            for i, doc in enumerate(context_docs)
-        ])
-    else:
-        context_text = "(Không có tài liệu bổ sung)"
-    
-    # Format user information
-    user_info = ""
-    if user_context:
-        user_info_parts = []
-        
-        if user_context.get('current_weight'):
-            user_info_parts.append(f"- Cân nặng: {user_context['current_weight']} kg")
-        
-        if user_context.get('goal_type'):
-            goal_map = {
-                'lose_weight': 'Giảm cân',
-                'maintain': 'Duy trì',
-                'gain_weight': 'Tăng cân',
-                'build_muscle': 'Tăng cơ'
-            }
-            goal = goal_map.get(user_context['goal_type'], user_context['goal_type'])
-            user_info_parts.append(f"- Mục tiêu: {goal}")
-        
-        if user_context.get('daily_target'):
-            user_info_parts.append(f"- Calorie mục tiêu: {user_context['daily_target']} kcal/ngày")
-        
-        if user_info_parts:
-            user_info = "\n**Thông tin người dùng:**\n" + "\n".join(user_info_parts) + "\n"
+    context_text = _format_context_docs(context_docs, "(Không có tài liệu bổ sung)")
+    user_info = _format_user_context_block(user_context)
+    care_guidance = _build_care_guidance(user_context)
     
     # Build complete prompt
     prompt = f"""
@@ -251,6 +302,7 @@ Bạn là chuyên gia dinh dưỡng AI của NutriAI.
 
 {vision_text}
 {user_info}
+{care_guidance}
 **Ngữ cảnh từ cơ sở dữ liệu:**
 {context_text}
 
@@ -310,6 +362,16 @@ def build_followup_prompt(
             parts.append(f"Cân nặng: {user_context['current_weight']} kg")
         if user_context.get('goal_type'):
             parts.append(f"Mục tiêu: {user_context['goal_type']}")
+        if user_context.get('health_status'):
+            parts.append(f"Trạng thái sức khỏe: {user_context['health_status']}")
+        if user_context.get('recovery_mode') is not None:
+            parts.append(f"Recovery mode: {'yes' if user_context.get('recovery_mode') else 'no'}")
+        water_tracking = user_context.get('water_tracking') or {}
+        if water_tracking:
+            total = water_tracking.get('total_water_ml')
+            target = water_tracking.get('daily_target_ml')
+            if total is not None and target is not None:
+                parts.append(f"Nước hôm nay: {total}/{target} ml")
         if parts:
             user_info = f"\n**Thông tin người dùng:** {', '.join(parts)}\n"
     

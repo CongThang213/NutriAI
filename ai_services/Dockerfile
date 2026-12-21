@@ -1,6 +1,12 @@
 # AI Service Dockerfile - NutriAI Vision Analysis
 FROM python:3.11-slim
 
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HF_HOME=/home/appuser/.cache/huggingface \
+    TORCH_HOME=/home/appuser/.cache/torch
+
 # Set working directory
 WORKDIR /app
 
@@ -10,6 +16,9 @@ RUN apt-get update && apt-get install -y \
     zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Create dedicated non-root application user and group
+RUN groupadd -r appuser && useradd -r -g appuser -m -d /home/appuser -s /bin/bash appuser
+
 # Copy requirements first (Docker layer caching)
 COPY requirements.txt .
 
@@ -18,11 +27,16 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 && \
     pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY app/ ./app/
+# Copy application code with non-root ownership
+COPY --chown=appuser:appuser app/ ./app/
 
-# Create temp directory for image processing
-RUN mkdir -p /tmp/nutriai_images
+# Create runtime, temp, and cache directories with proper ownership
+RUN mkdir -p /tmp/nutriai_images /app/temp_uploads /home/appuser/.cache && \
+    chown -R appuser:appuser /app /home/appuser /tmp/nutriai_images && \
+    chmod 777 /tmp/nutriai_images
+
+# Switch to non-root user
+USER appuser
 
 # Expose port
 EXPOSE 8001

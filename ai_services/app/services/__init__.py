@@ -1,5 +1,5 @@
-"""Service layer package for ai_services."""
+"""Service package for ai_services.
 
-# === app/services/__init__.py ===
-# Import services
-from app.services import vision_service, nutrition_service, fuzzy_matcher
+Keep this module side-effect free.
+Concrete services should be imported explicitly from their own modules.
+"""

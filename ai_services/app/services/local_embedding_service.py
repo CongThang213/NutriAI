@@ -3,9 +3,12 @@ Local Embedding Service using sentence-transformers
 Provides embeddings without requiring external API calls
 """
 
-from typing import List, Union
+from typing import List
 from sentence_transformers import SentenceTransformer
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class LocalEmbeddingService:
@@ -34,11 +37,11 @@ class LocalEmbeddingService:
     def _load_model(self):
         """Load the sentence transformer model"""
         try:
-            print(f"Loading local embedding model: {self.model_name}...")
+            logger.info(f"Loading local embedding model: {self.model_name}...")
             self.model = SentenceTransformer(self.model_name)
-            print(f"✅ Model loaded: {self.get_embedding_dimension()}D vectors")
+            logger.info(f"✅ Model loaded: {self.get_embedding_dimension()}D vectors")
         except Exception as e:
-            print(f"❌ Error loading model: {e}")
+            logger.error(f"❌ Error loading model: {e}")
             raise
     
     def get_embedding_dimension(self) -> int:
@@ -67,7 +70,7 @@ class LocalEmbeddingService:
             embedding = self.model.encode(text, convert_to_numpy=True)
             return embedding.tolist()
         except Exception as e:
-            print(f"❌ Error embedding text: {e}")
+            logger.error(f"❌ Error embedding text: {e}")
             raise
     
     def embed_batch(
@@ -104,7 +107,7 @@ class LocalEmbeddingService:
             )
             return [emb.tolist() for emb in embeddings]
         except Exception as e:
-            print(f"❌ Error embedding batch: {e}")
+            logger.error(f"❌ Error embedding batch: {e}")
             raise
     
     def embed_documents(self, documents: List[dict]) -> List[dict]:
@@ -202,11 +205,11 @@ def test_local_embeddings():
     # Test similarity
     sim = service.similarity(embeddings[0], embeddings[1])
     print(f"\n✅ Similarity (Phở bò vs Beef Pho): {sim:.3f}")
-    print(f"   Expected: High similarity (>0.7) since same dish")
+    print("   Expected: High similarity (>0.7) since same dish")
     
     sim2 = service.similarity(embeddings[0], embeddings[2])
     print(f"\n✅ Similarity (Phở bò vs Cơm tấm): {sim2:.3f}")
-    print(f"   Expected: Lower similarity (<0.5) since different dishes")
+    print("   Expected: Lower similarity (<0.5) since different dishes")
     
     print("\n🎉 Local embeddings working perfectly!")
 

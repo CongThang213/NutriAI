@@ -2,7 +2,9 @@
 Seed Portion Presets
 
 This script populates the portion_presets table with common serving sizes
-for popular Vietnamese foods using a flexible unit system.
+for raw foods / ingredients using a flexible unit system.
+
+Prepared dishes should use recipe presets instead.
 
 Unit Types:
 - bowl (tô): Soups and noodles
@@ -135,27 +137,8 @@ UNIT_CONFIGS = {
 # ==========================================
 
 FOOD_UNIT_MAPPING = {
-    # Noodle soups - Bowl
-    'Phở bò': 'bowl',
-    'Phở gà': 'bowl',
-    'Bún bò Huế': 'bowl',
-    'Bún chả': 'bowl',
-    'Bún riêu': 'bowl',
-    'Hủ tiếu': 'bowl',
-    'Mì Quảng': 'bowl',
-    'Bánh canh': 'bowl',
-    
-    # Rice dishes - Plate
-    'Cơm tấm': 'plate',
-    'Cơm tấm sườn': 'plate',
-    'Cơm chiên': 'plate',
-    'Cơm gà': 'plate',
-    'Xôi': 'plate',
-    
-    # Bread - Piece
-    'Bánh mì': 'bread',
-    'Bánh mì thịt': 'bread',
-    'Bánh mì pate': 'bread',
+    # Bread / bakery ingredients
+    'Bánh mì baguette': 'bread',
     'Bánh bao': 'countable',
     
     # Drinks - Can/Bottle
@@ -169,6 +152,7 @@ FOOD_UNIT_MAPPING = {
     # Eggs - Countable
     'Trứng gà': 'countable',
     'Trứng vịt': 'countable',
+    'Trứng chim cút': 'countable',
     
     # Snacks - Pack
     'Snack': 'snack',
@@ -229,7 +213,7 @@ def generate_presets_for_food(db: Session, food: Food, unit_config_key: str) -> 
 
 def seed_portion_presets(db: Session, dry_run: bool = False):
     """
-    Seed portion presets for popular Vietnamese foods
+    Seed portion presets for raw foods / ingredients
     
     Args:
         db: Database session
@@ -263,7 +247,7 @@ def seed_portion_presets(db: Session, dry_run: bool = False):
             total_presets += presets_created
             logger.info(f"   ✅ Created {presets_created} presets")
         else:
-            logger.info(f"   ℹ️  No new presets (already exist)")
+            logger.info("   ℹ️  No new presets (already exist)")
     
     # Commit or rollback
     if dry_run:

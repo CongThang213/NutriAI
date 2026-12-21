@@ -14,7 +14,6 @@ from sqlalchemy import func
 from typing import Dict, List, Optional, Tuple
 from uuid import UUID
 from datetime import date
-from decimal import Decimal
 
 from app.models.user import UserGoal
 from app.models.food_log import FoodLog

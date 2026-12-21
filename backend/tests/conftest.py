@@ -22,11 +22,18 @@ def db_session():
     Create a test database session using PostgreSQL test database
     Each test gets a fresh transaction that rolls back
     """
-    # Use environment variable or default test database
-    DATABASE_URL = os.getenv(
-        "TEST_DATABASE_URL",
-        "postgresql://nutriai_user:nutriai_password@localhost:5432/nutriai_db"
-    )
+    # Tests create tables and write data (rolled back per test), so they must
+    # never run against the development database by accident.
+    DATABASE_URL = os.getenv("TEST_DATABASE_URL")
+    if not DATABASE_URL:
+        pytest.skip("TEST_DATABASE_URL is not set (use a dedicated test database)")
+    db_name = DATABASE_URL.rsplit("/", 1)[-1].split("?")[0]
+    if "test" not in db_name and not os.getenv("CI"):
+        pytest.fail(
+            f"Refusing to run tests on database '{db_name}': use a database whose name contains 'test' "
+            "(or set CI=true in a disposable CI environment).",
+            pytrace=False,
+        )
     
     # Create engine
     engine = create_engine(

@@ -4,8 +4,7 @@ Run: python -m pytest tests/test_recommendations.py -v
 """
 
 import pytest
-from datetime import date, datetime
-from uuid import uuid4
+from datetime import date
 
 
 # === TEST HELPER FUNCTIONS ===
@@ -84,7 +83,7 @@ def test_suggest_serving():
 
 def test_health_endpoint(client):
     """Test recommendation health check"""
-    response = client.get("/api/recommendations/health")
+    response = client.get("/api/v1/recommendations/health")
     
     assert response.status_code == 200
     data = response.json()
@@ -94,7 +93,7 @@ def test_health_endpoint(client):
 
 def test_next_meal_endpoint_unauthorized(client):
     """Test next-meal endpoint without auth"""
-    response = client.get("/api/recommendations/next-meal?meal_type=lunch")
+    response = client.get("/api/v1/recommendations/next-meal?meal_type=lunch")
     
     # Should require authentication
     assert response.status_code == 401
@@ -103,7 +102,7 @@ def test_next_meal_endpoint_unauthorized(client):
 def test_next_meal_endpoint_invalid_meal_type(client, auth_headers):
     """Test with invalid meal type"""
     response = client.get(
-        "/api/recommendations/next-meal?meal_type=invalid",
+        "/api/v1/recommendations/next-meal?meal_type=invalid",
         headers=auth_headers
     )
     
@@ -114,7 +113,7 @@ def test_next_meal_endpoint_invalid_meal_type(client, auth_headers):
 def test_meal_timing_endpoint(client, auth_headers):
     """Test meal timing suggestions"""
     response = client.get(
-        "/api/recommendations/meal-timing",
+        "/api/v1/recommendations/meal-timing",
         headers=auth_headers
     )
     

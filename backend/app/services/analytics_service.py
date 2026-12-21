@@ -4,9 +4,8 @@ Business logic for user nutrition analytics and progress tracking
 """
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func, case, and_
+from sqlalchemy import func
 from datetime import date, datetime, timedelta
-from decimal import Decimal
 from typing import List, Dict, Optional
 from uuid import UUID
 
@@ -43,7 +42,6 @@ def get_nutrition_trends(
         date_field = FoodLog.meal_date
     elif group_by == "week":
         # PostgreSQL: date_trunc('week', meal_date)
-        from sqlalchemy import literal_column
         date_field = func.date_trunc('week', FoodLog.meal_date)
     elif group_by == "month":
         date_field = func.date_trunc('month', FoodLog.meal_date)

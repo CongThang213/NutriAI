@@ -12,8 +12,27 @@ from app.schemas.food import (
     FoodResponse, FoodServingResponse, FoodSearchResponse
 )
 from app.schemas.food_log import (
-    FoodLogCreate, FoodLogResponse, DailySummaryResponse,
+    FoodLogCreate, FoodLogUpdate, FoodLogResponse, DailySummaryResponse,
     WeightLogCreate, WeightLogResponse
+)
+from app.schemas.chat import (
+    ChatHealthResponse,
+    ChatHistoryListResponse,
+    HealthMealSuggestionsResponse,
+    HealthStatusUpdateRequest,
+    HealthStatusUpdateResponse,
+    ChatMessageRequest,
+    ChatMessageResponse,
+    ChatHistoryItemResponse,
+    ChatKeywordSummaryResponse,
+    WaterLogRequest,
+    WaterLogResponse,
+    WaterSummaryResponse,
+)
+from app.schemas.chat_reminder import ChatReminderResponse
+from app.schemas.meal_plan import (
+    MealPlanCreate, MealPlanUpdate, MealPlanResponse, MealPlanWithItems,
+    MealPlanItemCreate, MealPlanItemUpdate, MealPlanItemResponse
 )
 
 __all__ = [
@@ -32,8 +51,33 @@ __all__ = [
     
     # Food logging schemas
     "FoodLogCreate",
+    "FoodLogUpdate",
     "FoodLogResponse",
     "DailySummaryResponse",
     "WeightLogCreate",
     "WeightLogResponse",
+
+    # Chat schemas
+    "ChatMessageRequest",
+    "ChatMessageResponse",
+    "ChatHistoryItemResponse",
+    "ChatHistoryListResponse",
+    "ChatHealthResponse",
+    "HealthStatusUpdateRequest",
+    "HealthStatusUpdateResponse",
+    "HealthMealSuggestionsResponse",
+    "ChatKeywordSummaryResponse",
+    "WaterLogRequest",
+    "WaterLogResponse",
+    "WaterSummaryResponse",
+    "ChatReminderResponse",
+
+    # Meal plan schemas
+    "MealPlanCreate",
+    "MealPlanUpdate",
+    "MealPlanResponse",
+    "MealPlanWithItems",
+    "MealPlanItemCreate",
+    "MealPlanItemUpdate",
+    "MealPlanItemResponse",
 ]

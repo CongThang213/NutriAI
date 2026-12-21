@@ -4,7 +4,6 @@ Compress và validate images trước khi gửi cho Gemini
 """
 
 from PIL import Image
-import io
 import logging
 from pathlib import Path
 from typing import Tuple, Optional

@@ -6,7 +6,6 @@ API endpoints for nutrition analytics and progress tracking
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from datetime import date, timedelta
-from typing import List
 
 from app.database import get_db
 from app.models.user import User
@@ -27,7 +26,7 @@ router = APIRouter(
 def get_nutrition_trends(
     start_date: date = Query(..., description="Start date (YYYY-MM-DD)"),
     end_date: date = Query(..., description="End date (YYYY-MM-DD)"),
-    group_by: str = Query("day", regex="^(day|week|month)$", description="Group by day, week, or month"),
+    group_by: str = Query("day", pattern="^(day|week|month)$", description="Group by day, week, or month"),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
