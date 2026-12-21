@@ -61,34 +61,34 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b1116] flex flex-col justify-center items-center px-4 py-12 text-white">
+    <div className="min-h-screen bg-cream flex flex-col justify-center items-center px-4 py-12 text-slate-800">
       {/* Brand Header */}
       <div className="flex items-center gap-3 mb-8">
         <div className="w-10 h-10 bg-[#10b981] rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-[0_0_20px_rgba(16,185,129,0.5)]">
           N
         </div>
-        <span className="text-2xl font-bold tracking-tight text-white">NutriSmartAI</span>
+        <span className="text-2xl font-bold tracking-tight text-slate-800">NutriSmartAI</span>
       </div>
 
       {/* Centered Auth Card */}
-      <div className="w-full max-w-md bg-[#141c24] rounded-2xl p-8 border border-gray-800 shadow-2xl">
+      <div className="w-full max-w-md bg-white rounded-2xl p-8 border border-slate-200 shadow-2xl">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-white mb-2">Đăng nhập tài khoản</h1>
-          <p className="text-gray-400 text-sm">Chào mừng bạn quay lại hệ thống dinh dưỡng thông minh</p>
+          <h1 className="text-2xl font-bold text-slate-800 mb-2">Đăng nhập tài khoản</h1>
+          <p className="text-slate-500 text-sm">Chào mừng bạn quay lại hệ thống dinh dưỡng thông minh</p>
         </div>
 
         {/* Success banner from registration */}
         {successMessage && (
-          <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300 flex items-start gap-2.5">
-            <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+          <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-600 flex items-start gap-2.5">
+            <CheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
             <span>{successMessage}</span>
           </div>
         )}
 
         {/* Error banner */}
         {submitError && (
-          <div className="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300 flex items-start gap-2.5" role="alert">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div className="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 flex items-start gap-2.5" role="alert">
+            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
             <span>{submitError}</span>
           </div>
         )}
@@ -96,11 +96,11 @@ const LoginPage = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
           {/* Email field */}
           <div className="space-y-2">
-            <label htmlFor="login-email" className="block text-sm font-medium text-gray-300">
+            <label htmlFor="login-email" className="block text-sm font-medium text-slate-600">
               Địa chỉ Email
             </label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 pointer-events-none" />
+              <Mail className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-500 h-5 w-5 pointer-events-none" />
               <input
                 id="login-email"
                 type="email"
@@ -115,13 +115,13 @@ const LoginPage = () => {
                     message: 'Địa chỉ email không đúng định dạng',
                   },
                 })}
-                className={`w-full pl-11 pr-4 py-3 bg-[#0b1116] border ${
-                  errors.email ? 'border-red-500 focus:ring-red-500/30' : 'border-gray-700 hover:border-gray-600 focus:border-[#10b981] focus:ring-[#10b981]/30'
-                } rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm`}
+                className={`w-full pl-11 pr-4 py-3 bg-cream border ${
+                  errors.email ? 'border-red-500 focus:ring-red-500/30' : 'border-slate-200 hover:border-slate-300 focus:border-[#10b981] focus:ring-[#10b981]/30'
+                } rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
               />
             </div>
             {errors.email && (
-              <p id="login-email-error" className="text-red-400 text-xs mt-1">
+              <p id="login-email-error" className="text-red-600 text-xs mt-1">
                 {errors.email.message}
               </p>
             )}
@@ -129,11 +129,11 @@ const LoginPage = () => {
 
           {/* Password field */}
           <div className="space-y-2">
-            <label htmlFor="login-password" className="block text-sm font-medium text-gray-300">
+            <label htmlFor="login-password" className="block text-sm font-medium text-slate-600">
               Mật khẩu
             </label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 pointer-events-none" />
+              <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-500 h-5 w-5 pointer-events-none" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -144,21 +144,21 @@ const LoginPage = () => {
                 {...register('password', {
                   required: 'Vui lòng nhập mật khẩu',
                 })}
-                className={`w-full pl-11 pr-11 py-3 bg-[#0b1116] border ${
-                  errors.password ? 'border-red-500 focus:ring-red-500/30' : 'border-gray-700 hover:border-gray-600 focus:border-[#10b981] focus:ring-[#10b981]/30'
-                } rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm`}
+                className={`w-full pl-11 pr-11 py-3 bg-cream border ${
+                  errors.password ? 'border-red-500 focus:ring-red-500/30' : 'border-slate-200 hover:border-slate-300 focus:border-[#10b981] focus:ring-[#10b981]/30'
+                } rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute right-3.5 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors p-1"
+                className="absolute right-3.5 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-600 transition-colors p-1"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {errors.password && (
-              <p id="login-password-error" className="text-red-400 text-xs mt-1">
+              <p id="login-password-error" className="text-red-600 text-xs mt-1">
                 {errors.password.message}
               </p>
             )}
@@ -182,7 +182,7 @@ const LoginPage = () => {
         </form>
 
         {/* Link to Register */}
-        <div className="text-center pt-6 mt-6 border-t border-gray-800 text-sm text-gray-400">
+        <div className="text-center pt-6 mt-6 border-t border-slate-200 text-sm text-slate-500">
           Chưa có tài khoản?{' '}
           <Link
             to="/register"
@@ -194,7 +194,7 @@ const LoginPage = () => {
       </div>
 
       {/* Footer copyright */}
-      <p className="text-xs text-gray-600 mt-8 text-center">
+      <p className="text-xs text-slate-400 mt-8 text-center">
         © 2026 NutriAI. Nền tảng dinh dưỡng thông minh.
       </p>
     </div>

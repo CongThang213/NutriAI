@@ -118,7 +118,7 @@ const SettingsPage = () => {
   const renderToggle = (item, list, setList) => (
     <button
       onClick={() => toggleSetting(item.id, list, setList)}
-      className={`relative w-12 h-6 rounded-full transition-colors ${item.enabled ? 'bg-primary' : 'bg-dark-600'}`}
+      className={`relative w-12 h-6 rounded-full transition-colors ${item.enabled ? 'bg-primary' : 'bg-slate-200'}`}
     >
       <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${item.enabled ? 'translate-x-7' : 'translate-x-1'}`}></div>
     </button>
@@ -126,19 +126,19 @@ const SettingsPage = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-dark-900 text-white p-6 md:p-8 pb-24">
+      <div className="min-h-screen bg-slate-50 text-slate-800 p-6 md:p-8 pb-24">
         
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Cài đặt</h1>
-          <p className="text-gray-400">Quản lý cấu hình ứng dụng</p>
+          <p className="text-slate-500">Quản lý cấu hình ứng dụng</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           
           {/* Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-dark-800 rounded-2xl p-4 border border-dark-700 sticky top-24">
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 sticky top-24">
               <nav className="space-y-1">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
@@ -149,7 +149,7 @@ const SettingsPage = () => {
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                         activeTab === tab.id
                           ? 'bg-primary/10 text-primary font-medium border border-primary/20'
-                          : 'text-gray-400 hover:bg-dark-700 hover:text-white'
+                          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
                       }`}
                     >
                       <Icon size={18} />
@@ -167,7 +167,7 @@ const SettingsPage = () => {
             {/* General Tab */}
             {activeTab === 'general' && (
               <div className="space-y-6">
-                <section className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <section className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                     <span className="w-1 h-6 bg-primary rounded-full"></span>
                     Cài đặt chung
@@ -177,20 +177,20 @@ const SettingsPage = () => {
                     {appSettings.map((setting) => {
                       const Icon = setting.icon;
                       return (
-                        <div key={setting.id} className="flex items-center justify-between p-4 bg-dark-900 rounded-xl">
+                        <div key={setting.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
                           <div className="flex items-center gap-4">
-                            <div className="p-3 bg-dark-700 rounded-xl">
-                              <Icon size={20} className="text-gray-400" />
+                            <div className="p-3 bg-slate-100 rounded-xl">
+                              <Icon size={20} className="text-slate-500" />
                             </div>
                             <div>
-                              <h4 className="font-medium text-white">{setting.title}</h4>
-                              <p className="text-xs text-gray-400">{setting.desc}</p>
+                              <h4 className="font-medium text-slate-800">{setting.title}</h4>
+                              <p className="text-xs text-slate-500">{setting.desc}</p>
                             </div>
                           </div>
                           <select 
                             value={appConfig[setting.id]}
                             onChange={(e) => setAppConfig({...appConfig, [setting.id]: e.target.value})}
-                            className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
+                            className="bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-sm focus:outline-none focus:border-primary"
                           >
                             {setting.options.map(opt => (
                               <option key={opt.id || opt.code} value={opt.id || opt.code}>
@@ -205,7 +205,7 @@ const SettingsPage = () => {
                 </section>
 
                 {/* Device Settings */}
-                <section className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <section className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                     <span className="w-1 h-6 bg-blue-500 rounded-full"></span>
                     Thiết bị
@@ -230,7 +230,7 @@ const SettingsPage = () => {
                     />
                   </div>
 
-                  <button className="mt-4 w-full p-4 border-2 border-dashed border-dark-600 rounded-xl text-gray-400 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                  <button className="mt-4 w-full p-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
                     <ExternalLink size={18} />
                     Thêm thiết bị mới
                   </button>
@@ -240,7 +240,7 @@ const SettingsPage = () => {
 
             {/* Notifications Tab */}
             {activeTab === 'notifications' && (
-              <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                   <span className="w-1 h-6 bg-yellow-500 rounded-full"></span>
                   Cài đặt thông báo
@@ -248,10 +248,10 @@ const SettingsPage = () => {
                 
                 <div className="space-y-3">
                   {notifications.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between p-4 bg-dark-900 rounded-xl">
+                    <div key={item.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
                       <div>
-                        <h4 className="font-medium text-white">{item.title}</h4>
-                        <p className="text-xs text-gray-400">{item.desc}</p>
+                        <h4 className="font-medium text-slate-800">{item.title}</h4>
+                        <p className="text-xs text-slate-500">{item.desc}</p>
                       </div>
                       {renderToggle(item, notifications, setNotifications)}
                     </div>
@@ -263,7 +263,7 @@ const SettingsPage = () => {
             {/* Privacy Tab */}
             {activeTab === 'privacy' && (
               <div className="space-y-6">
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                     <span className="w-1 h-6 bg-purple-500 rounded-full"></span>
                     Quyền riêng tư
@@ -271,10 +271,10 @@ const SettingsPage = () => {
                   
                   <div className="space-y-3">
                     {privacy.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-4 bg-dark-900 rounded-xl">
+                      <div key={item.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
                         <div>
-                          <h4 className="font-medium text-white">{item.title}</h4>
-                          <p className="text-xs text-gray-400">{item.desc}</p>
+                          <h4 className="font-medium text-slate-800">{item.title}</h4>
+                          <p className="text-xs text-slate-500">{item.desc}</p>
                         </div>
                         {renderToggle(item, privacy, setPrivacy)}
                       </div>
@@ -282,33 +282,33 @@ const SettingsPage = () => {
                   </div>
                 </div>
 
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                     <span className="w-1 h-6 bg-red-500 rounded-full"></span>
                     Dữ liệu
                   </h3>
                   
                   <div className="space-y-4">
-                    <button className="w-full flex items-center justify-between p-4 bg-dark-900 rounded-xl hover:bg-dark-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
                       <div className="flex items-center gap-3">
                         <Download size={20} className="text-primary" />
                         <div className="text-left">
-                          <h4 className="font-medium text-white">Xuất dữ liệu</h4>
-                          <p className="text-xs text-gray-400">Tải toàn bộ dữ liệu của bạn</p>
+                          <h4 className="font-medium text-slate-800">Xuất dữ liệu</h4>
+                          <p className="text-xs text-slate-500">Tải toàn bộ dữ liệu của bạn</p>
                         </div>
                       </div>
-                      <ChevronRight size={18} className="text-gray-500" />
+                      <ChevronRight size={18} className="text-slate-500" />
                     </button>
 
-                    <button className="w-full flex items-center justify-between p-4 bg-dark-900 rounded-xl hover:bg-dark-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
                       <div className="flex items-center gap-3">
-                        <Trash2 size={20} className="text-red-400" />
+                        <Trash2 size={20} className="text-red-600" />
                         <div className="text-left">
-                          <h4 className="font-medium text-white">Xóa dữ liệu</h4>
-                          <p className="text-xs text-gray-400">Xóa tất cả dữ liệu trên thiết bị</p>
+                          <h4 className="font-medium text-slate-800">Xóa dữ liệu</h4>
+                          <p className="text-xs text-slate-500">Xóa tất cả dữ liệu trên thiết bị</p>
                         </div>
                       </div>
-                      <ChevronRight size={18} className="text-gray-500" />
+                      <ChevronRight size={18} className="text-slate-500" />
                     </button>
                   </div>
                 </div>
@@ -318,7 +318,7 @@ const SettingsPage = () => {
             {/* Sync Tab */}
             {activeTab === 'sync' && (
               <div className="space-y-6">
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                     <span className="w-1 h-6 bg-green-500 rounded-full"></span>
                     Đồng bộ & Sao lưu
@@ -328,14 +328,14 @@ const SettingsPage = () => {
                     {sync.map((item) => {
                       const Icon = item.icon;
                       return (
-                        <div key={item.id} className="flex items-center justify-between p-4 bg-dark-900 rounded-xl">
+                        <div key={item.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
                           <div className="flex items-center gap-3">
-                            <div className="p-2 bg-dark-700 rounded-lg">
-                              <Icon size={18} className="text-gray-400" />
+                            <div className="p-2 bg-slate-100 rounded-lg">
+                              <Icon size={18} className="text-slate-500" />
                             </div>
                             <div>
-                              <h4 className="font-medium text-white">{item.title}</h4>
-                              <p className="text-xs text-gray-400">{item.desc}</p>
+                              <h4 className="font-medium text-slate-800">{item.title}</h4>
+                              <p className="text-xs text-slate-500">{item.desc}</p>
                             </div>
                           </div>
                           {renderToggle(item, sync, setSync)}
@@ -345,7 +345,7 @@ const SettingsPage = () => {
                   </div>
                 </div>
 
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6">Sao lưu gần nhất</h3>
                   
                   <div className="space-y-3">
@@ -364,19 +364,19 @@ const SettingsPage = () => {
             {/* About Tab */}
             {activeTab === 'about' && (
               <div className="space-y-6">
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700 text-center">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
                   <div className="w-20 h-20 mx-auto mb-4 bg-primary rounded-2xl flex items-center justify-center text-dark-900 font-bold text-3xl shadow-lg shadow-primary/30">
                     N
                   </div>
                   <h2 className="text-2xl font-bold">NutriAI</h2>
-                  <p className="text-gray-400 mb-4">Phiên bản 1.0.0</p>
+                  <p className="text-slate-500 mb-4">Phiên bản 1.0.0</p>
                   <div className="flex justify-center gap-4">
                     <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">Beta</span>
-                    <span className="px-3 py-1 bg-blue-500/10 text-blue-400 rounded-full text-sm">Cập nhật mới</span>
+                    <span className="px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">Cập nhật mới</span>
                   </div>
                 </div>
 
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-6">Liên hệ hỗ trợ</h3>
                   
                   <div className="space-y-3">
@@ -386,7 +386,7 @@ const SettingsPage = () => {
                   </div>
                 </div>
 
-                <div className="bg-dark-800 rounded-2xl p-6 border border-dark-700">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                   <h3 className="text-lg font-bold mb-4">Thông tin pháp lý</h3>
                   <div className="space-y-2">
                     <LegalLink label="Điều khoản sử dụng" />
@@ -396,7 +396,7 @@ const SettingsPage = () => {
                   </div>
                 </div>
 
-                <div className="text-center text-gray-500 text-sm">
+                <div className="text-center text-slate-500 text-sm">
                   <p>© 2024 NutriAI. Tất cả quyền được bảo lưu.</p>
                   <p className="mt-1">Made with ❤️ in Vietnam</p>
                 </div>
@@ -412,45 +412,45 @@ const SettingsPage = () => {
 
 // Sub-components
 const DeviceCard = ({ icon, name, status, connected }) => (
-  <div className="flex items-center justify-between p-4 bg-dark-900 rounded-xl">
+  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
     <div className="flex items-center gap-3">
-      <div className="p-3 bg-dark-700 rounded-xl text-gray-400">
+      <div className="p-3 bg-slate-100 rounded-xl text-slate-500">
         {icon}
       </div>
       <div>
-        <h4 className="font-medium text-white">{name}</h4>
-        <p className={`text-xs ${connected ? 'text-green-400' : 'text-gray-500'}`}>{status}</p>
+        <h4 className="font-medium text-slate-800">{name}</h4>
+        <p className={`text-xs ${connected ? 'text-green-600' : 'text-slate-500'}`}>{status}</p>
       </div>
     </div>
-    {connected && <CheckCircle size={18} className="text-green-400" />}
+    {connected && <CheckCircle size={18} className="text-green-600" />}
   </div>
 );
 
 const BackupItem = ({ date, status }) => (
-  <div className="flex items-center justify-between p-3 bg-dark-900 rounded-xl">
-    <span className="text-gray-400 text-sm">{date}</span>
+  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+    <span className="text-slate-500 text-sm">{date}</span>
     <div className="flex items-center gap-2">
-      <CheckCircle size={14} className="text-green-400" />
-      <span className="text-green-400 text-sm">{status}</span>
+      <CheckCircle size={14} className="text-green-600" />
+      <span className="text-green-600 text-sm">{status}</span>
     </div>
   </div>
 );
 
 const ContactItem = ({ icon, title, desc }) => (
-  <button className="w-full flex items-center gap-4 p-4 bg-dark-900 rounded-xl hover:bg-dark-700 transition-colors">
-    <div className="p-3 bg-dark-700 rounded-xl text-primary">
+  <button className="w-full flex items-center gap-4 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
+    <div className="p-3 bg-slate-100 rounded-xl text-primary">
       {icon}
     </div>
     <div className="text-left flex-1">
-      <h4 className="font-medium text-white">{title}</h4>
-      <p className="text-xs text-gray-400">{desc}</p>
+      <h4 className="font-medium text-slate-800">{title}</h4>
+      <p className="text-xs text-slate-500">{desc}</p>
     </div>
-    <ChevronRight size={18} className="text-gray-500" />
+    <ChevronRight size={18} className="text-slate-500" />
   </button>
 );
 
 const LegalLink = ({ label }) => (
-  <button className="w-full flex items-center justify-between p-3 text-gray-400 hover:text-white transition-colors">
+  <button className="w-full flex items-center justify-between p-3 text-slate-500 hover:text-slate-900 transition-colors">
     <span>{label}</span>
     <ChevronRight size={16} />
   </button>

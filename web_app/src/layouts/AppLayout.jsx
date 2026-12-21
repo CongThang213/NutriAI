@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar';
 
 const AppLayout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-[#0b1116] text-white flex flex-col font-sans selection:bg-[#10b981]/30 selection:text-white">
+    <div className="min-h-screen bg-cream text-slate-800 flex flex-col font-sans selection:bg-[#10b981]/30 selection:text-slate-800">
       {/* Sticky responsive navigation header */}
       <Navbar />
 
@@ -14,8 +14,8 @@ const AppLayout = ({ children }) => {
       </main>
 
       {/* Simple, unobtrusive application footer */}
-      <footer className="border-t border-gray-800/80 bg-[#0b1116] py-6 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
+      <footer className="border-t border-slate-200/80 bg-cream py-6 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>NutriSmartAI v1.0 — Nền tảng Dinh dưỡng Cá nhân hóa</span>

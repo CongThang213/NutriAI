@@ -1,35 +1,30 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Áp dụng font và màu nền mặc định */
-
+/* Nền kem, chữ đậm vừa; font dễ đọc tiếng Việt */
 body {
-    font-family: 'Inter', sans-serif;
-    @apply bg-slate-900 text-white;
-    /* Ép buộc nền tối màu toàn trang */
+    font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
+    @apply bg-cream text-slate-800;
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
-
-
-/* Tùy chỉnh thanh cuộn (Scrollbar) cho đẹp (Optional) */
 
 ::-webkit-scrollbar {
     width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #0f172a;
+    background: #f1f5f9;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: #cbd5e1;
     border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #475569;
+    background: #94a3b8;
 }

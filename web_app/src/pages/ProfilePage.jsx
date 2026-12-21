@@ -32,10 +32,10 @@ const activityOptions = [
 ];
 
 const bmiCategoryConfig = {
-  underweight: { label: 'Thiếu cân', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' },
-  normal: { label: 'Bình thường', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
-  overweight: { label: 'Thừa cân', color: 'text-orange-400 bg-orange-500/10 border-orange-500/30' },
-  obese: { label: 'Béo phì', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30' },
+  underweight: { label: 'Thiếu cân', color: 'text-amber-700 bg-amber-500/10 border-amber-500/30' },
+  normal: { label: 'Bình thường', color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/30' },
+  overweight: { label: 'Thừa cân', color: 'text-orange-700 bg-orange-500/10 border-orange-500/30' },
+  obese: { label: 'Béo phì', color: 'text-rose-600 bg-rose-500/10 border-rose-500/30' },
 };
 
 const getInitials = (name) => {
@@ -183,23 +183,23 @@ const ProfilePage = () => {
     <PageTransition>
       <div className="space-y-8 animate-fadeIn max-w-5xl mx-auto">
         {/* Header */}
-        <div className="p-6 sm:p-8 bg-[#141c24]/90 border border-gray-800/90 rounded-3xl backdrop-blur-sm shadow-xl">
+        <div className="p-6 sm:p-8 bg-white/90 border border-slate-200/90 rounded-3xl backdrop-blur-sm shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                 <User size={14} />
                 <span>Hồ sơ Cá nhân &amp; Sức khỏe</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                 Hồ sơ Sức khỏe
               </h1>
-              <p className="text-sm text-gray-400 max-w-2xl leading-relaxed">
+              <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
                 Quản lý các chỉ số thể chất và thói quen vận động để hệ thống tự động tính toán nhu cầu calo và mục tiêu dinh dưỡng chính xác.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 p-3 bg-gray-900/60 rounded-2xl border border-gray-800 text-xs text-gray-400 self-start md:self-center">
-              <Sparkles size={16} className="text-emerald-400 flex-shrink-0" />
+            <div className="flex items-center gap-2 p-3 bg-slate-50/60 rounded-2xl border border-slate-200 text-xs text-slate-500 self-start md:self-center">
+              <Sparkles size={16} className="text-emerald-600 flex-shrink-0" />
               <span>Chỉ số BMR &amp; TDEE tự động cập nhật theo hồ sơ</span>
             </div>
           </div>
@@ -207,14 +207,14 @@ const ProfilePage = () => {
 
         {/* Global Feedback Notifications */}
         {saveMessage && (
-          <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-emerald-300 animate-fadeIn">
-            <CheckCircle size={18} className="flex-shrink-0 text-emerald-400" />
+          <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-emerald-600 animate-fadeIn">
+            <CheckCircle size={18} className="flex-shrink-0 text-emerald-600" />
             <span>{saveMessage}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-between gap-4 text-sm text-red-400">
+          <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-between gap-4 text-sm text-red-600">
             <div className="flex items-center gap-2">
               <AlertCircle size={18} className="flex-shrink-0" />
               <span>{error}</span>
@@ -222,7 +222,7 @@ const ProfilePage = () => {
             <button
               type="button"
               onClick={() => setRetryTrigger((prev) => prev + 1)}
-              className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-xs font-semibold text-red-300 transition-colors"
+              className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-xs font-semibold text-red-600 transition-colors"
             >
               Thử lại
             </button>
@@ -231,19 +231,19 @@ const ProfilePage = () => {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="p-8 bg-[#141c24] border border-gray-800 rounded-3xl animate-pulse space-y-6">
+          <div className="p-8 bg-white border border-slate-200 rounded-3xl animate-pulse space-y-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gray-800" />
+              <div className="w-16 h-16 rounded-2xl bg-slate-100" />
               <div className="space-y-2">
-                <div className="h-5 bg-gray-800 rounded w-48" />
-                <div className="h-4 bg-gray-800/60 rounded w-36" />
+                <div className="h-5 bg-slate-100 rounded w-48" />
+                <div className="h-4 bg-slate-100/60 rounded w-36" />
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="h-24 bg-gray-800/60 rounded-2xl" />
-              <div className="h-24 bg-gray-800/60 rounded-2xl" />
-              <div className="h-24 bg-gray-800/60 rounded-2xl" />
-              <div className="h-24 bg-gray-800/60 rounded-2xl" />
+              <div className="h-24 bg-slate-100/60 rounded-2xl" />
+              <div className="h-24 bg-slate-100/60 rounded-2xl" />
+              <div className="h-24 bg-slate-100/60 rounded-2xl" />
+              <div className="h-24 bg-slate-100/60 rounded-2xl" />
             </div>
           </div>
         )}
@@ -254,69 +254,69 @@ const ProfilePage = () => {
             {/* Left Column: Account Information & Health Summary Cards */}
             <div className="lg:col-span-1 space-y-6">
               {/* Account Card */}
-              <div className="p-6 bg-[#141c24] border border-gray-800 rounded-3xl space-y-5 shadow-xl">
+              <div className="p-6 bg-white border border-slate-200 rounded-3xl space-y-5 shadow-xl">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 border border-emerald-500/30 text-emerald-400 font-bold text-xl flex items-center justify-center flex-shrink-0 shadow-inner">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 border border-emerald-500/30 text-emerald-600 font-bold text-xl flex items-center justify-center flex-shrink-0 shadow-inner">
                     {initials}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 inline-block mb-1">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 inline-block mb-1">
                       Tài khoản cá nhân
                     </span>
-                    <h2 className="text-base font-bold text-white truncate">
+                    <h2 className="text-base font-bold text-slate-800 truncate">
                       {displayName}
                     </h2>
-                    <p className="text-xs text-gray-400 truncate flex items-center gap-1 mt-0.5">
-                      <Mail size={12} className="text-gray-500" />
+                    <p className="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5">
+                      <Mail size={12} className="text-slate-500" />
                       <span>{displayEmail}</span>
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-gray-800 text-xs text-gray-500">
+                <div className="pt-4 border-t border-slate-200 text-xs text-slate-500">
                   <span>Họ tên và email được bảo mật và liên kết với tài khoản đăng nhập.</span>
                 </div>
               </div>
 
               {/* Health Metrics Summary */}
-              <div className="p-6 bg-[#141c24] border border-gray-800 rounded-3xl space-y-4 shadow-xl">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Activity size={16} className="text-emerald-400" />
+              <div className="p-6 bg-white border border-slate-200 rounded-3xl space-y-4 shadow-xl">
+                <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <Activity size={16} className="text-emerald-600" />
                   <span>Tổng quan thể trạng</span>
                 </h3>
 
                 <div className="grid grid-cols-2 gap-3">
                   {/* Age */}
-                  <div className="p-3.5 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                    <span className="text-[11px] text-gray-400 block mb-1">Tuổi tác</span>
-                    <span className="text-lg font-bold text-white">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                    <span className="text-[11px] text-slate-500 block mb-1">Tuổi tác</span>
+                    <span className="text-lg font-bold text-slate-800">
                       {profile?.age != null ? `${profile.age}` : '—'}
                     </span>
-                    {profile?.age != null && <span className="text-xs text-gray-400 ml-1">tuổi</span>}
+                    {profile?.age != null && <span className="text-xs text-slate-500 ml-1">tuổi</span>}
                   </div>
 
                   {/* Height */}
-                  <div className="p-3.5 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                    <span className="text-[11px] text-gray-400 block mb-1">Chiều cao</span>
-                    <span className="text-lg font-bold text-white">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                    <span className="text-[11px] text-slate-500 block mb-1">Chiều cao</span>
+                    <span className="text-lg font-bold text-slate-800">
                       {profile?.height_cm != null ? `${profile.height_cm}` : '—'}
                     </span>
-                    {profile?.height_cm != null && <span className="text-xs text-gray-400 ml-1">cm</span>}
+                    {profile?.height_cm != null && <span className="text-xs text-slate-500 ml-1">cm</span>}
                   </div>
 
                   {/* Latest Weight */}
-                  <div className="p-3.5 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                    <span className="text-[11px] text-gray-400 block mb-1">Cân nặng gần nhất</span>
-                    <span className="text-lg font-bold text-emerald-400">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                    <span className="text-[11px] text-slate-500 block mb-1">Cân nặng gần nhất</span>
+                    <span className="text-lg font-bold text-emerald-600">
                       {latestWeight?.weight_kg != null ? `${latestWeight.weight_kg}` : '—'}
                     </span>
-                    {latestWeight?.weight_kg != null && <span className="text-xs text-gray-400 ml-1">kg</span>}
+                    {latestWeight?.weight_kg != null && <span className="text-xs text-slate-500 ml-1">kg</span>}
                   </div>
 
                   {/* BMI */}
-                  <div className="p-3.5 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                    <span className="text-[11px] text-gray-400 block mb-1">Chỉ số BMI</span>
-                    <span className="text-lg font-bold text-white">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                    <span className="text-[11px] text-slate-500 block mb-1">Chỉ số BMI</span>
+                    <span className="text-lg font-bold text-slate-800">
                       {bmiValue || '—'}
                     </span>
                   </div>
@@ -331,7 +331,7 @@ const ProfilePage = () => {
                 )}
 
                 {!bmiValue && (
-                  <p className="text-[11px] text-gray-500 italic">
+                  <p className="text-[11px] text-slate-500 italic">
                     Chỉ số BMI sẽ tự động được tính khi có đủ chiều cao và bản ghi cân nặng.
                   </p>
                 )}
@@ -340,18 +340,18 @@ const ProfilePage = () => {
 
             {/* Right Column: Editable Profile Form */}
             <div className="lg:col-span-2">
-              <div className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-                <div className="pb-4 border-b border-gray-800 space-y-1">
-                  <h3 className="text-lg font-bold text-white">
+              <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+                <div className="pb-4 border-b border-slate-200 space-y-1">
+                  <h3 className="text-lg font-bold text-slate-800">
                     Thông tin thể chất &amp; Vận động
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-slate-500">
                     Cập nhật chính xác để thuật toán BMR/TDEE phân bổ calo tối ưu nhất cho bạn
                   </p>
                 </div>
 
                 {saveError && (
-                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-2 text-xs text-red-400">
+                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-2 text-xs text-red-600">
                     <AlertCircle size={16} className="flex-shrink-0" />
                     <span>{saveError}</span>
                   </div>
@@ -362,8 +362,8 @@ const ProfilePage = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Date of Birth */}
                     <div className="space-y-1.5">
-                      <label htmlFor="date_of_birth" className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                        <Calendar size={14} className="text-emerald-400" />
+                      <label htmlFor="date_of_birth" className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                        <Calendar size={14} className="text-emerald-600" />
                         <span>Ngày sinh</span>
                       </label>
                       <input
@@ -375,20 +375,20 @@ const ProfilePage = () => {
                           setFormData((prev) => ({ ...prev, date_of_birth: e.target.value }));
                           if (formErrors.date_of_birth) setFormErrors((prev) => ({ ...prev, date_of_birth: '' }));
                         }}
-                        className={`w-full px-4 py-2.5 bg-[#0e161d] border rounded-2xl text-sm text-white focus:outline-none focus:ring-1 transition-colors ${
+                        className={`w-full px-4 py-2.5 bg-slate-50 border rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-1 transition-colors ${
                           formErrors.date_of_birth
                             ? 'border-rose-500 focus:ring-rose-500'
-                            : 'border-gray-700 focus:border-emerald-500 focus:ring-emerald-500'
+                            : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500'
                         }`}
                       />
                       {formErrors.date_of_birth && (
-                        <p className="text-[11px] text-rose-400">{formErrors.date_of_birth}</p>
+                        <p className="text-[11px] text-rose-600">{formErrors.date_of_birth}</p>
                       )}
                     </div>
 
                     {/* Gender Selector */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-300 block">
+                      <label className="text-xs font-semibold text-slate-600 block">
                         Giới tính sinh học
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -399,8 +399,8 @@ const ProfilePage = () => {
                             onClick={() => setFormData((prev) => ({ ...prev, gender: g.value }))}
                             className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all text-center ${
                               formData.gender === g.value
-                                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
-                                : 'bg-[#0e161d] border-gray-800 text-gray-400 hover:text-white hover:border-gray-700'
+                                ? 'bg-emerald-500/20 text-emerald-600 border-emerald-500/40'
+                                : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900 hover:border-slate-200'
                             }`}
                           >
                             {g.label}
@@ -412,8 +412,8 @@ const ProfilePage = () => {
 
                   {/* Height Input */}
                   <div className="space-y-1.5">
-                    <label htmlFor="height_cm" className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                      <Ruler size={14} className="text-emerald-400" />
+                    <label htmlFor="height_cm" className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                      <Ruler size={14} className="text-emerald-600" />
                       <span>Chiều cao (cm)</span>
                     </label>
                     <div className="relative">
@@ -429,25 +429,25 @@ const ProfilePage = () => {
                           setFormData((prev) => ({ ...prev, height_cm: e.target.value }));
                           if (formErrors.height_cm) setFormErrors((prev) => ({ ...prev, height_cm: '' }));
                         }}
-                        className={`w-full px-4 pr-12 py-2.5 bg-[#0e161d] border rounded-2xl text-sm text-white focus:outline-none focus:ring-1 transition-colors ${
+                        className={`w-full px-4 pr-12 py-2.5 bg-slate-50 border rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-1 transition-colors ${
                           formErrors.height_cm
                             ? 'border-rose-500 focus:ring-rose-500'
-                            : 'border-gray-700 focus:border-emerald-500 focus:ring-emerald-500'
+                            : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500'
                         }`}
                       />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                         cm
                       </span>
                     </div>
                     {formErrors.height_cm && (
-                      <p className="text-[11px] text-rose-400">{formErrors.height_cm}</p>
+                      <p className="text-[11px] text-rose-600">{formErrors.height_cm}</p>
                     )}
                   </div>
 
                   {/* Activity Level Selector */}
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                      <Activity size={14} className="text-emerald-400" />
+                    <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                      <Activity size={14} className="text-emerald-600" />
                       <span>Mức độ hoạt động thể chất</span>
                     </label>
                     <div className="space-y-2">
@@ -461,21 +461,21 @@ const ProfilePage = () => {
                             className={`w-full p-3.5 rounded-2xl border text-left flex items-start justify-between gap-3 transition-all ${
                               isSelected
                                 ? 'bg-emerald-500/10 border-emerald-500/50 ring-1 ring-emerald-500/30'
-                                : 'bg-[#0e161d] border-gray-800 hover:border-gray-700'
+                                : 'bg-slate-50 border-slate-200 hover:border-slate-200'
                             }`}
                           >
                             <div className="space-y-0.5">
-                              <span className={`text-xs font-bold block ${isSelected ? 'text-emerald-400' : 'text-white'}`}>
+                              <span className={`text-xs font-bold block ${isSelected ? 'text-emerald-600' : 'text-slate-800'}`}>
                                 {act.label}
                               </span>
-                              <p className="text-[11px] text-gray-400 leading-relaxed">
+                              <p className="text-[11px] text-slate-500 leading-relaxed">
                                 {act.detail}
                               </p>
                             </div>
                             <div className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center flex-shrink-0 ${
-                              isSelected ? 'border-emerald-400 bg-emerald-400' : 'border-gray-600'
+                              isSelected ? 'border-emerald-400 bg-emerald-400' : 'border-slate-300'
                             }`}>
-                              {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-dark-900" />}
+                              {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-slate-50" />}
                             </div>
                           </button>
                         );
@@ -484,7 +484,7 @@ const ProfilePage = () => {
                   </div>
 
                   {/* Save Button */}
-                  <div className="pt-4 border-t border-gray-800 flex items-center justify-end">
+                  <div className="pt-4 border-t border-slate-200 flex items-center justify-end">
                     <button
                       type="submit"
                       disabled={isSaving}

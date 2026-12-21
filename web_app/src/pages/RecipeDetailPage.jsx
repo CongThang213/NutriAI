@@ -1,3 +1,4 @@
+import FoodThumb from '../components/FoodThumb';
 import React, { useState, useEffect } from 'react';
 import {
   ChefHat,
@@ -24,9 +25,9 @@ import {
 import { getApiErrorMessage } from '../api/httpClient';
 
 const difficultyConfig = {
-  easy: { label: 'Dễ làm', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' },
-  medium: { label: 'Trung bình', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30' },
-  hard: { label: 'Độ khó cao', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30' },
+  easy: { label: 'Dễ làm', color: 'text-emerald-600 bg-emerald-500/15 border-emerald-500/30' },
+  medium: { label: 'Trung bình', color: 'text-amber-700 bg-amber-500/15 border-amber-500/30' },
+  hard: { label: 'Độ khó cao', color: 'text-rose-600 bg-rose-500/15 border-rose-500/30' },
 };
 
 const categoryDisplayNames = {
@@ -157,7 +158,7 @@ const RecipeDetailPage = () => {
   const totalMinutes = (recipe?.prep_time_minutes || 0) + (recipe?.cook_time_minutes || 0);
   const diffInfo = difficultyConfig[recipe?.difficulty_level] || {
     label: 'Chuẩn',
-    color: 'text-gray-400 bg-gray-800 border-gray-700',
+    color: 'text-slate-500 bg-slate-100 border-slate-200',
   };
 
   return (
@@ -167,7 +168,7 @@ const RecipeDetailPage = () => {
         <div>
           <Link
             to="/recipes"
-            className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-emerald-400 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-emerald-600 transition-colors"
           >
             <ArrowLeft size={16} />
             <span>Quay lại Danh sách Công thức</span>
@@ -177,14 +178,14 @@ const RecipeDetailPage = () => {
         {/* Loading Skeleton */}
         {isLoading && (
           <div className="space-y-6 animate-pulse">
-            <div className="p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-4">
-              <div className="h-6 w-32 bg-gray-800 rounded-full" />
-              <div className="h-10 w-72 bg-gray-800 rounded-xl" />
-              <div className="h-4 w-96 bg-gray-800 rounded" />
+            <div className="p-8 bg-white border border-slate-200 rounded-3xl space-y-4">
+              <div className="h-6 w-32 bg-slate-100 rounded-full" />
+              <div className="h-10 w-72 bg-slate-100 rounded-xl" />
+              <div className="h-4 w-96 bg-slate-100 rounded" />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-28 bg-[#141c24] border border-gray-800 rounded-2xl" />
+                <div key={i} className="h-28 bg-white border border-slate-200 rounded-2xl" />
               ))}
             </div>
           </div>
@@ -192,13 +193,13 @@ const RecipeDetailPage = () => {
 
         {/* 404 Not Found State */}
         {!isLoading && isNotFound && (
-          <div className="p-12 text-center bg-[#141c24] border border-gray-800 rounded-3xl space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-gray-800 text-gray-400 flex items-center justify-center mx-auto border border-gray-700/60">
+          <div className="p-12 text-center bg-white border border-slate-200 rounded-3xl space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto border border-slate-200/60">
               <ChefHat size={32} />
             </div>
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-white">Không tìm thấy công thức</h2>
-              <p className="text-sm text-gray-400 max-w-md mx-auto">
+              <h2 className="text-xl font-bold text-slate-800">Không tìm thấy công thức</h2>
+              <p className="text-sm text-slate-500 max-w-md mx-auto">
                 Công thức này không tồn tại hoặc đã được gỡ bỏ khỏi hệ thống.
               </p>
             </div>
@@ -214,7 +215,7 @@ const RecipeDetailPage = () => {
 
         {/* General Error State */}
         {!isLoading && !isNotFound && error && (
-          <div className="p-6 bg-red-500/10 border border-red-500/20 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 text-red-400">
+          <div className="p-6 bg-red-500/10 border border-red-500/20 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 text-red-600">
             <div className="flex items-center gap-3">
               <AlertCircle size={22} className="flex-shrink-0" />
               <span className="text-sm">{error}</span>
@@ -222,7 +223,7 @@ const RecipeDetailPage = () => {
             <button
               type="button"
               onClick={() => setRetryTrigger((prev) => prev + 1)}
-              className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-xl text-xs font-semibold text-red-300 transition-colors"
+              className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-xl text-xs font-semibold text-red-600 transition-colors"
             >
               Thử lại
             </button>
@@ -233,12 +234,12 @@ const RecipeDetailPage = () => {
         {!isLoading && !isNotFound && !error && recipe && (
           <div className="space-y-8">
             {/* Hero Header Card */}
-            <div className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl shadow-xl space-y-6">
+            <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl shadow-xl space-y-6">
               <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
                 <div className="space-y-3 flex-1">
                   {/* Badges row */}
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                       {categoryDisplayNames[recipe.category] || recipe.category}
                     </span>
 
@@ -249,7 +250,7 @@ const RecipeDetailPage = () => {
                     )}
 
                     {recipe.is_verified && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-600 border border-emerald-500/40">
                         <CheckCircle size={12} />
                         <span>Kiểm định</span>
                       </span>
@@ -258,35 +259,35 @@ const RecipeDetailPage = () => {
 
                   {/* Title & Description */}
                   <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {recipe.name_vi}
                     </h1>
                     {recipe.name_en && recipe.name_en !== recipe.name_vi && (
-                      <p className="text-sm text-gray-400 mt-1 font-medium italic">
+                      <p className="text-sm text-slate-500 mt-1 font-medium italic">
                         {recipe.name_en}
                       </p>
                     )}
                   </div>
 
                   {recipe.description && (
-                    <p className="text-sm text-gray-300 leading-relaxed max-w-3xl">
+                    <p className="text-sm text-slate-600 leading-relaxed max-w-3xl">
                       {recipe.description}
                     </p>
                   )}
 
                   {/* Key metadata chips */}
-                  <div className="flex items-center gap-4 pt-2 text-xs text-gray-400 flex-wrap">
+                  <div className="flex items-center gap-4 pt-2 text-xs text-slate-500 flex-wrap">
                     {totalMinutes > 0 && (
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0e161d] border border-gray-800">
-                        <Clock size={14} className="text-emerald-400" />
+                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <Clock size={14} className="text-emerald-600" />
                         <span>
                           Chuẩn bị: <strong>{recipe.prep_time_minutes || 0}p</strong> • Nấu: <strong>{recipe.cook_time_minutes || 0}p</strong>
                         </span>
                       </div>
                     )}
 
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0e161d] border border-gray-800">
-                      <Users size={14} className="text-emerald-400" />
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <Users size={14} className="text-emerald-600" />
                       <span>
                         Khẩu phần gốc: <strong>{recipe.servings || 1} người</strong>
                       </span>
@@ -303,14 +304,14 @@ const RecipeDetailPage = () => {
                     disabled={isFavoriting}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all ${
                       isFavorited
-                        ? 'bg-rose-500/20 text-rose-400 border-rose-500/40 hover:bg-rose-500/30'
-                        : 'bg-gray-800/60 text-gray-300 border-gray-700 hover:text-white hover:bg-gray-800'
+                        ? 'bg-rose-500/20 text-rose-600 border-rose-500/40 hover:bg-rose-500/30'
+                        : 'bg-slate-100/60 text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-100'
                     }`}
                     title={isFavorited ? 'Bỏ yêu thích' : 'Lưu vào danh sách yêu thích'}
                   >
                     <Heart
                       size={16}
-                      className={isFavorited ? 'fill-rose-400 text-rose-400' : 'text-gray-400'}
+                      className={isFavorited ? 'fill-rose-400 text-rose-600' : 'text-slate-500'}
                     />
                     <span>{isFavorited ? 'Đã yêu thích' : 'Yêu thích'}</span>
                     <span className="px-1.5 py-0.5 rounded-md bg-black/30 text-[10px] font-mono">
@@ -319,54 +320,51 @@ const RecipeDetailPage = () => {
                   </button>
 
                   {/* Visual Fallback / Image */}
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-[#1c2733] to-[#0e161d] border border-gray-800 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner">
-                    {recipe.image_url ? (
-                      <img
-                        src={recipe.image_url}
-                        alt={recipe.name_vi}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ChefHat size={36} className="text-emerald-400/80" />
-                    )}
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-white to-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner">
+                    <FoodThumb
+                      name={recipe.name_vi}
+                      category={recipe.category}
+                      imageUrl={recipe.image_url}
+                      className="h-full w-full text-5xl"
+                    />
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Nutrition Section & Interactive Serving Scaler */}
-            <section className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
+            <section className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
               {/* Header with Serving Scaler */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-800">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                    <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600">
                       <Scale size={18} />
                     </span>
-                    <h2 className="text-lg font-bold text-white">
+                    <h2 className="text-lg font-bold text-slate-800">
                       Thông tin dinh dưỡng (trên mỗi khẩu phần)
                     </h2>
                   </div>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-slate-500">
                     Định lượng chuẩn cho 1 người ăn • Tự động nhân tỷ lệ theo số khẩu phần bạn chọn
                   </p>
                 </div>
 
                 {/* Interactive Scaler Controls */}
-                <div className="flex items-center gap-3 bg-[#0e161d] p-2 rounded-2xl border border-gray-800 self-start sm:self-auto">
-                  <span className="text-xs text-gray-400 pl-2 font-medium">Khẩu phần ăn:</span>
+                <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-2xl border border-slate-200 self-start sm:self-auto">
+                  <span className="text-xs text-slate-500 pl-2 font-medium">Khẩu phần ăn:</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setServingsScale((s) => Math.max(1, s - 1))}
                       disabled={servingsScale <= 1}
-                      className="w-7 h-7 rounded-xl bg-gray-800 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 flex items-center justify-center transition-colors"
                       title="Giảm khẩu phần"
                     >
                       <Minus size={14} />
                     </button>
 
-                    <span className="w-8 text-center text-sm font-bold text-emerald-400">
+                    <span className="w-8 text-center text-sm font-bold text-emerald-600">
                       {servingsScale}
                     </span>
 
@@ -374,7 +372,7 @@ const RecipeDetailPage = () => {
                       type="button"
                       onClick={() => setServingsScale((s) => Math.min(10, s + 1))}
                       disabled={servingsScale >= 10}
-                      className="w-7 h-7 rounded-xl bg-gray-800 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 flex items-center justify-center transition-colors"
                       title="Tăng khẩu phần"
                     >
                       <Plus size={14} />
@@ -386,75 +384,75 @@ const RecipeDetailPage = () => {
               {/* Nutrition Metric Cards (Calculated based on servingsScale) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {/* Calories Card */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Năng lượng</span>
-                    <Flame size={16} className="text-amber-400" />
+                    <span className="text-xs font-medium text-slate-500">Năng lượng</span>
+                    <Flame size={16} className="text-amber-700" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-amber-400 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-amber-700 tracking-tight">
                       {totalCalories.toLocaleString('vi-VN')}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">kcal</span>
+                    <span className="text-xs font-semibold text-slate-500">kcal</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     {servingsScale === 1 ? 'cho 1 khẩu phần' : `tổng cho ${servingsScale} khẩu phần`}
                   </p>
                 </div>
 
                 {/* Protein Card */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Chất đạm (Protein)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                    <span className="text-xs font-medium text-slate-500">Chất đạm (Protein)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700">
                       PRO
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {totalProtein}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g</span>
+                    <span className="text-xs font-semibold text-slate-500">g</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     {servingsScale === 1 ? 'cho 1 khẩu phần' : `tổng cho ${servingsScale} khẩu phần`}
                   </p>
                 </div>
 
                 {/* Carbs Card */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Tinh bột (Carbs)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">
+                    <span className="text-xs font-medium text-slate-500">Tinh bột (Carbs)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700">
                       CHO
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {totalCarbs}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g</span>
+                    <span className="text-xs font-semibold text-slate-500">g</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     {servingsScale === 1 ? 'cho 1 khẩu phần' : `tổng cho ${servingsScale} khẩu phần`}
                   </p>
                 </div>
 
                 {/* Fat Card */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Chất béo (Fat)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">
+                    <span className="text-xs font-medium text-slate-500">Chất béo (Fat)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-700">
                       FAT
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {totalFat}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g</span>
+                    <span className="text-xs font-semibold text-slate-500">g</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     {servingsScale === 1 ? 'cho 1 khẩu phần' : `tổng cho ${servingsScale} khẩu phần`}
                   </p>
                 </div>
@@ -462,26 +460,26 @@ const RecipeDetailPage = () => {
 
               {/* Macro Balance Bar */}
               {totalMacroGrams > 0 && (
-                <div className="space-y-2 pt-2 border-t border-gray-800/80">
-                  <div className="flex items-center justify-between text-xs text-gray-400">
+                <div className="space-y-2 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Tỷ lệ phân bổ đa lượng (Macro Distribution):</span>
-                    <span className="font-semibold text-gray-300">
+                    <span className="font-semibold text-slate-600">
                       Đạm: {proteinPct}% • Carbs: {carbsPct}% • Béo: {fatPct}%
                     </span>
                   </div>
-                  <div className="w-full h-2.5 rounded-full overflow-hidden bg-gray-800 flex">
+                  <div className="w-full h-2.5 rounded-full overflow-hidden bg-slate-100 flex">
                     <div
-                      className="bg-emerald-500 h-full transition-all duration-300"
+                      className="bg-blue-500 h-full transition-all duration-300"
                       style={{ width: `${proteinPct}%` }}
                       title={`Đạm: ${proteinPct}%`}
                     />
                     <div
-                      className="bg-blue-500 h-full transition-all duration-300"
+                      className="bg-amber-400 h-full transition-all duration-300"
                       style={{ width: `${carbsPct}%` }}
                       title={`Carbs: ${carbsPct}%`}
                     />
                     <div
-                      className="bg-purple-500 h-full transition-all duration-300"
+                      className="bg-pink-500 h-full transition-all duration-300"
                       style={{ width: `${fatPct}%` }}
                       title={`Chất béo: ${fatPct}%`}
                     />
@@ -491,20 +489,20 @@ const RecipeDetailPage = () => {
             </section>
 
             {/* Ingredients Section */}
-            <section className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-800">
+            <section className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600">
                     <Utensils size={18} />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-white">Nguyên liệu cần chuẩn bị</h2>
-                    <p className="text-xs text-gray-400">
+                    <h2 className="text-lg font-bold text-slate-800">Nguyên liệu cần chuẩn bị</h2>
+                    <p className="text-xs text-slate-500">
                       Định lượng tự động điều chỉnh cho {servingsScale} khẩu phần
                     </p>
                   </div>
                 </div>
-                <span className="text-xs text-gray-400 font-medium">
+                <span className="text-xs text-slate-500 font-medium">
                   {ingredients.length} nguyên liệu
                 </span>
               </div>
@@ -522,24 +520,24 @@ const RecipeDetailPage = () => {
                     return (
                       <div
                         key={ing.ingredient_id || ing.order_index}
-                        className="flex items-start justify-between p-3.5 bg-[#0e161d] border border-gray-800 rounded-2xl hover:border-gray-700 transition-colors"
+                        className="flex items-start justify-between p-3.5 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-200 transition-colors"
                       >
                         <div className="space-y-0.5 min-w-0 pr-3">
-                          <span className="text-sm font-semibold text-white block truncate">
+                          <span className="text-sm font-semibold text-slate-800 block truncate">
                             {ing.ingredient_name}
                           </span>
                           {ing.notes && (
-                            <span className="text-xs text-gray-400 block italic">
+                            <span className="text-xs text-slate-500 block italic">
                               {ing.notes}
                             </span>
                           )}
                         </div>
 
                         <div className="text-right flex-shrink-0">
-                          <span className="text-sm font-bold text-emerald-400">
+                          <span className="text-sm font-bold text-emerald-600">
                             {scaledQty}
                           </span>
-                          <span className="text-xs text-gray-400 ml-1 font-medium">
+                          <span className="text-xs text-slate-500 ml-1 font-medium">
                             {ing.unit}
                           </span>
                         </div>
@@ -548,21 +546,21 @@ const RecipeDetailPage = () => {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400 italic">
+                <p className="text-sm text-slate-500 italic">
                   Chưa có danh sách nguyên liệu chi tiết cho công thức này.
                 </p>
               )}
             </section>
 
             {/* Cooking Instructions Section */}
-            <section className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-              <div className="flex items-center gap-2 pb-4 border-b border-gray-800">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+            <section className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+              <div className="flex items-center gap-2 pb-4 border-b border-slate-200">
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600">
                   <Sparkles size={18} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white">Các bước thực hiện</h2>
-                  <p className="text-xs text-gray-400">
+                  <h2 className="text-lg font-bold text-slate-800">Các bước thực hiện</h2>
+                  <p className="text-xs text-slate-500">
                     Hướng dẫn chi tiết từng bước nấu món ăn hoàn chỉnh
                   </p>
                 </div>
@@ -578,13 +576,13 @@ const RecipeDetailPage = () => {
                     return (
                       <div
                         key={stepNumber}
-                        className="flex items-start gap-4 p-4 bg-[#0e161d] border border-gray-800 rounded-2xl"
+                        className="flex items-start gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl"
                       >
-                        <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-sm flex-shrink-0">
+                        <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 flex items-center justify-center font-bold text-sm flex-shrink-0">
                           {stepNumber}
                         </div>
                         <div className="flex-1 pt-1">
-                          <p className="text-sm text-gray-200 leading-relaxed">
+                          <p className="text-sm text-slate-700 leading-relaxed">
                             {stepText}
                           </p>
                         </div>
@@ -594,11 +592,11 @@ const RecipeDetailPage = () => {
                 </div>
               ) : recipe.instructions ? (
                 /* Fallback to plain text instructions */
-                <div className="p-5 bg-[#0e161d] border border-gray-800 rounded-2xl text-sm text-gray-200 leading-relaxed whitespace-pre-line">
+                <div className="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                   {recipe.instructions}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400 italic">
+                <p className="text-sm text-slate-500 italic">
                   Chưa có hướng dẫn thực hiện cho công thức này.
                 </p>
               )}

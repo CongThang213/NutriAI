@@ -33,32 +33,32 @@ const goalTypeConfig = {
     label: 'Giảm cân',
     description: 'Thâm hụt calo an toàn (~0.5kg/tuần), giảm mỡ và duy trì cơ bắp',
     icon: Flame,
-    badgeColor: 'text-amber-400 bg-amber-500/15 border-amber-500/30',
-    iconBg: 'bg-amber-500/10 text-amber-400',
+    badgeColor: 'text-amber-700 bg-amber-500/15 border-amber-500/30',
+    iconBg: 'bg-amber-500/10 text-amber-700',
     activeBorder: 'border-amber-500/80 bg-amber-500/5',
   },
   weight_gain: {
     label: 'Tăng cân',
     description: 'Thặng dư calo lành mạnh, hỗ trợ tăng cân và phát triển cơ bắp',
     icon: TrendingUp,
-    badgeColor: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
-    iconBg: 'bg-emerald-500/10 text-emerald-400',
+    badgeColor: 'text-emerald-600 bg-emerald-500/15 border-emerald-500/30',
+    iconBg: 'bg-emerald-500/10 text-emerald-600',
     activeBorder: 'border-emerald-500/80 bg-emerald-500/5',
   },
   maintain: {
     label: 'Duy trì cân nặng',
     description: 'Cân bằng calo nạp vào và tiêu hao (TDEE) để giữ mức cân lý tưởng',
     icon: Scale,
-    badgeColor: 'text-blue-400 bg-blue-500/15 border-blue-500/30',
-    iconBg: 'bg-blue-500/10 text-blue-400',
+    badgeColor: 'text-blue-600 bg-blue-500/15 border-blue-500/30',
+    iconBg: 'bg-blue-500/10 text-blue-600',
     activeBorder: 'border-blue-500/80 bg-blue-500/5',
   },
   healthy_lifestyle: {
     label: 'Sống khỏe',
     description: 'Chế độ ăn uống cân đối, giàu dưỡng chất và lối sống lành mạnh',
     icon: Heart,
-    badgeColor: 'text-purple-400 bg-purple-500/15 border-purple-500/30',
-    iconBg: 'bg-purple-500/10 text-purple-400',
+    badgeColor: 'text-purple-600 bg-purple-500/15 border-purple-500/30',
+    iconBg: 'bg-purple-500/10 text-purple-600',
     activeBorder: 'border-purple-500/80 bg-purple-500/5',
   },
 };
@@ -307,17 +307,17 @@ const GoalsPage = () => {
     <PageTransition>
       <div className="space-y-8 animate-fadeIn max-w-5xl mx-auto">
         {/* Header Banner */}
-        <div className="p-6 sm:p-8 bg-[#141c24]/90 border border-gray-800/90 rounded-3xl backdrop-blur-sm shadow-xl">
+        <div className="p-6 sm:p-8 bg-white/90 border border-slate-200/90 rounded-3xl backdrop-blur-sm shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                 <Target size={14} />
                 <span>Mục tiêu Dinh dưỡng & Cân nặng</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                 Mục tiêu của Bạn
               </h1>
-              <p className="text-sm text-gray-400 max-w-2xl leading-relaxed">
+              <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
                 Thiết lập định hướng sức khỏe để hệ thống tự động tính toán nhu cầu calo mỗi ngày và tỷ lệ đa lượng chuẩn xác.
               </p>
             </div>
@@ -326,7 +326,7 @@ const GoalsPage = () => {
               <button
                 type="button"
                 onClick={handleOpenEditForm}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-2xl text-xs font-bold transition-colors self-start md:self-center"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border border-emerald-500/30 rounded-2xl text-xs font-bold transition-colors self-start md:self-center"
               >
                 <Edit2 size={14} />
                 <span>Chỉnh sửa mục tiêu</span>
@@ -337,14 +337,14 @@ const GoalsPage = () => {
 
         {/* Global Notifications */}
         {successMessage && (
-          <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-emerald-300 animate-fadeIn">
-            <CheckCircle size={18} className="flex-shrink-0 text-emerald-400" />
+          <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-emerald-600 animate-fadeIn">
+            <CheckCircle size={18} className="flex-shrink-0 text-emerald-600" />
             <span>{successMessage}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-between gap-4 text-sm text-red-400">
+          <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-between gap-4 text-sm text-red-600">
             <div className="flex items-center gap-2">
               <AlertCircle size={18} className="flex-shrink-0" />
               <span>{error}</span>
@@ -352,7 +352,7 @@ const GoalsPage = () => {
             <button
               type="button"
               onClick={() => setRetryTrigger((prev) => prev + 1)}
-              className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-xs font-semibold text-red-300 transition-colors"
+              className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-xs font-semibold text-red-600 transition-colors"
             >
               Thử lại
             </button>
@@ -361,14 +361,14 @@ const GoalsPage = () => {
 
         {/* Profile Prerequisite Warning Banner */}
         {!hasProfilePrerequisites && !isLoading && (
-          <div className="p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-amber-300">
+          <div className="p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-amber-700">
             <div className="flex items-start gap-3">
-              <AlertTriangle size={20} className="flex-shrink-0 mt-0.5 text-amber-400" />
+              <AlertTriangle size={20} className="flex-shrink-0 mt-0.5 text-amber-700" />
               <div className="space-y-1 text-xs">
-                <span className="font-bold text-sm block text-amber-200">
+                <span className="font-bold text-sm block text-amber-800">
                   Hồ sơ sức khỏe chưa đầy đủ
                 </span>
-                <p className="text-gray-300 leading-relaxed">
+                <p className="text-slate-600 leading-relaxed">
                   Backend cần thông tin <strong>Chiều cao</strong> và <strong>Ngày sinh</strong> trong hồ sơ của bạn để tự động tính toán nhu cầu calo theo công thức BMR &amp; TDEE.
                 </p>
               </div>
@@ -385,39 +385,39 @@ const GoalsPage = () => {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="p-8 bg-[#141c24] border border-gray-800 rounded-3xl animate-pulse space-y-6">
-            <div className="h-6 w-48 bg-gray-800 rounded-lg" />
+          <div className="p-8 bg-white border border-slate-200 rounded-3xl animate-pulse space-y-6">
+            <div className="h-6 w-48 bg-slate-100 rounded-lg" />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="h-28 bg-gray-800/60 rounded-2xl" />
-              <div className="h-28 bg-gray-800/60 rounded-2xl" />
-              <div className="h-28 bg-gray-800/60 rounded-2xl" />
+              <div className="h-28 bg-slate-100/60 rounded-2xl" />
+              <div className="h-28 bg-slate-100/60 rounded-2xl" />
+              <div className="h-28 bg-slate-100/60 rounded-2xl" />
             </div>
           </div>
         )}
 
         {/* Form Mode (Create or Edit) */}
         {!isLoading && isFormMode && (
-          <div className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-800">
+          <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="text-lg font-bold text-slate-800">
                   {isEditing ? 'Chỉnh sửa Mục tiêu Dinh dưỡng' : 'Thiết lập Mục tiêu Mới'}
                 </h2>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-slate-500">
                   Hệ thống sẽ tự động tính toán mức calo và phân bổ macro dựa trên mục tiêu này
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleCancelForm}
-                className="text-xs text-gray-400 hover:text-white transition-colors"
+                className="text-xs text-slate-500 hover:text-slate-900 transition-colors"
               >
                 Hủy bỏ
               </button>
             </div>
 
             {saveError && (
-              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-2 text-xs text-red-400">
+              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-2 text-xs text-red-600">
                 <AlertCircle size={16} className="flex-shrink-0" />
                 <span>{saveError}</span>
               </div>
@@ -426,7 +426,7 @@ const GoalsPage = () => {
             <form onSubmit={handleSubmitGoal} className="space-y-6">
               {/* Goal Type Selector Cards */}
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-gray-300 block">
+                <label className="text-xs font-semibold text-slate-600 block">
                   Chọn loại mục tiêu:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -445,17 +445,17 @@ const GoalsPage = () => {
                         className={`p-4 rounded-2xl border text-left flex items-start gap-3.5 transition-all ${
                           isSelected
                             ? `${cfg.activeBorder} ring-1 ring-emerald-500/40`
-                            : 'bg-[#0e161d] border-gray-800 hover:border-gray-700'
+                            : 'bg-slate-50 border-slate-200 hover:border-slate-200'
                         }`}
                       >
                         <div className={`p-2.5 rounded-xl ${cfg.iconBg} flex-shrink-0 mt-0.5`}>
                           <IconComponent size={20} />
                         </div>
                         <div className="space-y-1 min-w-0">
-                          <span className="text-sm font-bold text-white block">
+                          <span className="text-sm font-bold text-slate-800 block">
                             {cfg.label}
                           </span>
-                          <p className="text-xs text-gray-400 leading-relaxed">
+                          <p className="text-xs text-slate-500 leading-relaxed">
                             {cfg.description}
                           </p>
                         </div>
@@ -469,8 +469,8 @@ const GoalsPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Current Weight */}
                 <div className="space-y-1.5">
-                  <label htmlFor="current_weight_kg" className="text-xs font-semibold text-gray-300 block">
-                    Cân nặng hiện tại (kg) <span className="text-rose-400">*</span>
+                  <label htmlFor="current_weight_kg" className="text-xs font-semibold text-slate-600 block">
+                    Cân nặng hiện tại (kg) <span className="text-rose-600">*</span>
                   </label>
                   <input
                     id="current_weight_kg"
@@ -484,23 +484,23 @@ const GoalsPage = () => {
                       setFormData((prev) => ({ ...prev, current_weight_kg: e.target.value }));
                       if (formErrors.current_weight_kg) setFormErrors((prev) => ({ ...prev, current_weight_kg: '' }));
                     }}
-                    className={`w-full px-4 py-2.5 bg-[#0e161d] border rounded-2xl text-sm text-white focus:outline-none focus:ring-1 transition-colors ${
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-1 transition-colors ${
                       formErrors.current_weight_kg
                         ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-gray-700 focus:border-emerald-500 focus:ring-emerald-500'
+                        : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500'
                     }`}
                   />
                   {formErrors.current_weight_kg && (
-                    <p className="text-[11px] text-rose-400">{formErrors.current_weight_kg}</p>
+                    <p className="text-[11px] text-rose-600">{formErrors.current_weight_kg}</p>
                   )}
                 </div>
 
                 {/* Target Weight */}
                 <div className="space-y-1.5">
-                  <label htmlFor="target_weight_kg" className="text-xs font-semibold text-gray-300 block">
+                  <label htmlFor="target_weight_kg" className="text-xs font-semibold text-slate-600 block">
                     Cân nặng mục tiêu (kg)
                     {(formData.goal_type === 'weight_loss' || formData.goal_type === 'weight_gain') && (
-                      <span className="text-rose-400"> *</span>
+                      <span className="text-rose-600"> *</span>
                     )}
                   </label>
                   <input
@@ -521,23 +521,23 @@ const GoalsPage = () => {
                       setFormData((prev) => ({ ...prev, target_weight_kg: e.target.value }));
                       if (formErrors.target_weight_kg) setFormErrors((prev) => ({ ...prev, target_weight_kg: '' }));
                     }}
-                    className={`w-full px-4 py-2.5 bg-[#0e161d] border rounded-2xl text-sm text-white focus:outline-none focus:ring-1 transition-colors ${
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-1 transition-colors ${
                       formErrors.target_weight_kg
                         ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-gray-700 focus:border-emerald-500 focus:ring-emerald-500'
+                        : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500'
                     }`}
                   />
                   {formErrors.target_weight_kg && (
-                    <p className="text-[11px] text-rose-400">{formErrors.target_weight_kg}</p>
+                    <p className="text-[11px] text-rose-600">{formErrors.target_weight_kg}</p>
                   )}
                 </div>
 
                 {/* Target Date */}
                 <div className="space-y-1.5">
-                  <label htmlFor="target_date" className="text-xs font-semibold text-gray-300 block">
+                  <label htmlFor="target_date" className="text-xs font-semibold text-slate-600 block">
                     Ngày hoàn thành mục tiêu
                     {(formData.goal_type === 'weight_loss' || formData.goal_type === 'weight_gain') && (
-                      <span className="text-rose-400"> *</span>
+                      <span className="text-rose-600"> *</span>
                     )}
                   </label>
                   <input
@@ -549,20 +549,20 @@ const GoalsPage = () => {
                       setFormData((prev) => ({ ...prev, target_date: e.target.value }));
                       if (formErrors.target_date) setFormErrors((prev) => ({ ...prev, target_date: '' }));
                     }}
-                    className={`w-full px-4 py-2.5 bg-[#0e161d] border rounded-2xl text-sm text-white focus:outline-none focus:ring-1 transition-colors ${
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-1 transition-colors ${
                       formErrors.target_date
                         ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-gray-700 focus:border-emerald-500 focus:ring-emerald-500'
+                        : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500'
                     }`}
                   />
                   {formErrors.target_date && (
-                    <p className="text-[11px] text-rose-400">{formErrors.target_date}</p>
+                    <p className="text-[11px] text-rose-600">{formErrors.target_date}</p>
                   )}
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-3 pt-4 border-t border-gray-800">
+              <div className="flex items-center gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="submit"
                   disabled={isSaving}
@@ -576,7 +576,7 @@ const GoalsPage = () => {
                   type="button"
                   onClick={handleCancelForm}
                   disabled={isSaving}
-                  className="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-2xl text-xs font-semibold transition-colors"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-2xl text-xs font-semibold transition-colors"
                 >
                   Hủy bỏ
                 </button>
@@ -587,13 +587,13 @@ const GoalsPage = () => {
 
         {/* Empty State (No Active Goal and not in form mode) */}
         {!isLoading && !activeGoal && !isFormMode && (
-          <div className="p-12 text-center bg-[#141c24] border border-gray-800 rounded-3xl space-y-4 shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-gray-800/80 text-gray-400 flex items-center justify-center mx-auto border border-gray-700/60">
+          <div className="p-12 text-center bg-white border border-slate-200 rounded-3xl space-y-4 shadow-xl">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100/80 text-slate-500 flex items-center justify-center mx-auto border border-slate-200/60">
               <Target size={32} />
             </div>
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-white">Bạn chưa có mục tiêu dinh dưỡng đang hoạt động</h2>
-              <p className="text-sm text-gray-400 max-w-md mx-auto leading-relaxed">
+              <h2 className="text-xl font-bold text-slate-800">Bạn chưa có mục tiêu dinh dưỡng đang hoạt động</h2>
+              <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                 Thiết lập mục tiêu giúp hệ thống cá nhân hóa lượng calo nạp vào và tỷ lệ các chất dinh dưỡng phù hợp với cơ thể bạn.
               </p>
             </div>
@@ -612,22 +612,22 @@ const GoalsPage = () => {
         {!isLoading && activeGoal && !isFormMode && (
           <div className="space-y-8">
             {/* Main Goal Summary Card */}
-            <div className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-800">
+            <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-3">
-                  <div className={`p-3 rounded-2xl ${activeGoalTypeInfo?.iconBg || 'bg-emerald-500/10 text-emerald-400'}`}>
+                  <div className={`p-3 rounded-2xl ${activeGoalTypeInfo?.iconBg || 'bg-emerald-500/10 text-emerald-600'}`}>
                     <GoalIcon size={24} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold text-white">
+                      <h2 className="text-lg font-bold text-slate-800">
                         {activeGoalTypeInfo?.label || activeGoal.goal_type}
                       </h2>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-600 border border-emerald-500/30">
                         Đang hoạt động
                       </span>
                     </div>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {activeGoalTypeInfo?.description || 'Mục tiêu cá nhân hóa của bạn'}
                     </p>
                   </div>
@@ -638,7 +638,7 @@ const GoalsPage = () => {
                   <button
                     type="button"
                     onClick={handleOpenEditForm}
-                    className="p-2 rounded-xl bg-gray-800/80 hover:bg-gray-800 text-gray-300 hover:text-white border border-gray-700 transition-colors"
+                    className="p-2 rounded-xl bg-slate-100/80 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors"
                     title="Chỉnh sửa mục tiêu"
                   >
                     <Edit2 size={16} />
@@ -647,7 +647,7 @@ const GoalsPage = () => {
                   <button
                     type="button"
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-colors"
+                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 border border-rose-500/30 transition-colors"
                     title="Hủy mục tiêu này"
                   >
                     <Trash2 size={16} />
@@ -658,49 +658,49 @@ const GoalsPage = () => {
               {/* Weight & Timeline Metric Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {/* Current Weight */}
-                <div className="p-4 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                  <span className="text-xs text-gray-400 block mb-1">Cân nặng hiện tại</span>
+                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                  <span className="text-xs text-slate-500 block mb-1">Cân nặng hiện tại</span>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-bold text-white">
+                    <span className="text-2xl font-bold text-slate-800">
                       {activeGoal.current_weight_kg}
                     </span>
-                    <span className="text-xs text-gray-400">kg</span>
+                    <span className="text-xs text-slate-500">kg</span>
                   </div>
                 </div>
 
                 {/* Target Weight */}
-                <div className="p-4 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                  <span className="text-xs text-gray-400 block mb-1">Cân nặng đích</span>
+                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                  <span className="text-xs text-slate-500 block mb-1">Cân nặng đích</span>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-bold text-emerald-400">
+                    <span className="text-2xl font-bold text-emerald-600">
                       {activeGoal.target_weight_kg != null ? activeGoal.target_weight_kg : '—'}
                     </span>
                     {activeGoal.target_weight_kg != null && (
-                      <span className="text-xs text-gray-400">kg</span>
+                      <span className="text-xs text-slate-500">kg</span>
                     )}
                   </div>
                 </div>
 
                 {/* Difference */}
-                <div className="p-4 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                  <span className="text-xs text-gray-400 block mb-1">Mức chênh lệch</span>
+                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                  <span className="text-xs text-slate-500 block mb-1">Mức chênh lệch</span>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-bold text-white">
+                    <span className="text-2xl font-bold text-slate-800">
                       {activeGoal.target_weight_kg != null && activeGoal.current_weight_kg != null
                         ? Math.abs(Number(activeGoal.target_weight_kg) - Number(activeGoal.current_weight_kg)).toFixed(1)
                         : '—'}
                     </span>
                     {activeGoal.target_weight_kg != null && (
-                      <span className="text-xs text-gray-400">kg</span>
+                      <span className="text-xs text-slate-500">kg</span>
                     )}
                   </div>
                 </div>
 
                 {/* Target Date */}
-                <div className="p-4 bg-[#0e161d] border border-gray-800/90 rounded-2xl">
-                  <span className="text-xs text-gray-400 block mb-1">Ngày hoàn thành</span>
-                  <div className="flex items-center gap-1.5 text-white font-semibold text-sm pt-1">
-                    <Calendar size={14} className="text-emerald-400 flex-shrink-0" />
+                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                  <span className="text-xs text-slate-500 block mb-1">Ngày hoàn thành</span>
+                  <div className="flex items-center gap-1.5 text-slate-800 font-semibold text-sm pt-1">
+                    <Calendar size={14} className="text-emerald-600 flex-shrink-0" />
                     <span className="truncate">
                       {activeGoal.target_date || 'Không giới hạn'}
                     </span>
@@ -710,16 +710,16 @@ const GoalsPage = () => {
             </div>
 
             {/* Calculated Daily Nutrition Targets */}
-            <section className="p-6 sm:p-8 bg-[#141c24] border border-gray-800 rounded-3xl space-y-6 shadow-xl">
-              <div className="flex items-center gap-2.5 pb-4 border-b border-gray-800">
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+            <section className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl space-y-6 shadow-xl">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-slate-200">
+                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-700">
                   <Sparkles size={18} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-slate-800">
                     Mục tiêu Dinh dưỡng Mỗi ngày
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-slate-500">
                     Tính toán tự động theo thể trạng và mức độ vận động của bạn
                   </p>
                 </div>
@@ -728,94 +728,94 @@ const GoalsPage = () => {
               {/* Nutrition Targets Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {/* Calories */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Năng lượng nạp vào</span>
-                    <Flame size={16} className="text-amber-400" />
+                    <span className="text-xs font-medium text-slate-500">Năng lượng nạp vào</span>
+                    <Flame size={16} className="text-amber-700" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-amber-400 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-amber-700 tracking-tight">
                       {calories.toLocaleString('vi-VN')}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">kcal/ngày</span>
+                    <span className="text-xs font-semibold text-slate-500">kcal/ngày</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">Nhu cầu calo mục tiêu</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Nhu cầu calo mục tiêu</p>
                 </div>
 
                 {/* Protein */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Chất đạm (Protein)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                    <span className="text-xs font-medium text-slate-500">Chất đạm (Protein)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700">
                       PRO
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {proteinG}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g/ngày</span>
+                    <span className="text-xs font-semibold text-slate-500">g/ngày</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">Hỗ trợ cơ bắp &amp; phục hồi</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Hỗ trợ cơ bắp &amp; phục hồi</p>
                 </div>
 
                 {/* Carbs */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Tinh bột (Carbs)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">
+                    <span className="text-xs font-medium text-slate-500">Tinh bột (Carbs)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700">
                       CHO
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {carbsG}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g/ngày</span>
+                    <span className="text-xs font-semibold text-slate-500">g/ngày</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">Cung cấp năng lượng hoạt động</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Cung cấp năng lượng hoạt động</p>
                 </div>
 
                 {/* Fat */}
-                <div className="p-5 bg-[#0e161d] border border-gray-800/90 rounded-2xl shadow-sm">
+                <div className="p-5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-400">Chất béo (Fat)</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">
+                    <span className="text-xs font-medium text-slate-500">Chất béo (Fat)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-700">
                       FAT
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
                       {fatG}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">g/ngày</span>
+                    <span className="text-xs font-semibold text-slate-500">g/ngày</span>
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">Cân bằng nội tiết &amp; hấp thu</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Cân bằng nội tiết &amp; hấp thu</p>
                 </div>
               </div>
 
               {/* Macro Balance Bar */}
               {totalMacroCalories > 0 && (
-                <div className="space-y-2 pt-2 border-t border-gray-800/80">
-                  <div className="flex items-center justify-between text-xs text-gray-400">
+                <div className="space-y-2 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Tỷ lệ phân bổ năng lượng (Macro Distribution):</span>
-                    <span className="font-semibold text-gray-300">
+                    <span className="font-semibold text-slate-600">
                       Đạm: {proteinPct}% • Carbs: {carbsPct}% • Béo: {fatPct}%
                     </span>
                   </div>
-                  <div className="w-full h-2.5 rounded-full overflow-hidden bg-gray-800 flex">
+                  <div className="w-full h-2.5 rounded-full overflow-hidden bg-slate-100 flex">
                     <div
-                      className="bg-emerald-500 h-full transition-all duration-300"
+                      className="bg-blue-500 h-full transition-all duration-300"
                       style={{ width: `${proteinPct}%` }}
                       title={`Đạm: ${proteinPct}%`}
                     />
                     <div
-                      className="bg-blue-500 h-full transition-all duration-300"
+                      className="bg-amber-400 h-full transition-all duration-300"
                       style={{ width: `${carbsPct}%` }}
                       title={`Carbs: ${carbsPct}%`}
                     />
                     <div
-                      className="bg-purple-500 h-full transition-all duration-300"
+                      className="bg-pink-500 h-full transition-all duration-300"
                       style={{ width: `${fatPct}%` }}
                       title={`Chất béo: ${fatPct}%`}
                     />
@@ -828,14 +828,14 @@ const GoalsPage = () => {
 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
-            <div className="p-6 bg-[#141c24] border border-gray-800 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center">
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn !mt-0">
+            <div className="p-6 bg-white border border-slate-200 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
                 <Trash2 size={22} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-lg font-bold text-white">Xác nhận hủy mục tiêu?</h3>
-                <p className="text-xs text-gray-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-slate-800">Xác nhận hủy mục tiêu?</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
                   Mục tiêu hiện tại sẽ bị hủy kích hoạt. Bạn luôn có thể thiết lập mục tiêu mới bất kỳ lúc nào.
                 </p>
               </div>
@@ -844,7 +844,7 @@ const GoalsPage = () => {
                   type="button"
                   onClick={() => setShowDeleteConfirm(false)}
                   disabled={isDeleting}
-                  className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl text-xs font-semibold transition-colors"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition-colors"
                 >
                   Giữ lại
                 </button>

@@ -4,11 +4,11 @@ import { AuthHeader, AuthFooter } from '../components/auth/AuthHeader';
 
 const AuthCardLayout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-[#0b1116] flex flex-col">
+    <div className="min-h-screen bg-cream flex flex-col">
       <AuthHeader />
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
-          <div className="bg-[#141c24] rounded-2xl p-8 border border-gray-800 shadow-xl">
+          <div className="bg-white rounded-2xl p-8 border border-slate-200 shadow-xl">
             {children}
           </div>
         </div>

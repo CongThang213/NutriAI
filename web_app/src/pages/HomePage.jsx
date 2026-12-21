@@ -34,10 +34,10 @@ const motivationalQuotes = [
 ];
 
 const mealMeta = {
-  breakfast: { label: 'Bữa sáng', icon: Coffee, color: 'bg-orange-500', accent: 'text-orange-400' },
-  lunch: { label: 'Bữa trưa', icon: Utensils, color: 'bg-yellow-500', accent: 'text-yellow-400' },
-  dinner: { label: 'Bữa tối', icon: Moon, color: 'bg-purple-500', accent: 'text-purple-400' },
-  snack: { label: 'Bữa phụ', icon: Apple, color: 'bg-blue-500', accent: 'text-blue-400' },
+  breakfast: { label: 'Bữa sáng', icon: Coffee, color: 'bg-orange-500', accent: 'text-orange-700' },
+  lunch: { label: 'Bữa trưa', icon: Utensils, color: 'bg-yellow-500', accent: 'text-yellow-700' },
+  dinner: { label: 'Bữa tối', icon: Moon, color: 'bg-purple-500', accent: 'text-purple-600' },
+  snack: { label: 'Bữa phụ', icon: Apple, color: 'bg-blue-500', accent: 'text-blue-600' },
 };
 
 const mealOrder = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -271,7 +271,7 @@ const HomePage = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900 text-white">
+      <div className="min-h-screen bg-gradient-to-br from-white via-white to-slate-50 text-slate-800">
         {/* Hero Section */}
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-blue-500/10"></div>
@@ -284,7 +284,7 @@ const HomePage = () => {
                 <h1 className="text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
                   {getGreeting()}!
                 </h1>
-                <p className="text-xl text-gray-300 mb-2">
+                <p className="text-xl text-slate-600 mb-2">
                   {currentTime.toLocaleDateString('vi-VN', {
                     weekday: 'long',
                     year: 'numeric',
@@ -295,15 +295,15 @@ const HomePage = () => {
                 <p className="text-lg text-primary font-medium">
                   {motivationalQuotes[quoteIndex]}
                 </p>
-                <p className="mt-2 text-sm text-gray-400">Xin chao, {user?.name || 'ban'}.</p>
-                <p className="mt-2 text-sm text-gray-500">Tong quan nay dang dung du lieu that tu food log, goal va analytics 7 ngay.</p>
+                <p className="mt-2 text-sm text-slate-500">Xin chao, {user?.name || 'ban'}.</p>
+                <p className="mt-2 text-sm text-slate-500">Tong quan nay dang dung du lieu that tu food log, goal va analytics 7 ngay.</p>
               </div>
 
               {/* Daily Goal Progress */}
-              <div className="bg-dark-800/50 backdrop-blur-sm rounded-3xl p-8 border border-dark-700/50 mb-8">
+              <div className="bg-slate-50/50 backdrop-blur-sm rounded-3xl p-8 border border-slate-200/50 mb-8">
                 <div className="text-center mb-6">
                   <h2 className="text-2xl font-bold mb-2">Mục tiêu hôm nay</h2>
-                  <p className="text-gray-400">Theo dõi tiến độ sức khỏe của bạn</p>
+                  <p className="text-slate-500">Theo dõi tiến độ sức khỏe của bạn</p>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -314,17 +314,17 @@ const HomePage = () => {
                       </div>
                       <div className="mb-2">
                         <div className="text-2xl font-bold">{stat.value}</div>
-                        {stat.target && <div className="text-sm text-gray-400">/ {stat.target} {stat.unit}</div>}
-                        {!stat.target && <div className="text-sm text-gray-400">{stat.unit}</div>}
+                        {stat.target && <div className="text-sm text-slate-500">/ {stat.target} {stat.unit}</div>}
+                        {!stat.target && <div className="text-sm text-slate-500">{stat.unit}</div>}
                       </div>
-                      <div className="w-full bg-dark-700 rounded-full h-2 mb-2">
+                      <div className="w-full bg-slate-100 rounded-full h-2 mb-2">
                         <div
                           className={`h-full rounded-full bg-gradient-to-r ${stat.color}`}
                           style={{ width: `${stat.progress}%` }}
                         ></div>
                       </div>
                       <div className={`text-sm flex items-center justify-center gap-1 ${
-                        stat.trendUp ? 'text-green-400' : 'text-red-400'
+                        stat.trendUp ? 'text-green-600' : 'text-red-600'
                       }`}>
                         {stat.trendUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
                         {stat.trend}
@@ -341,13 +341,13 @@ const HomePage = () => {
         <div className="px-6 md:px-8 pb-8">
           <div className="max-w-7xl mx-auto">
             {dashboardError && (
-              <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800">
                 {dashboardError}
               </div>
             )}
 
             {isLoadingDashboard && (
-              <div className="mb-6 rounded-2xl border border-dark-700 bg-dark-800/70 px-4 py-3 text-sm text-gray-300">
+              <div className="mb-6 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-600">
                 Dang tai du lieu tong quan...
               </div>
             )}
@@ -357,7 +357,7 @@ const HomePage = () => {
 
               {/* Today's Meals */}
               <div className="lg:col-span-2">
-                <div className="bg-dark-800/50 backdrop-blur-sm rounded-3xl p-6 border border-dark-700/50">
+                <div className="bg-slate-50/50 backdrop-blur-sm rounded-3xl p-6 border border-slate-200/50">
                   <div className="flex items-center justify-between mb-6">
                     <h2 className="text-2xl font-bold">Tổng hợp bữa ăn hôm nay</h2>
                     <div className="flex items-center gap-2 text-primary">
@@ -375,9 +375,9 @@ const HomePage = () => {
                         <div key={meal.mealType} className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${
                           meal.completed
                             ? 'bg-green-500/10 border-green-500/20'
-                            : 'bg-dark-700/50 border-dark-700'
+                            : 'bg-slate-100/50 border-slate-200'
                         }`}>
-                          <div className={`p-3 rounded-xl ${meal.color} text-white`}>
+                          <div className={`p-3 rounded-xl ${meal.color} text-slate-800`}>
                             <Icon size={20} />
                           </div>
 
@@ -387,10 +387,10 @@ const HomePage = () => {
                               {meal.completed ? (
                                 <CheckCircle size={16} className="text-green-500" />
                               ) : (
-                                <Clock size={16} className="text-gray-500" />
+                                <Clock size={16} className="text-slate-500" />
                               )}
                             </div>
-                            <div className="text-sm text-gray-400 mb-2">
+                            <div className="text-sm text-slate-500 mb-2">
                               {meal.completed ? 'Đã có dữ liệu trong ngày' : 'Chưa ghi món nào cho bữa này'}
                             </div>
                             <div className={`text-sm font-medium ${meal.accent}`}>
@@ -400,7 +400,7 @@ const HomePage = () => {
 
                           <button
                             onClick={() => navigate('/plan')}
-                            className="px-4 py-2 bg-dark-700 text-gray-200 rounded-lg text-sm font-medium hover:bg-dark-600 transition-colors"
+                            className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
                           >
                             Mở kế hoạch
                           </button>
@@ -413,7 +413,7 @@ const HomePage = () => {
 
               {/* Quick Actions */}
               <div className="space-y-6">
-                <div className="bg-dark-800/50 backdrop-blur-sm rounded-3xl p-6 border border-dark-700/50">
+                <div className="bg-slate-50/50 backdrop-blur-sm rounded-3xl p-6 border border-slate-200/50">
                   <h3 className="text-xl font-bold mb-4">Hành động nhanh</h3>
 
                   <div className="grid grid-cols-1 gap-3">
@@ -421,13 +421,13 @@ const HomePage = () => {
                       <button
                         key={index}
                         onClick={action.action}
-                        className={`p-4 rounded-2xl text-white font-medium transition-all text-left ${action.color} shadow-lg`}
+                        className={`p-4 rounded-2xl text-slate-800 font-medium transition-all text-left ${action.color} shadow-lg`}
                       >
                         <div className="flex items-center gap-3">
                           <div className="rounded-xl bg-white/10 p-2">{action.icon}</div>
                           <div>
                             <div className="text-sm font-semibold">{action.title}</div>
-                            <div className="text-xs text-white/80">{action.subtitle}</div>
+                            <div className="text-xs text-slate-800/80">{action.subtitle}</div>
                           </div>
                         </div>
                       </button>
@@ -466,12 +466,12 @@ const HomePage = () => {
                           <div>
                             <h4 className={`font-bold text-sm mb-1 ${
                               note.tone === 'positive'
-                                ? 'text-green-400'
+                                ? 'text-green-600'
                                 : note.tone === 'warning'
-                                  ? 'text-yellow-400'
-                                  : 'text-blue-400'
+                                  ? 'text-yellow-700'
+                                  : 'text-blue-600'
                             }`}>{note.title}</h4>
-                            <p className="text-xs text-gray-400 leading-relaxed">{note.body}</p>
+                            <p className="text-xs text-slate-500 leading-relaxed">{note.body}</p>
                           </div>
                         </div>
                       </div>
@@ -481,15 +481,15 @@ const HomePage = () => {
               </div>
             </div>
 
-            <div className="bg-dark-800/50 backdrop-blur-sm rounded-3xl p-6 border border-dark-700/50">
+            <div className="bg-slate-50/50 backdrop-blur-sm rounded-3xl p-6 border border-slate-200/50">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
                 <div>
                   <h3 className="text-xl font-bold">Tổng hợp 7 ngày gần nhất</h3>
-                  <p className="text-sm text-gray-400">Dữ liệu này lấy từ weekly summary và mục tiêu đang hoạt động.</p>
+                  <p className="text-sm text-slate-500">Dữ liệu này lấy từ weekly summary và mục tiêu đang hoạt động.</p>
                 </div>
                 <button
                   onClick={() => navigate('/stats')}
-                  className="inline-flex items-center gap-2 text-primary hover:text-green-400 font-medium transition-colors"
+                  className="inline-flex items-center gap-2 text-primary hover:text-green-600 font-medium transition-colors"
                 >
                   Mở trang thống kê
                   <ChevronRight size={16} />
@@ -497,33 +497,33 @@ const HomePage = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-2xl border border-dark-700 bg-dark-900/70 p-5">
-                  <p className="text-sm text-gray-400">Calories trung bình</p>
-                  <p className="mt-2 text-3xl font-bold text-white">{Math.round(Number(weeklySummary?.avg_daily_calories || 0)).toLocaleString('vi-VN')}</p>
-                  <p className="mt-1 text-xs text-gray-500">Mục tiêu ngày: {calorieTarget ? `${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu'}</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+                  <p className="text-sm text-slate-500">Calories trung bình</p>
+                  <p className="mt-2 text-3xl font-bold text-slate-800">{Math.round(Number(weeklySummary?.avg_daily_calories || 0)).toLocaleString('vi-VN')}</p>
+                  <p className="mt-1 text-xs text-slate-500">Mục tiêu ngày: {calorieTarget ? `${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu'}</p>
                 </div>
 
-                <div className="rounded-2xl border border-dark-700 bg-dark-900/70 p-5">
-                  <p className="text-sm text-gray-400">Số ngày có log</p>
-                  <p className="mt-2 text-3xl font-bold text-white">{weeklyDaysLogged}/7</p>
-                  <p className="mt-1 text-xs text-gray-500">Độ phủ dữ liệu theo tuần hiện tại</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+                  <p className="text-sm text-slate-500">Số ngày có log</p>
+                  <p className="mt-2 text-3xl font-bold text-slate-800">{weeklyDaysLogged}/7</p>
+                  <p className="mt-1 text-xs text-slate-500">Độ phủ dữ liệu theo tuần hiện tại</p>
                 </div>
 
-                <div className="rounded-2xl border border-dark-700 bg-dark-900/70 p-5">
-                  <p className="text-sm text-gray-400">Tổng bữa đã ghi</p>
-                  <p className="mt-2 text-3xl font-bold text-white">{weeklyMealsCount}</p>
-                  <p className="mt-1 text-xs text-gray-500">Tổng số bản ghi meal log trong 7 ngày</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+                  <p className="text-sm text-slate-500">Tổng bữa đã ghi</p>
+                  <p className="mt-2 text-3xl font-bold text-slate-800">{weeklyMealsCount}</p>
+                  <p className="mt-1 text-xs text-slate-500">Tổng số bản ghi meal log trong 7 ngày</p>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-dark-700 bg-dark-900/50 p-5">
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/50 p-5">
                 <div className="flex items-center justify-between text-sm mb-2">
-                  <span className="text-gray-400">Mức bám theo mục tiêu calo tuần</span>
-                  <span className="text-white">
+                  <span className="text-slate-500">Mức bám theo mục tiêu calo tuần</span>
+                  <span className="text-slate-800">
                     {weeklyCaloriesActual.toLocaleString('vi-VN')} / {weeklyCaloriesTarget ? `${weeklyCaloriesTarget.toLocaleString('vi-VN')} kcal` : 'Chưa đặt mục tiêu'}
                   </span>
                 </div>
-                <div className="h-3 w-full rounded-full bg-dark-700">
+                <div className="h-3 w-full rounded-full bg-slate-100">
                   <div className="h-full rounded-full bg-primary" style={{ width: `${weeklyCaloriesTarget ? Math.min(100, Math.round((weeklyCaloriesActual / Math.max(weeklyCaloriesTarget, 1)) * 100)) : 0}%` }} />
                 </div>
               </div>
