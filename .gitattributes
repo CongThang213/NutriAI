@@ -1,0 +1,5 @@
+# Giữ LF cho các tệp chạy trong container Linux (tránh lỗi "no such file or directory" khi clone trên Windows với autocrlf)
+*.sh text eol=lf
+*.sql text eol=lf
+Dockerfile* text eol=lf
+*.conf text eol=lf
