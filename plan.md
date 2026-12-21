@@ -160,7 +160,8 @@ Môi trường dev:
 - [ ] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng. — hoãn đến khi hoàn thiện xong project
 - [ ] **T24. Cập nhật Postman collection** theo API hiện tại (thêm các endpoint admin và uploads).
 - [ ] **T25. Triển khai demo công khai** (VPS hoặc dịch vụ miễn phí) dùng `docker-compose.prod.yml` và Nginx trong `deploy/`; ghi URL demo vào README. Dùng mật khẩu admin riêng, không dùng mật khẩu mặc định. — hoãn đến khi hoàn thiện xong project
-- [~] **T26. Đánh giá chất lượng AI** (số liệu để nói trong CV): chạy `scripts/evaluate_vision_sample_set.py`, ghi độ chính xác nhận diện, và vài ví dụ câu hỏi RAG kèm kết quả. Chỉ ghi số liệu đã đo thật. — script đã sửa lỗi mã hóa trên Windows và chạy được, nhưng Gemini trả 429 (hết credit/quota) nên chưa có số liệu hợp lệ; chạy lại khi key còn quota. Không ghi số đo lỗi vào CV.
+- [-] **T26. Đánh giá chất lượng AI** (số liệu để nói trong CV): chạy `scripts/evaluate_vision_sample_set.py`, ghi độ chính xác nhận diện, và vài ví dụ câu hỏi RAG kèm kết quả. Chỉ ghi số liệu đã đo thật. — script đã sửa lỗi mã hóa trên Windows và chạy được, nhưng Gemini trả 429 (hết credit/quota) nên chưa có số liệu hợp lệ; chạy lại khi key còn quota. Không ghi số đo lỗi vào CV.
+  - Bỏ: kết quả phụ thuộc model/quota Gemini miễn phí.
 - [ ] **T27. Rà soát CV/README: mọi con số và tính năng phải kiểm chứng được** (test, số món, số công thức, "chống IDOR", "token rotation").
 
 ---
