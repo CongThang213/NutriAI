@@ -50,6 +50,15 @@ export const createAdminFoodApi = async (payload) => {
   return data;
 };
 
+export const updateAdminFoodApi = async (foodId, payload) => {
+  const { data } = await authClient.patch(`/api/v1/foods/${foodId}`, payload);
+  return data;
+};
+
+export const deleteAdminFoodApi = async (foodId) => {
+  await authClient.delete(`/api/v1/foods/${foodId}`);
+};
+
 // ---- Recipes ----
 export const listAdminRecipesApi = async ({ skip = 0, limit = 20 } = {}) => {
   const { data } = await authClient.get('/api/v1/recipes', {

@@ -11,11 +11,11 @@ from uuid import UUID
 
 from app.database import get_db
 from app.schemas.food import (
-    FoodResponse, FoodWithServings, FoodSearchResponse, FoodCreate
+    FoodResponse, FoodWithServings, FoodSearchResponse, FoodCreate, FoodUpdate
 )
 from app.services.food_service import (
     get_foods, search_foods, get_food_by_id,
-    create_food, get_categories
+    create_food, get_categories, update_food, delete_food
 )
 from app.utils.dependencies import get_current_active_user, require_admin
 from app.models.user import User
@@ -180,3 +180,35 @@ async def create_food_endpoint(
     """
     food = create_food(db, food_data, current_user.user_id)
     return food
+
+
+@router.patch("/{food_id}", response_model=FoodResponse)
+async def update_food_endpoint(
+    food_id: UUID,
+    food_data: FoodUpdate,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    """Update a food (Admin only). Only the fields sent are changed."""
+    changes = food_data.model_dump(exclude_unset=True)
+    # Non-nullable columns must not be set to null
+    for key in ("name_vi", "category", "calories_per_100g", "protein_per_100g",
+                "carbs_per_100g", "fat_per_100g", "is_verified"):
+        if key in changes and changes[key] is None:
+            raise HTTPException(status_code=422, detail=f"{key} cannot be null")
+    food = update_food(db, food_id, changes)
+    if not food:
+        raise HTTPException(status_code=404, detail="Food not found")
+    return food
+
+
+@router.delete("/{food_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_food_endpoint(
+    food_id: UUID,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    """Soft delete a food (Admin only)."""
+    if not delete_food(db, food_id):
+        raise HTTPException(status_code=404, detail="Food not found")
+    return None

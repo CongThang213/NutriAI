@@ -35,7 +35,7 @@ def get_foods(
     """
     
     # Base query
-    query = db.query(Food)
+    query = db.query(Food).filter(Food.is_deleted == False)
     
     # Apply filters
     if verified_only:
@@ -112,9 +112,35 @@ def get_food_by_id(db: Session, food_id: UUID) -> Optional[Food]:
     """
     food = db.query(Food).options(
         joinedload(Food.servings)
-    ).filter(Food.food_id == food_id).first()
+    ).filter(Food.food_id == food_id, Food.is_deleted == False).first()
     
     return food
+
+
+def update_food(db: Session, food_id: UUID, changes: dict) -> Optional[Food]:
+    """Update a food (admin only). Returns None if not found."""
+    food = db.query(Food).filter(
+        Food.food_id == food_id, Food.is_deleted == False
+    ).first()
+    if not food:
+        return None
+    for field, value in changes.items():
+        setattr(food, field, value)
+    db.commit()
+    db.refresh(food)
+    return food
+
+
+def delete_food(db: Session, food_id: UUID) -> bool:
+    """Soft delete a food (admin only). Returns False if not found."""
+    food = db.query(Food).filter(
+        Food.food_id == food_id, Food.is_deleted == False
+    ).first()
+    if not food:
+        return False
+    food.soft_delete()
+    db.commit()
+    return True
 
 
 

@@ -4,7 +4,7 @@ import DataTable from '../../components/admin/DataTable';
 import FoodFormModal from '../../components/admin/FoodFormModal';
 import Pager from '../../components/admin/Pager';
 import StatusBadge from '../../components/admin/StatusBadge';
-import { createAdminFoodApi, listAdminFoodsApi } from '../../api/adminApi';
+import { createAdminFoodApi, deleteAdminFoodApi, listAdminFoodsApi, updateAdminFoodApi } from '../../api/adminApi';
 import { getApiErrorMessage } from '../../api/httpClient';
 
 const PAGE_SIZE = 20;
@@ -19,6 +19,7 @@ const FoodsPage = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -44,20 +45,39 @@ const FoodsPage = () => {
     load();
   }, [load]);
 
-  const handleCreate = async (payload) => {
+  const handleSave = async (payload) => {
     setSubmitting(true);
     setFormError('');
     try {
-      await createAdminFoodApi(payload);
+      if (editing) await updateAdminFoodApi(editing.food_id, payload);
+      else await createAdminFoodApi(payload);
       setModalOpen(false);
+      setEditing(null);
       load();
     } catch (e) {
-      setFormError(getApiErrorMessage(e, 'Không tạo được thực phẩm.'));
+      setFormError(getApiErrorMessage(e, editing ? 'Không cập nhật được thực phẩm.' : 'Không tạo được thực phẩm.'));
     } finally {
       setSubmitting(false);
     }
   };
 
+  const openForm = (food) => {
+    setEditing(food);
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const remove = async (food) => {
+    if (!window.confirm(`Xóa "${food.name_vi}"? Thực phẩm sẽ bị ẩn khỏi ứng dụng.`)) return;
+    try {
+      await deleteAdminFoodApi(food.food_id);
+      load();
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Không xóa được thực phẩm.'));
+    }
+  };
+
+  const btn = 'rounded-full border px-3 py-1.5 text-xs font-semibold transition';
   const columns = [
     {
       key: 'name_vi',
@@ -81,6 +101,20 @@ const FoodsPage = () => {
       header: 'Trạng thái',
       render: (v) => <StatusBadge status={v ? 'approved' : 'pending'} />,
     },
+    {
+      key: 'actions',
+      header: '',
+      render: (_, row) => (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => openForm(row)} className={`${btn} border-emerald-200 text-emerald-600 hover:bg-emerald-50`}>
+            Sửa
+          </button>
+          <button type="button" onClick={() => remove(row)} className={`${btn} border-rose-200 text-rose-600 hover:bg-rose-50`}>
+            Xóa
+          </button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -92,10 +126,7 @@ const FoodsPage = () => {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setFormError('');
-            setModalOpen(true);
-          }}
+          onClick={() => openForm(null)}
           className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600"
         >
           <Plus className="h-4 w-4" /> Thêm thực phẩm
@@ -120,8 +151,12 @@ const FoodsPage = () => {
 
       <FoodFormModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleCreate}
+        initial={editing}
+        onClose={() => {
+          setModalOpen(false);
+          setEditing(null);
+        }}
+        onSubmit={handleSave}
         submitting={submitting}
         error={formError}
       />

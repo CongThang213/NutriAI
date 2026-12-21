@@ -11,7 +11,7 @@ Chú thích: `[x]` đã xong và đã kiểm chứng, `[ ]` chưa làm.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Backend pytest | 166 test pass (139 cũ và 27 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
+| Backend pytest | 171 test pass (139 cũ và 32 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
 | Frontend lint và build | Lint sạch, build qua |
 | Seed DB trống | `python -m scripts.seed_all` cho 695 thực phẩm và 315 công thức |
 | Admin UI | Nối API thật (Dashboard, Users, Foods, Recipes) |
@@ -105,14 +105,14 @@ Môi trường dev:
 - [x] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
   - Thêm bước `npm test` vào CI.
-  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 26 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
+  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 28 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
 - [x] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
   - Thêm job `ai-service` vào CI.
   - Xong khi: CI chạy `pytest` của AI service, không gọi mạng ngoài. (Đã làm: job `ai-service` trong CI; 21 test pass, 2 test gọi Gemini thật tự bỏ qua khi không có key.)
 
-- [~] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; còn: sửa/xóa Food, sửa Recipe, đổi quyền user)**
+- [~] **T12. Giao diện admin: phần còn thiếu (đã xong: form thêm Food và Recipe có hướng dẫn; sửa/xóa Food; admin sửa/xóa mọi Recipe ở API; cấp/thu hồi quyền admin cho user; còn: nút Sửa Recipe trên giao diện)**
   - Backend chưa có `PATCH` và `DELETE` cho foods. Bổ sung endpoint (kèm `require_admin` và test), rồi thêm nút sửa, xóa, xác minh vào trang Foods.
   - Recipes: thêm chức năng sửa công thức (tạo mới đã xong).
   - Users: đổi quyền admin và đặt `email_verified` qua `PATCH /admin/users/{id}/status` (API đã hỗ trợ).

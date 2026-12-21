@@ -199,7 +199,8 @@ def update_recipe(
     db: Session,
     recipe_id: UUID,
     recipe_data: dict,
-    user_id: UUID
+    user_id: UUID,
+    is_admin: bool = False
 ) -> Recipe:
     """
     Update recipe (only by creator or admin)
@@ -208,6 +209,7 @@ def update_recipe(
         recipe_id: Recipe UUID
         recipe_data: Updated fields
         user_id: User attempting update
+        is_admin: Admins may update any recipe
     
     Returns:
         Updated recipe object
@@ -226,7 +228,7 @@ def update_recipe(
     
     # Check authorization (creator or admin)
     # Note: Admin check should be done in route layer
-    if recipe.created_by != user_id:
+    if not is_admin and recipe.created_by != user_id:
         raise ValueError("Not authorized to update this recipe")
     
     # Update fields
@@ -270,7 +272,8 @@ def delete_recipe(
     db: Session,
     recipe_id: UUID,
     user_id: UUID,
-    soft_delete: bool = True
+    soft_delete: bool = True,
+    is_admin: bool = False
 ) -> bool:
     """
     Delete recipe (soft or hard delete)
@@ -295,7 +298,7 @@ def delete_recipe(
     if not recipe:
         raise ValueError("Recipe not found")
     
-    if recipe.created_by != user_id:
+    if not is_admin and recipe.created_by != user_id:
         raise ValueError("Not authorized to delete this recipe")
     
     if soft_delete:

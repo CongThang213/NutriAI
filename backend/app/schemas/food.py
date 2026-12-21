@@ -92,6 +92,22 @@ class FoodSearchResponse(BaseModel):
     )
 
 
+class FoodUpdate(BaseModel):
+    """Schema for updating food (admin only); all fields optional"""
+
+    name_vi: Optional[str] = Field(None, min_length=1, max_length=255)
+    name_en: Optional[str] = Field(None, max_length=255)
+    description: Optional[str] = None
+    category: Optional[str] = Field(None, min_length=1, max_length=100)
+    cuisine_type: Optional[str] = Field(None, max_length=50)
+    calories_per_100g: Optional[Decimal] = Field(None, ge=0)
+    protein_per_100g: Optional[Decimal] = Field(None, ge=0)
+    carbs_per_100g: Optional[Decimal] = Field(None, ge=0)
+    fat_per_100g: Optional[Decimal] = Field(None, ge=0)
+    image_url: Optional[str] = None
+    is_verified: Optional[bool] = None
+
+
 class FoodCreate(BaseModel):
     """Schema for creating food (admin only)"""
     

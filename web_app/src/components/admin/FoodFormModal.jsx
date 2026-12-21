@@ -34,18 +34,29 @@ const Field = ({ label, required, hint, children }) => (
   </label>
 );
 
-const FoodFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = '' }) => {
-  const [form, setForm] = useState(empty);
+const toForm = (food) => ({
+  name_vi: food.name_vi ?? '',
+  name_en: food.name_en ?? '',
+  category: food.category ?? '',
+  calories_per_100g: String(food.calories_per_100g ?? ''),
+  protein_per_100g: String(food.protein_per_100g ?? ''),
+  carbs_per_100g: String(food.carbs_per_100g ?? ''),
+  fat_per_100g: String(food.fat_per_100g ?? ''),
+});
+
+// `initial` = thực phẩm cần sửa; không truyền thì là form thêm mới
+const FoodForm = ({ onClose, onSubmit, submitting, error, initial }) => {
+  const [form, setForm] = useState(initial ? toForm(initial) : empty);
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
-    if (!isOpen || categories.length) return;
+    if (categories.length) return;
     listFoodCategoriesApi()
       .then((list) => setCategories(Array.isArray(list) ? list : []))
       .catch(() => {});
-  }, [isOpen, categories.length]);
+  }, [categories.length]);
 
-  if (!isOpen) return null;
+  const editing = Boolean(initial);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -74,8 +85,9 @@ const FoodFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = 
         <button type="button" aria-label="Đóng" onClick={close} className="absolute right-4 top-4 rounded-full border border-slate-200 p-2 text-slate-600">
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-semibold text-slate-800">Thêm thực phẩm</h2>
+        <h2 className="text-lg font-semibold text-slate-800">{editing ? 'Sửa thực phẩm' : 'Thêm thực phẩm'}</h2>
 
+        {!editing && (
         <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
           <p className="flex items-center gap-2 font-semibold">
             <Lightbulb className="h-4 w-4" /> Hướng dẫn nhanh
@@ -93,6 +105,7 @@ const FoodFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = 
             Điền ví dụ mẫu (Ức gà luộc)
           </button>
         </div>
+        )}
 
         <Field label="Tên tiếng Việt" required hint="Tên người dùng sẽ tìm kiếm, ví dụ: Ức gà luộc">
           <input required maxLength={255} className={input} placeholder="Ức gà luộc" value={form.name_vi} onChange={set('name_vi')} />
@@ -138,5 +151,11 @@ const FoodFormModal = ({ isOpen, onClose, onSubmit, submitting = false, error = 
     </div>
   );
 };
+
+// Chỉ mount form khi mở -> state khởi tạo lại mỗi lần (không cần effect đồng bộ)
+const FoodFormModal = ({ isOpen, initial = null, submitting = false, error = '', ...rest }) =>
+  isOpen ? (
+    <FoodForm key={initial?.food_id ?? 'new'} initial={initial} submitting={submitting} error={error} {...rest} />
+  ) : null;
 
 export default FoodFormModal;

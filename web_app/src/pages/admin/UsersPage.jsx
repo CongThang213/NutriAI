@@ -68,6 +68,17 @@ const UsersPage = () => {
     }
   };
 
+  const toggleAdmin = async (row) => {
+    const grant = !row.is_admin;
+    if (!window.confirm(`${grant ? 'Cấp quyền admin cho' : 'Thu hồi quyền admin của'} ${row.email}?`)) return;
+    try {
+      await updateAdminUserStatusApi(row.user_id, { is_admin: grant });
+      load();
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Không cập nhật được quyền.'));
+    }
+  };
+
   const remove = async (row) => {
     if (!window.confirm(`Xóa vĩnh viễn ${row.email}? Toàn bộ dữ liệu của người dùng sẽ mất.`)) return;
     try {
@@ -114,6 +125,9 @@ const UsersPage = () => {
             </button>
             <button type="button" disabled={isSelf} onClick={() => toggleActive(row)} className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40`}>
               {row.is_active ? 'Khóa' : 'Mở khóa'}
+            </button>
+            <button type="button" disabled={isSelf} onClick={() => toggleAdmin(row)} className={`${btn} border-indigo-200 text-indigo-600 hover:bg-indigo-50 disabled:opacity-40`}>
+              {row.is_admin ? 'Thu hồi admin' : 'Cấp admin'}
             </button>
             <button type="button" disabled={isSelf} onClick={() => remove(row)} className={`${btn} border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-40`}>
               Xóa

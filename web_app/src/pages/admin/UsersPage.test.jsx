@@ -35,7 +35,7 @@ describe('admin UsersPage', () => {
     await screen.findByText('bob@x.com');
     const rows = screen.getAllByRole('row');
     const myRow = rows.find((r) => r.textContent.includes('admin@x.com'));
-    expect(myRow.querySelectorAll('button:disabled')).toHaveLength(2);
+    expect(myRow.querySelectorAll('button:disabled')).toHaveLength(3);
   });
 
   it('locks another user via the status API and reloads', async () => {
@@ -56,12 +56,24 @@ describe('admin UsersPage', () => {
     render(<UsersPage />);
     await screen.findByText('bob@x.com');
     const bobRow = screen.getAllByRole('row').find((r) => r.textContent.includes('bob@x.com'));
-    await userEvent.click(bobRow.querySelector('button:nth-of-type(3)'));
+    await userEvent.click(bobRow.querySelector('button:nth-of-type(4)'));
     expect(confirm).toHaveBeenCalled();
     expect(adminApi.deleteAdminUserApi).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    await userEvent.click(bobRow.querySelector('button:nth-of-type(3)'));
+    await userEvent.click(bobRow.querySelector('button:nth-of-type(4)'));
     await waitFor(() => expect(adminApi.deleteAdminUserApi).toHaveBeenCalledWith('u2'));
+  });
+
+  it('grants admin rights to another user after confirmation', async () => {
+    adminApi.updateAdminUserStatusApi.mockResolvedValue({});
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<UsersPage />);
+    await screen.findByText('bob@x.com');
+    const bobRow = screen.getAllByRole('row').find((r) => r.textContent.includes('bob@x.com'));
+    await userEvent.click(bobRow.querySelector('button:nth-of-type(3)'));
+    await waitFor(() =>
+      expect(adminApi.updateAdminUserStatusApi).toHaveBeenCalledWith('u2', { is_admin: true })
+    );
   });
 });

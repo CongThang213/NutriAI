@@ -54,4 +54,20 @@ describe('FoodFormModal', () => {
       fat_per_100g: 0,
     });
   });
+
+  it('prefills in edit mode, hides the example helper and submits changes', async () => {
+    const onSubmit = vi.fn();
+    const food = { food_id: 'f1', name_vi: 'Cơm', name_en: null, category: 'grains',
+      calories_per_100g: 130, protein_per_100g: 2.7, carbs_per_100g: 28, fat_per_100g: 0.3 };
+    render(<FoodFormModal isOpen initial={food} onClose={() => {}} onSubmit={onSubmit} />);
+
+    expect(screen.getByText('Sửa thực phẩm')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /điền ví dụ mẫu/i })).toBeNull();
+    expect(screen.getByDisplayValue('Cơm')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      name_vi: 'Cơm', category: 'grains', calories_per_100g: 130, name_en: null,
+    }));
+  });
 });

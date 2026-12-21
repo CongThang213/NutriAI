@@ -423,7 +423,8 @@ def update_recipe(
             db=db,
             recipe_id=recipe_uuid,
             recipe_data=recipe_data.model_dump(exclude_unset=True),
-            user_id=current_user.user_id
+            user_id=current_user.user_id,
+            is_admin=bool(current_user.is_admin)
         )
         
         return updated_recipe
@@ -466,7 +467,8 @@ def delete_recipe(
             db=db,
             recipe_id=recipe_uuid,
             user_id=current_user.user_id,
-            soft_delete=True
+            soft_delete=True,
+            is_admin=bool(current_user.is_admin)
         )
         
         return None
