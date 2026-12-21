@@ -15,6 +15,8 @@ describe('FoodThumb', () => {
     expect(screen.getByRole('img')).toHaveTextContent('🍗');
     rerender(<FoodThumb name="Salad ức gà" />);
     expect(screen.getByRole('img')).toHaveTextContent('🥗');
+    rerender(<FoodThumb name="Súp lơ trắng" />);
+    expect(screen.getByRole('img')).toHaveTextContent('🥦');
   });
 
   it('falls back to category, then a generic plate', () => {

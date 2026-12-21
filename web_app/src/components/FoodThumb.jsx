@@ -5,7 +5,7 @@ import React from 'react';
 const RULES = [
   [/phở|bún|mì |mì$|miến|hủ tiếu|noodle|pho\b/i, '🍜'],
   [/salad|xà lách|lettuce/i, '🥗'],
-  [/canh|súp|soup|cháo/i, '🥣'],
+  [/canh|súp(?! lơ)|soup|cháo/i, '🥣'],
   [/cơm|gạo|xôi|rice/i, '🍚'],
   [/bánh mì|bread|toast/i, '🍞'],
   [/trứng|egg/i, '🥚'],

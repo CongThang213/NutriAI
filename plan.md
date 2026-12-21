@@ -11,7 +11,7 @@ Chú thích: `[x]` đã xong và đã kiểm chứng, `[ ]` chưa làm.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Backend pytest | 171 test pass (139 cũ và 32 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
+| Backend pytest | 173 test pass (139 cũ và 32 test mới: upload, admin, cấu hình, IDOR), cần DB đã seed và `pytest-asyncio` |
 | Frontend lint và build | Lint sạch, build qua |
 | Seed DB trống | `python -m scripts.seed_all` cho 695 thực phẩm và 315 công thức |
 | Admin UI | Nối API thật (Dashboard, Users, Foods, Recipes) |
@@ -105,7 +105,7 @@ Môi trường dev:
 - [x] **T10. Test cho frontend**
   - Cài Vitest và Testing Library. Test tối thiểu: `RequireAuth`, `RequireAdmin`, `httpClient` (refresh token), một trang admin (mock axios).
   - Thêm bước `npm test` vào CI.
-  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 29 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
+  - Xong khi: CI chạy test frontend. (Đã làm: Vitest 5 + Testing Library, 37 test; phát hiện và sửa lỗi refresh token do axios 1.13.3, nâng lên 1.22.0.)
 
 - [x] **T11. Test cho AI service trong CI**
   - Thư mục `ai_services/tests/` có sẵn nhưng CI chưa chạy. Mock Gemini và Qdrant để test không cần khóa API.
