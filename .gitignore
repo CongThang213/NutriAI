@@ -220,3 +220,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Ghi chú công việc cá nhân (giữ cục bộ, không đưa lên repo)
+plan.md
