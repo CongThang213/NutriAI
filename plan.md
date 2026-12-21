@@ -210,4 +210,4 @@ Lưu ý khi chạy trong container: image backend chưa cài `pytest`. Cài tạ
 - [x] Giai đoạn 1: đổi toàn bộ app người dùng từ nền tối sang nền kem `#FDFBF7`; font Be Vietnam Pro; token màu (`cream`, `honey`, `warm`, `macro.*`) trong `tailwind.config.js`; bỏ các biến thể `dark:`; thanh điều hướng còn 4 mục chính + menu "Khám phá".
 - [x] Giai đoạn 2 (đã làm, 4 test mới): dựng lại Dashboard theo bố cục: vòng/thanh mục tiêu calo ở trên, macro (Đạm/Tinh bột/Béo, màu cố định) và nước ở giữa, bữa ăn kèm nút "+" ở dưới; calo vượt mục tiêu dùng cam/vàng thay vì đỏ.
 - [x] Giai đoạn 3 (đã làm: ảnh món bằng emoji + nền pastel theo tên món `FoodThumb`, màu macro cố định toàn app, nút + ở Dashboard mở sẵn form đúng bữa, sửa lỗi modal lệch 32px và chữ nhạt trên nền sáng): ảnh món (ảnh mẫu theo nhóm thực phẩm), hiệu ứng khen khi đạt mục tiêu, rà soát từng trang còn lại (Goals, Profile, Settings, Recipes...).
-- Quét mã vạch: chưa có trong dự án, cần quyết định riêng (thư viện + nguồn dữ liệu sản phẩm).
+- Quét mã vạch: bỏ (tính năng nâng cao, ít dùng).
