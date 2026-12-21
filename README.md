@@ -57,7 +57,7 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
 
 ### 2. 📸 AI Vision Food Analysis
 * Upload food photos to identify dishes, detect constituent ingredients, and estimate portion sizes.
-* Powered by Google Gemini Vision with structured JSON validation and automated fallback.
+* Powered by Google Gemini Vision with structured JSON validation (retries once at temperature 0 on malformed output) and a Redis result cache.
 
 ### 3. 💬 RAG-Powered AI Nutritionist Chatbot
 * **Semantic Search:** Qdrant vector database indexing Vietnamese clinical nutrition literature and food composition tables.
@@ -116,7 +116,7 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
                                   │      Nginx (Port 80/443)      │
                                   └───────┬───────────────┬───────┘
                                           │               │
-                         /api/v1/* (REST) │               │ /ai/* (Vision/Chat)
+        api.<domain> /api/v1/* (REST) │               │ ai.<domain> (Vision, tra cứu)
                                           ▼               ▼
                       ┌──────────────────────┐  HTTP   ┌──────────────────────┐
                       │     Backend API      ├────────►│     AI Service       │
@@ -132,6 +132,8 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
    │   Port: 5432    │  │   Port: 6379    │  │   Port: 6333    │ │   Cloud API     │
    └─────────────────┘  └─────────────────┘  └─────────────────┘ └─────────────────┘
 ```
+
+> Frontend gọi trực tiếp cả Backend lẫn AI Service (Vision); Backend cũng gọi AI Service cho chatbot. Chi tiết các luồng: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -357,7 +359,7 @@ npm run build
 * **Token Blacklisting & Rotation:** Revoked access tokens and used refresh tokens are invalidated in Redis with exact TTL expiration.
 * **UUID JTI Claims:** Every issued token possesses an RFC-4122 unique identifier to prevent hash collision.
 * **Multi-Tenant Protection (IDOR Defense):** All database read/write queries verify user ID ownership against the authenticated JWT context.
-* **Rate Limiting:** SlowAPI protects sensitive endpoints (login, registration, password change) against brute-force attacks.
+* **Rate Limiting:** SlowAPI protects sensitive endpoints (registration, login, token refresh) against brute-force attacks.
 * **Automated Migrations:** Database schema updates run automatically at container startup via `alembic upgrade head`.
 
 ---
@@ -376,7 +378,7 @@ You can directly copy and paste the following descriptions into your CV, Resume,
 * Phát triển thuật toán tổng hợp danh sách đi chợ thông minh: tự động gộp nguyên liệu trùng lặp từ nhiều công thức, chuẩn hóa đơn vị đo lường ($kg \rightarrow g$) và xử lý từ đồng nghĩa vùng miền tiếng Việt (*thịt lợn* $\leftrightarrow$ *thịt heo*).
 * Thiết lập hệ thống bảo mật xác thực chuyên sâu với **JWT (JTI claims)**, cơ chế xoay vòng Refresh Token (**Token Rotation**), ngăn chặn Replay Attack và thu hồi phiên đăng xuất tức thì thông qua **Redis Blacklist**.
 * Viết và duy trì bộ kiểm thử tự động toàn diện đạt **173 Pytest passed** (có test cô lập dữ liệu đa người dùng chống IDOR) cùng pipeline CI GitHub Actions.
-* Đóng gói toàn bộ hệ thống gồm 7 container bằng **Docker Compose**, cấu hình Nginx reverse proxy với tính năng SPA routing fallback và nén Gzip.
+* Đóng gói hệ thống (frontend, backend, AI service, PostgreSQL, Redis, Qdrant) bằng **Docker Compose**, cấu hình Nginx reverse proxy với tính năng SPA routing fallback và nén Gzip.
 
 ---
 
@@ -398,7 +400,7 @@ You can directly copy and paste the following descriptions into your CV, Resume,
 
 * **Chưa có quên mật khẩu / xác thực email qua OTP:** backend chưa tích hợp gửi email nên các trang này đã được gỡ khỏi giao diện.
 * **Token lưu trong `localStorage`:** thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
-* **Admin có thể thêm thực phẩm và công thức, nhưng chưa sửa/xóa thực phẩm** (API chưa hỗ trợ).
+* **Admin quản lý thực phẩm (thêm/sửa/xóa mềm), công thức (thêm/sửa/xóa) và phân quyền admin.**
 * Tính năng AI (Vision, Chat RAG) cần `GOOGLE_API_KEY` hợp lệ; khi hết quota, chat dùng cơ chế trả lời dự phòng.
 * Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
 
