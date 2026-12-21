@@ -156,7 +156,7 @@ Môi trường dev:
 
 ### P3 — Hoàn thiện hồ sơ (để dùng cho CV)
 
-- [ ] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin). — hoãn đến khi hoàn thiện xong project
+- [x] **T22. Ảnh chụp màn hình và GIF demo vào README** (đăng nhập, nhật ký, vision, chat RAG, thực đơn, đi chợ, admin). — đã có 14 ảnh trong `docs/screenshots/` và mục Screenshots trong README (từ tài khoản demo). Chưa có ảnh Vision/Chat (cần key Gemini còn quota) và chưa có GIF.
 - [ ] **T23. Tài liệu kiến trúc ngắn** (`docs/ARCHITECTURE.md`): luồng backend ⇄ AI service, RAG, luồng token. Cập nhật `docs/BAO_CAO.MD` và `docs/WEB_APP_BUILD_GUIDE.md` cho khớp hiện trạng. — hoãn đến khi hoàn thiện xong project
 - [ ] **T24. Cập nhật Postman collection** theo API hiện tại (thêm các endpoint admin và uploads).
 - [ ] **T25. Triển khai demo công khai** (VPS hoặc dịch vụ miễn phí) dùng `docker-compose.prod.yml` và Nginx trong `deploy/`; ghi URL demo vào README. Dùng mật khẩu admin riêng, không dùng mật khẩu mặc định. — hoãn đến khi hoàn thiện xong project

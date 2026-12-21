@@ -68,7 +68,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-                {calories.toLocaleString()}
+                {Math.round(calories).toLocaleString('vi-VN')}
               </span>
               <span className="text-xs font-semibold text-slate-500">kcal</span>
             </div>
@@ -95,7 +95,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
         {/* 2. Protein Card */}
         <div className="p-4 rounded-2xl bg-cream border border-slate-200/80 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium text-emerald-600">Chất đạm (Protein)</span>
+            <span className="font-medium text-blue-600">Chất đạm (Protein)</span>
             {proteinTarget && (
               <span className="text-[11px] text-slate-500 font-medium">
                 {Math.round((protein / proteinTarget) * 100)}%
@@ -113,7 +113,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
           {proteinTarget && (
             <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div
-                className="h-full bg-emerald-500 transition-all duration-500"
+                className="h-full bg-blue-500 transition-all duration-500"
                 style={{ width: `${Math.min(100, (protein / proteinTarget) * 100)}%` }}
               />
             </div>
@@ -123,7 +123,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
         {/* 3. Carbs Card */}
         <div className="p-4 rounded-2xl bg-cream border border-slate-200/80 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium text-blue-600">Tinh bột (Carbs)</span>
+            <span className="font-medium text-amber-600">Tinh bột (Carbs)</span>
             {carbsTarget && (
               <span className="text-[11px] text-slate-500 font-medium">
                 {Math.round((carbs / carbsTarget) * 100)}%
@@ -141,7 +141,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
           {carbsTarget && (
             <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div
-                className="h-full bg-blue-500 transition-all duration-500"
+                className="h-full bg-amber-400 transition-all duration-500"
                 style={{ width: `${Math.min(100, (carbs / carbsTarget) * 100)}%` }}
               />
             </div>
@@ -151,7 +151,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
         {/* 4. Fat Card */}
         <div className="p-4 rounded-2xl bg-cream border border-slate-200/80 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium text-purple-600">Chất béo (Fat)</span>
+            <span className="font-medium text-pink-600">Chất béo (Fat)</span>
             {fatTarget && (
               <span className="text-[11px] text-slate-500 font-medium">
                 {Math.round((fat / fatTarget) * 100)}%
@@ -169,7 +169,7 @@ const DailyNutritionSummary = ({ summary, activeGoal }) => {
           {fatTarget && (
             <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div
-                className="h-full bg-purple-500 transition-all duration-500"
+                className="h-full bg-pink-500 transition-all duration-500"
                 style={{ width: `${Math.min(100, (fat / fatTarget) * 100)}%` }}
               />
             </div>

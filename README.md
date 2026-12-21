@@ -21,6 +21,7 @@
 
 - [Overview & Problem Statement](#-overview--problem-statement)
 - [Key Features](#-key-features)
+- [Screenshots](#️-screenshots)
 - [System Architecture](#-system-architecture)
 - [Engineering Highlights](#-engineering-highlights)
 - [Tech Stack](#-tech-stack)
@@ -82,6 +83,22 @@ Most existing nutrition and fitness tracking applications (MyFitnessPal, Lose It
 ### 7. ⚖️ Bi-Directional Goal ↔ Weight Synchronization (M14)
 * **Automatic Goal Update:** Logging a new weight automatically updates active user goals and re-calculates WHO BMI categories.
 * **Historical Protection:** Backdated logs are recorded historically without overwriting active goal targets.
+
+---
+
+## 🖼️ Screenshots
+
+Ảnh chụp từ bản chạy thật với tài khoản demo (`python -m scripts.seed_demo_user`: hồ sơ, mục tiêu giảm cân, 15 ngày nhật ký, kế hoạch ăn 7 ngày).
+
+| | |
+|---|---|
+| **Dashboard** — vòng calo, macro, nước uống, bữa ăn<br>![Dashboard](docs/screenshots/02-dashboard.png) | **Nhật ký dinh dưỡng**<br>![Food log](docs/screenshots/03-food-log.png) |
+| **Thống kê** — xu hướng calo, tỷ lệ macro<br>![Stats](docs/screenshots/04-stats.png) | **Kế hoạch ăn 7 ngày**<br>![Meal plan](docs/screenshots/05-meal-plan.png) |
+| **Danh sách đi chợ** tự tổng hợp từ kế hoạch<br>![Shopping list](docs/screenshots/06-shopping-list.png) | **Mục tiêu** (calo/macro tự tính theo BMR/TDEE)<br>![Goals](docs/screenshots/07-goals.png) |
+| **Tra cứu thực phẩm** (695 món)<br>![Foods](docs/screenshots/08-foods.png) | **Công thức** (315 công thức)<br>![Recipes](docs/screenshots/09-recipes.png) |
+| **Quản trị — người dùng**<br>![Admin users](docs/screenshots/12-admin-users.png) | **Quản trị — thực phẩm**<br>![Admin foods](docs/screenshots/13-admin-foods.png) |
+
+> Chức năng AI Vision và Chatbot RAG cần `GOOGLE_API_KEY` còn quota nên không có ảnh trong bộ này.
 
 ---
 
