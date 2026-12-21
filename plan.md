@@ -74,7 +74,7 @@ Môi trường dev:
 - [x] **T4. Thêm file `LICENSE` (MIT)**
   - README đang ghi MIT nhưng thiếu file.
 
-- [~] **T5. Thử clone sạch và chạy từ đầu** — chạy cuối cùng, trước khi viết README bản cuối
+- [x] **T5. Thử clone sạch và chạy từ đầu** — đã clone từ GitHub, `docker compose up --build`, admin đăng nhập, đăng ký người dùng mới, seed 695 thực phẩm / 315 công thức, frontend `npm ci` + lint + 36 test + build đều chạy. Phát hiện và sửa 2 lỗi: `entrypoint.sh` bị CRLF khi clone trên Windows (thêm `.gitattributes`), 1 thực phẩm seed chưa được duyệt (694/695 hiển thị).
   - `git clone` vào thư mục mới, `cp .env.example .env`, điền `GOOGLE_API_KEY`, `docker compose up -d --build`.
   - Xong khi: DB tự seed, đăng nhập admin được, chat và vision gọi được AI service.
 
