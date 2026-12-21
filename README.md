@@ -274,7 +274,6 @@ Các nhóm test chính: xác thực và xoay vòng token, cô lập dữ liệu 
 - Token lưu trong `localStorage`: thuận tiện cho đồ án nhưng có rủi ro XSS; production nên chuyển refresh token sang cookie `HttpOnly`.
 - Tính năng AI cần `GOOGLE_API_KEY` hợp lệ và còn quota. **Độ chính xác nhận diện của Vision chưa được đo** và phụ thuộc model Gemini đang dùng.
 - Dự án dùng SDK `google-generativeai`, Google đã ngừng phát triển SDK này (vẫn chạy được); chưa chuyển sang `google-genai`.
-- Một API key Gemini từng bị lộ trong lịch sử git ở giai đoạn đầu; key đã được thu hồi. Nếu fork repo, hãy dùng key riêng và không commit `.env`.
 - Nước uống tính theo ngày UTC, chưa theo múi giờ người dùng.
 - Thông tin dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y khoa.
 
