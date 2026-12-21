@@ -41,8 +41,15 @@ export default {
             fontFamily: {
                 sans: ['"Be Vietnam Pro"', 'Inter', 'sans-serif'],
             },
+            keyframes: {
+                fadeIn: { from: { opacity: '0', transform: 'translateY(6px)' }, to: { opacity: '1', transform: 'none' } },
+                pop: { '0%': { transform: 'scale(0.9)', opacity: '0' }, '60%': { transform: 'scale(1.05)' }, '100%': { transform: 'scale(1)', opacity: '1' } },
+            },
             animation: {
                 'spin-slow': 'spin 3s linear infinite',
+                fadeIn: 'fadeIn 0.35s ease-out both',
+                'fade-in': 'fadeIn 0.25s ease-out both',
+                pop: 'pop 0.5s ease-out both',
             },
         },
     },

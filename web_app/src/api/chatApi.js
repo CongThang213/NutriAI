@@ -54,3 +54,24 @@ export const getChatRemindersApi = async () => {
 };
 
 export { getApiErrorMessage };
+
+/**
+ * Today's water intake summary.
+ *
+ * @returns {Promise<Object>} { total_water_ml, daily_target_ml, completion_percent, remaining_ml, ... }
+ */
+export const getWaterSummaryApi = async () => {
+  const response = await authClient.get('/api/v1/chat/water-summary');
+  return response.data;
+};
+
+/**
+ * Log a water intake.
+ *
+ * @param {number} amountMl
+ * @returns {Promise<Object>} { total_water_ml, daily_target_ml, remaining_ml, message }
+ */
+export const addWaterLogApi = async (amountMl) => {
+  const response = await authClient.post('/api/v1/chat/water-log', { amount_ml: amountMl });
+  return response.data;
+};
