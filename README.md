@@ -266,15 +266,9 @@ Các nhóm test chính: xác thực và xoay vòng token, cô lập dữ liệu 
 
 ## Nhóm phát triển
 
-Dự án do 3 người thực hiện, mỗi người một mảng, làm trên các nhánh riêng (`feature/backend-setup`, `feature/web-setup`, `feature/mobile-setup`):
+NutriAI bắt đầu là đồ án tốt nghiệp của nhóm 3 người, chia theo mảng: backend, giao diện web và ứng dụng mobile (các nhánh `feature/backend-setup`, `feature/web-setup`, `feature/mobile-setup` còn trong repo).
 
-| Phần | Người thực hiện |
-|---|---|
-| Backend (API, cơ sở dữ liệu, bảo mật, dịch vụ AI) | CongThang213 |
-| Giao diện web | thành viên 2 |
-| Ứng dụng mobile | thành viên 3 |
-
-Ứng dụng mobile không nằm trong nhánh `main` hiện tại.
+Sau đồ án, **CongThang213** (tác giả backend) tiếp tục phát triển dự án một mình theo hướng full-stack: xây dựng lại giao diện web trên nền backend đã có, hoàn thiện trang quản trị, tích hợp AI Vision và chatbot, viết tài liệu, kiểm thử và CI. Nhánh `main` hiện chỉ gồm backend, AI service và web; ứng dụng mobile không nằm trong `main`.
 
 ---
 
