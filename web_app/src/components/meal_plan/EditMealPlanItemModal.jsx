@@ -58,40 +58,40 @@ const EditMealPlanItemModal = ({ isOpen, onClose, planId, item, onSuccess }) => 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200">
+        <div className="flex items-center justify-between p-5 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-xl text-blue-600 dark:text-blue-400">
+            <div className="p-2 bg-blue-100 rounded-xl text-blue-600">
               <Edit2 className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="text-xl font-bold text-slate-900">
               Chỉnh sửa món ăn
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mx-5 mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-sm">
+          <div className="mx-5 mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
               Bữa ăn
             </label>
             <select
               value={mealType}
               onChange={(e) => setMealType(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none"
             >
               {MEAL_TYPES.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -104,7 +104,7 @@ const EditMealPlanItemModal = ({ isOpen, onClose, planId, item, onSuccess }) => 
           <div className="grid grid-cols-2 gap-3">
             {item.food_id && (
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1">
                   Khẩu phần (gam)
                 </label>
                 <input
@@ -112,12 +112,12 @@ const EditMealPlanItemModal = ({ isOpen, onClose, planId, item, onSuccess }) => 
                   min="1"
                   value={servingSizeG}
                   onChange={(e) => setServingSizeG(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none"
                 />
               </div>
             )}
             <div className={!item.food_id ? 'col-span-2' : ''}>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
                 Số lượng {item.recipe_id ? '(phần)' : '(lần)'}
               </label>
               <input
@@ -126,13 +126,13 @@ const EditMealPlanItemModal = ({ isOpen, onClose, planId, item, onSuccess }) => 
                 min="0.5"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
               Ghi chú
             </label>
             <input
@@ -140,15 +140,15 @@ const EditMealPlanItemModal = ({ isOpen, onClose, planId, item, onSuccess }) => 
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="VD: Không hành..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition"
             >
               Hủy
             </button>

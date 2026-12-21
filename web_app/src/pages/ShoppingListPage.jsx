@@ -270,23 +270,23 @@ const ShoppingListPage = () => {
       {/* Toast Notification */}
       {copyToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl shadow-emerald-900/40 flex items-center gap-2.5 animate-in slide-in-from-bottom-5">
-          <Check className="w-5 h-5 text-white" />
+          <Check className="w-5 h-5 text-slate-800" />
           <span className="text-sm font-medium">Đã sao chép danh sách mua sắm vào bộ nhớ tạm!</span>
         </div>
       )}
 
       {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800/80 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
               <ShoppingCart className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
                 Danh sách Mua sắm (Shopping List)
               </h1>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-500">
                 Tự động tổng hợp và nhóm nguyên liệu cần mua từ Kế hoạch dinh dưỡng
               </p>
             </div>
@@ -298,17 +298,17 @@ const ShoppingListPage = () => {
           <button
             onClick={() => fetchShoppingList(selectedPlanId, true)}
             disabled={isRefreshing || !selectedPlanId}
-            className="px-3.5 py-2 bg-[#141c24] hover:bg-gray-800 border border-gray-800 rounded-xl text-xs font-medium text-gray-300 hover:text-white flex items-center gap-2 transition-colors disabled:opacity-50"
+            className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors disabled:opacity-50"
             title="Làm mới dữ liệu từ kế hoạch"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
             <span>Làm mới</span>
           </button>
 
           <button
             onClick={handleResetChecked}
             disabled={purchasedCount === 0}
-            className="px-3.5 py-2 bg-[#141c24] hover:bg-gray-800 border border-gray-800 rounded-xl text-xs font-medium text-gray-300 hover:text-amber-400 flex items-center gap-2 transition-colors disabled:opacity-40"
+            className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:text-amber-700 flex items-center gap-2 transition-colors disabled:opacity-40"
             title="Đặt lại toàn bộ trạng thái đánh dấu đã mua"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -327,11 +327,11 @@ const ShoppingListPage = () => {
       </div>
 
       {/* Plan Selector Bar */}
-      <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+      <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-emerald-400 shrink-0" />
+          <Calendar className="w-5 h-5 text-emerald-600 shrink-0" />
           <div className="flex-1">
-            <label className="text-[11px] font-semibold tracking-wider uppercase text-gray-400 block mb-1">
+            <label className="text-[11px] font-semibold tracking-wider uppercase text-slate-500 block mb-1">
               Chọn Kế hoạch Dinh dưỡng
             </label>
             <div className="flex items-center gap-3">
@@ -341,7 +341,7 @@ const ShoppingListPage = () => {
                   setSelectedPlanId(e.target.value);
                   setSearchParams({ plan_id: e.target.value });
                 }}
-                className="bg-[#0b1116] border border-gray-700/80 rounded-xl px-3 py-1.5 text-sm font-medium text-white focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer"
+                className="bg-cream border border-slate-200/80 rounded-xl px-3 py-1.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer"
               >
                 {plans.map((p) => (
                   <option key={p.plan_id} value={p.plan_id}>
@@ -356,8 +356,8 @@ const ShoppingListPage = () => {
                 <span
                   className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                     selectedPlanInfo.is_active
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                      : 'bg-gray-800 border-gray-700 text-gray-400'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600'
+                      : 'bg-slate-100 border-slate-200 text-slate-500'
                   }`}
                 >
                   {selectedPlanInfo.is_active ? 'Đang áp dụng' : 'Lưu trữ'}
@@ -369,7 +369,7 @@ const ShoppingListPage = () => {
 
         <Link
           to="/plan"
-          className="text-xs text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1 self-start md:self-center group"
+          className="text-xs text-emerald-600 hover:text-emerald-600 font-medium flex items-center gap-1 self-start md:self-center group"
         >
           <span>Quản lý Kế hoạch</span>
           <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -380,48 +380,48 @@ const ShoppingListPage = () => {
       {selectedPlanId && totalCount > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {/* Card 1: Total */}
-          <div className="bg-[#141c24]/80 border border-gray-800/80 rounded-2xl p-4">
-            <div className="flex items-center justify-between text-gray-400 mb-2">
+          <div className="bg-white/80 border border-slate-200/80 rounded-2xl p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-medium">Tổng nguyên liệu</span>
-              <Layers className="w-4 h-4 text-emerald-400" />
+              <Layers className="w-4 h-4 text-emerald-600" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold text-white">{totalCount}</span>
-              <span className="text-xs text-gray-400">món</span>
+              <span className="text-2xl sm:text-3xl font-bold text-slate-800">{totalCount}</span>
+              <span className="text-xs text-slate-500">món</span>
             </div>
           </div>
 
           {/* Card 2: Purchased */}
-          <div className="bg-[#141c24]/80 border border-gray-800/80 rounded-2xl p-4">
-            <div className="flex items-center justify-between text-gray-400 mb-2">
+          <div className="bg-white/80 border border-slate-200/80 rounded-2xl p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-medium">Đã mua</span>
-              <CheckCircle2 className="w-4 h-4 text-teal-400" />
+              <CheckCircle2 className="w-4 h-4 text-teal-600" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold text-teal-400">{purchasedCount}</span>
-              <span className="text-xs text-gray-400">món</span>
+              <span className="text-2xl sm:text-3xl font-bold text-teal-600">{purchasedCount}</span>
+              <span className="text-xs text-slate-500">món</span>
             </div>
           </div>
 
           {/* Card 3: Pending */}
-          <div className="bg-[#141c24]/80 border border-gray-800/80 rounded-2xl p-4">
-            <div className="flex items-center justify-between text-gray-400 mb-2">
+          <div className="bg-white/80 border border-slate-200/80 rounded-2xl p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-medium">Cần mua thêm</span>
-              <ShoppingBag className="w-4 h-4 text-amber-400" />
+              <ShoppingBag className="w-4 h-4 text-amber-700" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold text-amber-400">{pendingCount}</span>
-              <span className="text-xs text-gray-400">món</span>
+              <span className="text-2xl sm:text-3xl font-bold text-amber-700">{pendingCount}</span>
+              <span className="text-xs text-slate-500">món</span>
             </div>
           </div>
 
           {/* Card 4: Progress */}
-          <div className="bg-[#141c24]/80 border border-gray-800/80 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-gray-400 mb-2">
+          <div className="bg-white/80 border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-medium">Tiến độ mua sắm</span>
-              <span className="text-xs font-bold text-emerald-400">{completionPercent}%</span>
+              <span className="text-xs font-bold text-emerald-600">{completionPercent}%</span>
             </div>
-            <div className="w-full bg-gray-800 rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
               <div
                 className="bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-500"
                 style={{ width: `${completionPercent}%` }}
@@ -433,16 +433,16 @@ const ShoppingListPage = () => {
 
       {/* Filter and Search Controls */}
       {selectedPlanId && totalCount > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#141c24]/50 p-2.5 rounded-2xl border border-gray-800/60">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/50 p-2.5 rounded-2xl border border-slate-200/60">
           {/* Search */}
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm nhanh nguyên liệu..."
-              className="w-full bg-[#0b1116] border border-gray-700/70 rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+              className="w-full bg-cream border border-slate-200/70 rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -452,8 +452,8 @@ const ShoppingListPage = () => {
               onClick={() => setFilterMode('all')}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                 filterMode === 'all'
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
-                  : 'text-gray-400 hover:text-white bg-[#0b1116]'
+                  ? 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 bg-cream'
               }`}
             >
               Tất cả ({totalCount})
@@ -462,8 +462,8 @@ const ShoppingListPage = () => {
               onClick={() => setFilterMode('pending')}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                 filterMode === 'pending'
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold'
-                  : 'text-gray-400 hover:text-white bg-[#0b1116]'
+                  ? 'bg-amber-500/20 text-amber-700 border border-amber-500/30 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 bg-cream'
               }`}
             >
               Cần mua ({pendingCount})
@@ -472,8 +472,8 @@ const ShoppingListPage = () => {
               onClick={() => setFilterMode('purchased')}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                 filterMode === 'purchased'
-                  ? 'bg-teal-500/20 text-teal-400 border border-teal-500/30 font-semibold'
-                  : 'text-gray-400 hover:text-white bg-[#0b1116]'
+                  ? 'bg-teal-500/20 text-teal-600 border border-teal-500/30 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 bg-cream'
               }`}
             >
               Đã mua ({purchasedCount})
@@ -486,13 +486,13 @@ const ShoppingListPage = () => {
       {isLoading && (
         <div className="py-20 flex flex-col items-center justify-center text-center">
           <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-sm text-gray-400">Đang tổng hợp danh sách nguyên liệu từ kế hoạch...</p>
+          <p className="text-sm text-slate-500">Đang tổng hợp danh sách nguyên liệu từ kế hoạch...</p>
         </div>
       )}
 
       {/* Error State */}
       {errorMessage && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-center text-red-400 max-w-lg mx-auto">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-center text-red-600 max-w-lg mx-auto">
           <AlertCircle className="w-8 h-8 mx-auto mb-2" />
           <p className="text-sm font-semibold">{errorMessage}</p>
         </div>
@@ -500,10 +500,10 @@ const ShoppingListPage = () => {
 
       {/* Empty States */}
       {!isLoading && !errorMessage && plans.length === 0 && (
-        <div className="bg-[#141c24]/50 border border-gray-800 rounded-2xl p-12 text-center max-w-md mx-auto">
-          <ShoppingBag className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-white mb-2">Chưa có kế hoạch dinh dưỡng nào</h3>
-          <p className="text-xs text-gray-400 mb-6">
+        <div className="bg-white/50 border border-slate-200 rounded-2xl p-12 text-center max-w-md mx-auto">
+          <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-slate-800 mb-2">Chưa có kế hoạch dinh dưỡng nào</h3>
+          <p className="text-xs text-slate-500 mb-6">
             Hãy tạo kế hoạch thực đơn đầu tiên để NutriAI tự động tính toán danh sách đi chợ cho bạn.
           </p>
           <Link
@@ -517,10 +517,10 @@ const ShoppingListPage = () => {
       )}
 
       {!isLoading && !errorMessage && selectedPlanId && totalCount === 0 && (
-        <div className="bg-[#141c24]/50 border border-gray-800 rounded-2xl p-12 text-center max-w-md mx-auto">
-          <ShoppingBag className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-white mb-2">Kế hoạch này chưa có món ăn nào</h3>
-          <p className="text-xs text-gray-400 mb-6">
+        <div className="bg-white/50 border border-slate-200 rounded-2xl p-12 text-center max-w-md mx-auto">
+          <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-slate-800 mb-2">Kế hoạch này chưa có món ăn nào</h3>
+          <p className="text-xs text-slate-500 mb-6">
             Thêm các món ăn hoặc công thức vào kế hoạch để tự động sinh danh sách nguyên liệu cần mua.
           </p>
           <Link
@@ -535,7 +535,7 @@ const ShoppingListPage = () => {
 
       {/* Main Grouped Shopping List */}
       {!isLoading && !errorMessage && totalCount > 0 && Object.keys(filteredCategories).length === 0 && (
-        <div className="py-12 text-center text-gray-500 text-sm">
+        <div className="py-12 text-center text-slate-500 text-sm">
           Không có nguyên liệu nào khớp với bộ lọc hoặc từ khóa tìm kiếm.
         </div>
       )}
@@ -549,18 +549,18 @@ const ShoppingListPage = () => {
             return (
               <div
                 key={category}
-                className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm hover:border-gray-700/70 transition-all flex flex-col justify-between"
+                className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-slate-200/70 transition-all flex flex-col justify-between"
               >
                 <div>
                   {/* Category Header */}
-                  <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-gray-800/80">
+                  <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-slate-200/80">
                     <div className="flex items-center gap-2.5">
                       <span className="text-xl" role="img" aria-label={category}>
                         {icon}
                       </span>
-                      <h3 className="text-base font-bold text-white tracking-tight">{category}</h3>
+                      <h3 className="text-base font-bold text-slate-800 tracking-tight">{category}</h3>
                     </div>
-                    <span className="text-[11px] font-semibold text-gray-400 bg-[#0b1116] px-2.5 py-1 rounded-lg border border-gray-800">
+                    <span className="text-[11px] font-semibold text-slate-500 bg-cream px-2.5 py-1 rounded-lg border border-slate-200">
                       {catPurchased}/{items.length} đã mua
                     </span>
                   </div>
@@ -576,17 +576,17 @@ const ShoppingListPage = () => {
                           onClick={() => handleToggleItem(item.item_key)}
                           className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-start justify-between gap-3 ${
                             isChecked
-                              ? 'bg-[#0b1116]/60 border-gray-800/60 opacity-60'
-                              : 'bg-[#0b1116] border-gray-700/60 hover:border-emerald-500/50 hover:bg-[#0e161d]'
+                              ? 'bg-cream/60 border-slate-200/60 opacity-60'
+                              : 'bg-cream border-slate-200/60 hover:border-emerald-500/50 hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-start gap-3 flex-1 min-w-0">
                             {/* Checkbox Icon */}
                             <div className="mt-0.5 shrink-0">
                               {isChecked ? (
-                                <CheckCircle2 className="w-5 h-5 text-teal-400" />
+                                <CheckCircle2 className="w-5 h-5 text-teal-600" />
                               ) : (
-                                <Circle className="w-5 h-5 text-gray-500 hover:text-emerald-400 transition-colors" />
+                                <Circle className="w-5 h-5 text-slate-500 hover:text-emerald-600 transition-colors" />
                               )}
                             </div>
 
@@ -594,13 +594,13 @@ const ShoppingListPage = () => {
                             <div className="min-w-0 flex-1">
                               <p
                                 className={`text-sm font-semibold truncate ${
-                                  isChecked ? 'line-through text-gray-500' : 'text-gray-200'
+                                  isChecked ? 'line-through text-slate-500' : 'text-slate-700'
                                 }`}
                               >
                                 {item.name}
                               </p>
                               {item.recipes && item.recipes.length > 0 && (
-                                <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                <p className="text-[11px] text-slate-500 truncate mt-0.5">
                                   Dùng cho: {item.recipes.join(', ')}
                                 </p>
                               )}
@@ -612,8 +612,8 @@ const ShoppingListPage = () => {
                             <span
                               className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
                                 isChecked
-                                  ? 'bg-gray-800/60 text-gray-500'
-                                  : 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-400'
+                                  ? 'bg-slate-100/60 text-slate-500'
+                                  : 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-600'
                               }`}
                             >
                               {item.quantity} {item.unit}

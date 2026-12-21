@@ -82,23 +82,23 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
       />
 
       {/* Modal Dialog */}
-      <div className="relative bg-[#141c24] border border-gray-800 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
+      <div className="relative bg-white border border-slate-200 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-800">
+        <div className="flex items-center justify-between p-5 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center">
               <Edit2 size={16} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white tracking-tight">Chỉnh sửa nhật ký</h2>
-              <p className="text-xs text-gray-400 truncate max-w-[260px] sm:max-w-xs">{item.food_name}</p>
+              <h2 className="text-base font-bold text-slate-800 tracking-tight">Chỉnh sửa nhật ký</h2>
+              <p className="text-xs text-slate-500 truncate max-w-[260px] sm:max-w-xs">{item.food_name}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
             <X size={18} />
           </button>
@@ -107,8 +107,8 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {submitError && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-start gap-2">
-              <AlertCircle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-600 flex items-start gap-2">
+              <AlertCircle size={16} className="text-red-600 flex-shrink-0 mt-0.5" />
               <span>{submitError}</span>
             </div>
           )}
@@ -116,7 +116,7 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
           {/* Portion and Quantity */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Khẩu phần (gam)
               </label>
               <input
@@ -127,13 +127,13 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
                 value={portionGrams}
                 onChange={(e) => setPortionGrams(e.target.value)}
                 required
-                className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
               />
-              <p className="text-[10px] text-gray-500 mt-1">Calo sẽ tự động tính lại theo khối lượng</p>
+              <p className="text-[10px] text-slate-500 mt-1">Calo sẽ tự động tính lại theo khối lượng</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Hệ số số lượng
               </label>
               <div className="flex items-center gap-1.5">
@@ -145,7 +145,7 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
                     className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
                       quantity === q
                         ? 'bg-emerald-500 text-white shadow-sm'
-                        : 'bg-[#0b1116] text-gray-400 border border-gray-800 hover:text-white'
+                        : 'bg-cream text-slate-500 border border-slate-200 hover:text-slate-900'
                     }`}
                   >
                     {q}x
@@ -158,13 +158,13 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
           {/* Meal Type and Time */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Bữa ăn
               </label>
               <select
                 value={mealType}
                 onChange={(e) => setMealType(e.target.value)}
-                className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
               >
                 {mealOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -175,21 +175,21 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Thời gian ăn (HH:MM)
               </label>
               <input
                 type="time"
                 value={mealTime}
                 onChange={(e) => setMealTime(e.target.value)}
-                className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
               Ghi chú
             </label>
             <textarea
@@ -197,17 +197,17 @@ const EditFoodLogModal = ({ isOpen, onClose, item, onSuccess }) => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ghi chú về bữa ăn..."
-              className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl p-3 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors resize-none"
+              className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-colors resize-none"
             />
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-3 border-t border-gray-800 flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
               Hủy bỏ
             </button>

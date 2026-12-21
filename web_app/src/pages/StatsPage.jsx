@@ -246,17 +246,17 @@ const StatsPage = () => {
     <PageTransition>
       <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800/80 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
           <div>
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
                 <BarChart3 className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
                   Thống kê Dinh dưỡng Chuyên sâu
                 </h1>
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-slate-500">
                   Phân tích dữ liệu thực tế từ nhật ký ăn uống và tiến độ mục tiêu của bạn
                 </p>
               </div>
@@ -265,15 +265,15 @@ const StatsPage = () => {
 
           {/* Time range selector and refresh */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex bg-[#141c24] border border-gray-800 rounded-xl p-1">
+            <div className="flex bg-white border border-slate-200 rounded-xl p-1">
               {Object.entries(RANGE_CONFIG).map(([key, config]) => (
                 <button
                   key={key}
                   onClick={() => setTimeRange(key)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     timeRange === key
-                      ? 'bg-emerald-500/20 text-emerald-400 font-semibold shadow-sm'
-                      : 'text-gray-400 hover:text-white'
+                      ? 'bg-emerald-500/20 text-emerald-600 font-semibold shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   {config.label}
@@ -284,10 +284,10 @@ const StatsPage = () => {
             <button
               onClick={loadStats}
               disabled={isLoading}
-              className="px-3.5 py-2 bg-[#141c24] hover:bg-gray-800 border border-gray-800 rounded-xl text-xs font-medium text-gray-300 hover:text-white flex items-center gap-2 transition-colors disabled:opacity-50"
+              className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors disabled:opacity-50"
               title="Tải lại dữ liệu thống kê"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-600' : ''}`} />
               <span>Tải lại</span>
             </button>
           </div>
@@ -295,8 +295,8 @@ const StatsPage = () => {
 
         {/* Error notification */}
         {statsError && (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs font-medium text-amber-300 flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs font-medium text-amber-700 flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
             <span>{statsError}</span>
           </div>
         )}
@@ -316,11 +316,11 @@ const StatsPage = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold shadow-sm'
-                    : 'bg-[#141c24] text-gray-400 hover:text-white border border-gray-800/80'
+                    ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 font-semibold shadow-sm'
+                    : 'bg-white text-slate-500 hover:text-slate-900 border border-slate-200/80'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-gray-400'}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-600' : 'text-slate-500'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -331,7 +331,7 @@ const StatsPage = () => {
         {isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center text-center">
             <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-            <p className="text-sm text-gray-400">Đang tổng hợp dữ liệu thống kê...</p>
+            <p className="text-sm text-slate-500">Đang tổng hợp dữ liệu thống kê...</p>
           </div>
         ) : (
           <>
@@ -344,28 +344,28 @@ const StatsPage = () => {
                     title="Calo trung bình / ngày"
                     value={averageCalories.toLocaleString('vi-VN')}
                     unit="kcal"
-                    icon={<Flame className="w-4 h-4 text-orange-400" />}
+                    icon={<Flame className="w-4 h-4 text-orange-700" />}
                     hint={calorieTarget > 0 ? `Mục tiêu: ${calorieTarget.toLocaleString('vi-VN')} kcal` : 'Chưa thiết lập mục tiêu calo'}
                   />
                   <StatCard
                     title="Độ phủ nhật ký"
                     value={`${daysLogged}/7`}
                     unit="ngày"
-                    icon={<CalendarDays className="w-4 h-4 text-emerald-400" />}
+                    icon={<CalendarDays className="w-4 h-4 text-emerald-600" />}
                     hint="Số ngày đã ghi nhận trong 7 ngày qua"
                   />
                   <StatCard
                     title="Tổng số bữa ăn"
                     value={totalMeals.toLocaleString('vi-VN')}
                     unit="bữa"
-                    icon={<Target className="w-4 h-4 text-teal-400" />}
+                    icon={<Target className="w-4 h-4 text-teal-600" />}
                     hint={`Khoảng thời gian: ${RANGE_CONFIG[timeRange].label}`}
                   />
                   <StatCard
                     title="Biến động cân nặng"
                     value={`${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)}`}
                     unit="kg"
-                    icon={<Scale className="w-4 h-4 text-blue-400" />}
+                    icon={<Scale className="w-4 h-4 text-blue-600" />}
                     hint={statsData.weightProgress?.trend ? `Xu hướng: ${statsData.weightProgress.trend}` : 'Chưa có ghi chép cân nặng'}
                   />
                 </div>
@@ -373,13 +373,13 @@ const StatsPage = () => {
                 {/* Charts Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   {/* Calorie Trend Bar Chart */}
-                  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 lg:col-span-2 shadow-sm">
+                  <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 lg:col-span-2 shadow-sm">
                     <div className="flex items-center justify-between mb-4">
                       <div>
-                        <h3 className="text-base font-bold text-white">Năng lượng nạp vào theo ngày</h3>
-                        <p className="text-xs text-gray-400">So sánh calo thực tế với mục tiêu hàng ngày</p>
+                        <h3 className="text-base font-bold text-slate-800">Năng lượng nạp vào theo ngày</h3>
+                        <p className="text-xs text-slate-500">So sánh calo thực tế với mục tiêu hàng ngày</p>
                       </div>
-                      <div className="flex items-center gap-3 text-xs text-gray-400">
+                      <div className="flex items-center gap-3 text-xs text-slate-500">
                         <span className="flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                           Chuẩn mục tiêu
@@ -419,10 +419,10 @@ const StatsPage = () => {
                   </div>
 
                   {/* Macro Ratio Pie Chart */}
-                  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                  <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-white mb-1">Tỷ lệ Đa lượng chất (Hôm nay)</h3>
-                      <p className="text-xs text-gray-400 mb-4">Cân đối Đạm, Tinh bột và Chất béo</p>
+                      <h3 className="text-base font-bold text-slate-800 mb-1">Tỷ lệ Đa lượng chất (Hôm nay)</h3>
+                      <p className="text-xs text-slate-500 mb-4">Cân đối Đạm, Tinh bột và Chất béo</p>
 
                       {macroPieData.length === 0 ? (
                         <EmptyState message="Hôm nay chưa có dữ liệu dinh dưỡng." />
@@ -455,12 +455,12 @@ const StatsPage = () => {
                           <div className="space-y-2 mt-2">
                             {macroPieData.map((item) => (
                               <div key={item.key} className="flex items-center justify-between text-xs">
-                                <span className="inline-flex items-center gap-2 text-gray-300">
+                                <span className="inline-flex items-center gap-2 text-slate-600">
                                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MACRO_COLORS[item.key] }} />
                                   {item.name}
                                 </span>
-                                <span className="font-semibold text-white">
-                                  {item.percent.toFixed(1)}% <span className="text-gray-400 font-normal">({item.grams.toFixed(1)}g)</span>
+                                <span className="font-semibold text-slate-800">
+                                  {item.percent.toFixed(1)}% <span className="text-slate-500 font-normal">({item.grams.toFixed(1)}g)</span>
                                 </span>
                               </div>
                             ))}
@@ -472,24 +472,24 @@ const StatsPage = () => {
                 </div>
 
                 {/* Meal Patterns Breakdown */}
-                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
-                  <h3 className="text-base font-bold text-white mb-1">Phân bố Bữa ăn</h3>
-                  <p className="text-xs text-gray-400 mb-4">Tần suất và năng lượng trung bình từng bữa trong chu kỳ</p>
+                <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-800 mb-1">Phân bố Bữa ăn</h3>
+                  <p className="text-xs text-slate-500 mb-4">Tần suất và năng lượng trung bình từng bữa trong chu kỳ</p>
 
                   {mealPatternData.length === 0 ? (
                     <EmptyState message="Chưa có dữ liệu phân bố bữa ăn." />
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {mealPatternData.map((meal) => (
-                        <div key={meal.mealType} className="bg-[#0b1116] border border-gray-800 rounded-xl p-3.5">
+                        <div key={meal.mealType} className="bg-cream border border-slate-200 rounded-xl p-3.5">
                           <div className="flex items-center justify-between text-xs mb-1">
-                            <span className="font-semibold text-white">{meal.label}</span>
-                            <span className="text-emerald-400 font-bold">{meal.percentage.toFixed(0)}%</span>
+                            <span className="font-semibold text-slate-800">{meal.label}</span>
+                            <span className="text-emerald-600 font-bold">{meal.percentage.toFixed(0)}%</span>
                           </div>
-                          <div className="text-[11px] text-gray-400 mb-2">
+                          <div className="text-[11px] text-slate-500 mb-2">
                             {meal.count} lần ghi • ~{meal.avgCalories.toFixed(0)} kcal/bữa
                           </div>
-                          <div className="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                             <div
                               className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
                               style={{ width: `${Math.min(100, meal.percentage)}%` }}
@@ -507,16 +507,16 @@ const StatsPage = () => {
             {activeTab === 'nutrition' && (
               <div className="space-y-6">
                 {/* Macro Line Chart */}
-                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
+                <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h3 className="text-base font-bold text-white">Xu hướng Đa lượng chất theo ngày</h3>
-                      <p className="text-xs text-gray-400">Số gram Protein, Carbs, Fat được ghi nhận mỗi ngày</p>
+                      <h3 className="text-base font-bold text-slate-800">Xu hướng Đa lượng chất theo ngày</h3>
+                      <p className="text-xs text-slate-500">Số gram Protein, Carbs, Fat được ghi nhận mỗi ngày</p>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="flex items-center gap-1 text-emerald-400">● Protein (Đạm)</span>
-                      <span className="flex items-center gap-1 text-sky-400">● Carbs (Tinh bột)</span>
-                      <span className="flex items-center gap-1 text-amber-400">● Fat (Chất béo)</span>
+                      <span className="flex items-center gap-1 text-emerald-600">● Protein (Đạm)</span>
+                      <span className="flex items-center gap-1 text-sky-600">● Carbs (Tinh bột)</span>
+                      <span className="flex items-center gap-1 text-amber-700">● Fat (Chất béo)</span>
                     </div>
                   </div>
 
@@ -540,9 +540,9 @@ const StatsPage = () => {
                 </div>
 
                 {/* Nutrition Data Table */}
-                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
-                  <h3 className="text-base font-bold text-white mb-1">Bảng tổng hợp Nhật ký Dinh dưỡng</h3>
-                  <p className="text-xs text-gray-400 mb-4">Chi tiết từng ngày được ghi nhận trong chu kỳ</p>
+                <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-800 mb-1">Bảng tổng hợp Nhật ký Dinh dưỡng</h3>
+                  <p className="text-xs text-slate-500 mb-4">Chi tiết từng ngày được ghi nhận trong chu kỳ</p>
 
                   {nutritionTrendData.length === 0 ? (
                     <EmptyState message="Không có dòng dữ liệu để hiển thị." />
@@ -550,7 +550,7 @@ const StatsPage = () => {
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs text-left">
                         <thead>
-                          <tr className="border-b border-gray-800 text-gray-400 font-semibold uppercase tracking-wider text-[11px]">
+                          <tr className="border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                             <th className="pb-3">Ngày</th>
                             <th className="pb-3">Calo (kcal)</th>
                             <th className="pb-3">Protein (g)</th>
@@ -559,15 +559,15 @@ const StatsPage = () => {
                             <th className="pb-3 text-right">Số bữa</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-800/60">
+                        <tbody className="divide-y divide-slate-200/60">
                           {nutritionTrendData.map((item) => (
-                            <tr key={`${item.date}-${item.calories}`} className="hover:bg-gray-800/30 transition-colors">
-                              <td className="py-3 font-semibold text-white">{item.date}</td>
-                              <td className="py-3 font-bold text-emerald-400">{item.calories.toFixed(0)}</td>
-                              <td className="py-3 text-gray-200">{item.protein.toFixed(1)}</td>
-                              <td className="py-3 text-gray-200">{item.carbs.toFixed(1)}</td>
-                              <td className="py-3 text-gray-200">{item.fat.toFixed(1)}</td>
-                              <td className="py-3 text-right text-gray-400">{item.meals}</td>
+                            <tr key={`${item.date}-${item.calories}`} className="hover:bg-slate-100/30 transition-colors">
+                              <td className="py-3 font-semibold text-slate-800">{item.date}</td>
+                              <td className="py-3 font-bold text-emerald-600">{item.calories.toFixed(0)}</td>
+                              <td className="py-3 text-slate-700">{item.protein.toFixed(1)}</td>
+                              <td className="py-3 text-slate-700">{item.carbs.toFixed(1)}</td>
+                              <td className="py-3 text-slate-700">{item.fat.toFixed(1)}</td>
+                              <td className="py-3 text-right text-slate-500">{item.meals}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -586,29 +586,29 @@ const StatsPage = () => {
                     title="Tiến độ Hoàn thành Mục tiêu"
                     value={`${goalProgressPercent.toFixed(1)}`}
                     unit="%"
-                    icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}
+                    icon={<TrendingUp className="w-4 h-4 text-emerald-600" />}
                     hint={statsData.goalProgress?.status ? `Trạng thái: ${statsData.goalProgress.status === 'on_track' ? 'Đang đúng hướng' : 'Cần cố gắng thêm'}` : 'Chưa có mục tiêu'}
                   />
                   <StatCard
                     title="Cân nặng Hiện tại"
                     value={statsData.goalProgress?.current_weight ? Number(statsData.goalProgress.current_weight).toFixed(1) : '--'}
                     unit="kg"
-                    icon={<Scale className="w-4 h-4 text-blue-400" />}
+                    icon={<Scale className="w-4 h-4 text-blue-600" />}
                     hint={statsData.goalProgress?.target_weight ? `Mục tiêu: ${Number(statsData.goalProgress.target_weight).toFixed(1)} kg` : 'Chưa đặt mục tiêu cân nặng'}
                   />
                   <StatCard
                     title="Đạt chuẩn Năng lượng Calo"
                     value={`${Number.isFinite(calorieCoveragePercent) ? calorieCoveragePercent : 0}`}
                     unit="%"
-                    icon={<Flame className="w-4 h-4 text-orange-400" />}
+                    icon={<Flame className="w-4 h-4 text-orange-700" />}
                     hint={calorieTarget > 0 ? `${averageCalories.toFixed(0)} / ${calorieTarget} kcal mục tiêu` : 'Chưa có thông số calo mục tiêu'}
                   />
                 </div>
 
                 {/* Weight History Line Chart */}
-                <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-5 shadow-sm">
-                  <h3 className="text-base font-bold text-white mb-1">Lịch sử Biến động Cân nặng</h3>
-                  <p className="text-xs text-gray-400 mb-4">Theo dõi dữ liệu thực tế từ các lần ghi cân nặng</p>
+                <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-800 mb-1">Lịch sử Biến động Cân nặng</h3>
+                  <p className="text-xs text-slate-500 mb-4">Theo dõi dữ liệu thực tế từ các lần ghi cân nặng</p>
 
                   {weightHistoryData.length === 0 ? (
                     <EmptyState message="Chưa có bản ghi cân nặng nào trong hệ thống." />
@@ -639,25 +639,25 @@ const StatsPage = () => {
 };
 
 const StatCard = ({ title, value, unit, icon, hint }) => (
-  <div className="bg-[#141c24]/90 border border-gray-800/80 rounded-2xl p-4 shadow-sm hover:border-gray-700/70 transition-all flex flex-col justify-between">
-    <div className="flex items-center justify-between text-gray-400 mb-2">
+  <div className="bg-white/90 border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:border-slate-200/70 transition-all flex flex-col justify-between">
+    <div className="flex items-center justify-between text-slate-500 mb-2">
       <span className="text-xs font-medium">{title}</span>
-      <div className="w-8 h-8 rounded-xl bg-[#0b1116] border border-gray-800 flex items-center justify-center">
+      <div className="w-8 h-8 rounded-xl bg-cream border border-slate-200 flex items-center justify-center">
         {icon}
       </div>
     </div>
     <div>
       <div className="flex items-baseline gap-1.5">
-        <span className="text-2xl sm:text-3xl font-bold text-white">{value}</span>
-        <span className="text-xs font-medium text-gray-400">{unit}</span>
+        <span className="text-2xl sm:text-3xl font-bold text-slate-800">{value}</span>
+        <span className="text-xs font-medium text-slate-500">{unit}</span>
       </div>
-      <p className="text-[11px] text-gray-500 mt-1.5 truncate">{hint}</p>
+      <p className="text-[11px] text-slate-500 mt-1.5 truncate">{hint}</p>
     </div>
   </div>
 );
 
 const EmptyState = ({ message }) => (
-  <div className="bg-[#0b1116]/60 border border-gray-800/60 rounded-xl px-4 py-12 text-center text-xs text-gray-500">
+  <div className="bg-cream/60 border border-slate-200/60 rounded-xl px-4 py-12 text-center text-xs text-slate-500">
     {message}
   </div>
 );

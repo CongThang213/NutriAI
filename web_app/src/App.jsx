@@ -73,7 +73,7 @@ const AppContent = () => {
   }
 
   return (
-    <div className="bg-[#0b1116] min-h-screen font-sans overflow-x-hidden">
+    <div className="bg-cream min-h-screen font-sans overflow-x-hidden">
       <AnimatedRoutes />
     </div>
   );

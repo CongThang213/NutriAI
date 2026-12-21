@@ -141,23 +141,23 @@ const FoodLogPage = () => {
       <div className="space-y-6 sm:space-y-8 animate-fadeIn max-w-6xl mx-auto pb-16">
         {/* Toast Notification Banner */}
         {toastMessage && (
-          <div className="fixed top-20 right-4 sm:right-8 z-50 p-4 bg-emerald-500/15 border border-emerald-500/30 backdrop-blur-md rounded-2xl shadow-xl flex items-center gap-3 text-emerald-300 text-xs sm:text-sm font-semibold animate-slideDown">
-            <CheckCircle2 size={18} className="text-emerald-400 flex-shrink-0" />
+          <div className="fixed top-20 right-4 sm:right-8 z-50 p-4 bg-emerald-500/15 border border-emerald-500/30 backdrop-blur-md rounded-2xl shadow-xl flex items-center gap-3 text-emerald-600 text-xs sm:text-sm font-semibold animate-slideDown">
+            <CheckCircle2 size={18} className="text-emerald-600 flex-shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
 
         {/* Page Header Banner */}
-        <div className="p-6 sm:p-8 bg-[#141c24]/90 border border-gray-800/90 rounded-3xl backdrop-blur-sm shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="p-6 sm:p-8 bg-white/90 border border-slate-200/90 rounded-3xl backdrop-blur-sm shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
               <BookOpen size={14} />
               <span>Sổ tay Dinh dưỡng Cá nhân</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
               Nhật ký Dinh dưỡng
             </h1>
-            <p className="text-xs sm:text-sm text-gray-400 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
               Theo dõi bữa ăn hàng ngày, kiểm soát calo và định lượng chất đạm, tinh bột, chất béo theo mục tiêu sức khỏe của bạn.
             </p>
           </div>
@@ -177,15 +177,15 @@ const FoodLogPage = () => {
 
         {/* Error Alert with Retry */}
         {pageError && (
-          <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-red-300 text-xs sm:text-sm">
+          <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-red-600 text-xs sm:text-sm">
             <div className="flex items-center gap-2.5">
-              <AlertCircle size={18} className="text-red-400 flex-shrink-0" />
+              <AlertCircle size={18} className="text-red-600 flex-shrink-0" />
               <span>{pageError}</span>
             </div>
             <button
               type="button"
               onClick={() => loadDiaryData(selectedDate)}
-              className="px-3.5 py-1.5 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 rounded-xl text-xs font-semibold text-white transition-colors self-start sm:self-auto"
+              className="px-3.5 py-1.5 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 rounded-xl text-xs font-semibold text-slate-800 transition-colors self-start sm:self-auto"
             >
               Thử lại
             </button>
@@ -208,12 +208,12 @@ const FoodLogPage = () => {
 
         {/* 3. Empty Entire Day Notice */}
         {!isLoading && totalLogsCount === 0 && (
-          <div className="p-8 rounded-3xl border border-dashed border-gray-800 bg-[#141c24]/50 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
+          <div className="p-8 rounded-3xl border border-dashed border-slate-200 bg-white/50 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 mx-auto flex items-center justify-center">
               <Sparkles size={24} />
             </div>
-            <h3 className="text-base font-bold text-white">Chưa có món ăn nào được ghi lại</h3>
-            <p className="text-xs text-gray-400 max-w-md mx-auto">
+            <h3 className="text-base font-bold text-slate-800">Chưa có món ăn nào được ghi lại</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
               Bạn chưa ghi nhận bữa ăn nào cho ngày này. Hãy bấm nút dưới đây để tìm kiếm thực phẩm và bắt đầu theo dõi dinh dưỡng.
             </p>
             <button

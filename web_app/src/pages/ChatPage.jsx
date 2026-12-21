@@ -191,22 +191,22 @@ const ChatPage = () => {
     <PageTransition>
       <div className="max-w-7xl mx-auto space-y-6 pb-12 animate-fadeIn">
         {/* Top Header */}
-        <div className="bg-[#141c24]/90 border border-gray-800/90 rounded-3xl p-6 shadow-xl backdrop-blur-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="bg-white/90 border border-slate-200/90 rounded-3xl p-6 shadow-xl backdrop-blur-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
               <Bot size={26} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
                   Trợ lý Dinh dưỡng AI
                 </h1>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   RAG Trực tuyến
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Tư vấn thực đơn khoa học, calo và dinh dưỡng dựa trên kho kiến thức chuẩn y khoa
               </p>
             </div>
@@ -216,7 +216,7 @@ const ChatPage = () => {
             <button
               type="button"
               onClick={handleStartNewSession}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0b1116] hover:bg-gray-800 text-gray-300 hover:text-white border border-gray-800 transition-all shadow-sm"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-cream hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-all shadow-sm"
               title="Xóa phiên hiện tại và bắt đầu hội thoại mới"
             >
               <RefreshCw size={14} className={isSending ? 'animate-spin' : ''} />
@@ -228,26 +228,26 @@ const ChatPage = () => {
         {/* Main Grid: Chat Conversation + Knowledge Sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Main Chat Box (8 cols) */}
-          <div className="lg:col-span-8 flex flex-col bg-[#141c24] border border-gray-800 rounded-3xl shadow-xl overflow-hidden h-[680px]">
+          <div className="lg:col-span-8 flex flex-col bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden h-[680px]">
             {/* Conversation Messages Container */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 custom-scrollbar">
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-6">
-                  <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                  <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600">
                     <Sparkles size={32} />
                   </div>
                   <div className="max-w-md space-y-2">
-                    <h3 className="text-base font-bold text-white">
+                    <h3 className="text-base font-bold text-slate-800">
                       Xin chào! Tôi có thể giúp gì cho chế độ ăn của bạn hôm nay?
                     </h3>
-                    <p className="text-xs text-gray-400 leading-relaxed">
+                    <p className="text-xs text-slate-500 leading-relaxed">
                       Đặt câu hỏi về lượng calo của các món ăn Việt Nam, lời khuyên giảm cân an toàn, hoặc nhu cầu đạm theo mục tiêu thể hình.
                     </p>
                   </div>
 
                   {/* Suggestion Chips */}
                   <div className="w-full max-w-lg space-y-2 pt-2">
-                    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider text-left">
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-left">
                       Câu hỏi gợi ý:
                     </p>
                     <div className="flex flex-col gap-2">
@@ -256,10 +256,10 @@ const ChatPage = () => {
                           key={idx}
                           type="button"
                           onClick={() => handleQuickPromptClick(prompt)}
-                          className="flex items-center justify-between p-3 rounded-2xl bg-[#0b1116]/80 hover:bg-gray-800/80 border border-gray-800/80 text-left text-xs text-gray-300 hover:text-white transition-all group shadow-sm"
+                          className="flex items-center justify-between p-3 rounded-2xl bg-cream/80 hover:bg-slate-100/80 border border-slate-200/80 text-left text-xs text-slate-600 hover:text-slate-900 transition-all group shadow-sm"
                         >
                           <span>{prompt}</span>
-                          <ChevronRight size={14} className="text-gray-500 group-hover:text-emerald-400 transition-colors" />
+                          <ChevronRight size={14} className="text-slate-500 group-hover:text-emerald-600 transition-colors" />
                         </button>
                       ))}
                     </div>
@@ -283,7 +283,7 @@ const ChatPage = () => {
                       className={`max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 shadow-sm space-y-3 ${
                         msg.sender === 'user'
                           ? 'bg-emerald-600 text-white rounded-tr-none'
-                          : 'bg-[#0b1116] border border-gray-800/90 text-gray-200 rounded-tl-none'
+                          : 'bg-cream border border-slate-200/90 text-slate-700 rounded-tl-none'
                       }`}
                     >
                       <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words">
@@ -292,8 +292,8 @@ const ChatPage = () => {
 
                       {/* Bot Message Sources / Citations */}
                       {msg.sender === 'bot' && msg.sources && msg.sources.length > 0 && (
-                        <div className="pt-2 border-t border-gray-800/80 space-y-1.5">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                        <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
                             <BookOpen size={12} />
                             <span>Tài liệu tham chiếu (RAG Knowledge):</span>
                           </div>
@@ -301,12 +301,12 @@ const ChatPage = () => {
                             {msg.sources.map((src, i) => (
                               <span
                                 key={i}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] bg-gray-800/80 text-gray-300 border border-gray-700/60"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] bg-slate-100/80 text-slate-600 border border-slate-200/60"
                                 title={`Độ tương quan: ${Math.round((src.relevance_score || 0) * 100)}%`}
                               >
                                 <span>{src.title}</span>
                                 {src.relevance_score && (
-                                  <span className="text-emerald-400 font-bold">
+                                  <span className="text-emerald-600 font-bold">
                                     {Math.round(src.relevance_score * 100)}%
                                   </span>
                                 )}
@@ -317,18 +317,18 @@ const ChatPage = () => {
                       )}
 
                       {/* Footer Info: Processing time & tags */}
-                      <div className="flex items-center justify-between text-[10px] text-gray-400 pt-1">
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1">
                         <div className="flex items-center gap-2">
                           {msg.processingTimeMs != null && (
-                            <span className="inline-flex items-center gap-1 text-gray-400">
-                              <Zap size={10} className="text-amber-400" />
+                            <span className="inline-flex items-center gap-1 text-slate-500">
+                              <Zap size={10} className="text-amber-700" />
                               {msg.processingTimeMs}ms
                             </span>
                           )}
                           {msg.keywords && msg.keywords.length > 0 && (
                             <div className="hidden sm:flex items-center gap-1">
                               {msg.keywords.slice(0, 3).map((kw, i) => (
-                                <span key={i} className="text-gray-400">
+                                <span key={i} className="text-slate-500">
                                   #{kw}
                                 </span>
                               ))}
@@ -347,7 +347,7 @@ const ChatPage = () => {
                     </div>
 
                     {msg.sender === 'user' && (
-                      <div className="w-8 h-8 rounded-xl bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-300 shrink-0 mt-0.5">
+                      <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 mt-0.5">
                         <User size={16} />
                       </div>
                     )}
@@ -361,7 +361,7 @@ const ChatPage = () => {
                   <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shrink-0 mt-0.5">
                     <Bot size={16} />
                   </div>
-                  <div className="bg-[#0b1116] border border-gray-800 rounded-2xl rounded-tl-none p-4 shadow-sm flex items-center gap-2 text-xs text-gray-400">
+                  <div className="bg-cream border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm flex items-center gap-2 text-xs text-slate-500">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '0ms' }} />
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '150ms' }} />
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '300ms' }} />
@@ -375,7 +375,7 @@ const ChatPage = () => {
 
             {/* Error Banner */}
             {errorMessage && (
-              <div className="px-4 py-2.5 bg-rose-500/10 border-t border-rose-500/20 text-rose-400 text-xs flex items-center justify-between">
+              <div className="px-4 py-2.5 bg-rose-500/10 border-t border-rose-500/20 text-rose-600 text-xs flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <AlertCircle size={14} />
                   <span>{errorMessage}</span>
@@ -383,7 +383,7 @@ const ChatPage = () => {
                 <button
                   type="button"
                   onClick={() => setErrorMessage(null)}
-                  className="text-rose-400 hover:text-white"
+                  className="text-rose-600 hover:text-slate-900"
                 >
                   ✕
                 </button>
@@ -391,15 +391,15 @@ const ChatPage = () => {
             )}
 
             {/* Quick Suggestion Pills */}
-            <div className="px-4 py-2 bg-[#0b1116]/60 border-t border-gray-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
-              <span className="text-[10px] font-semibold text-gray-400 shrink-0">Gợi ý:</span>
+            <div className="px-4 py-2 bg-cream/60 border-t border-slate-200/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <span className="text-[10px] font-semibold text-slate-500 shrink-0">Gợi ý:</span>
               {QUICK_PROMPTS.slice(0, 3).map((prompt, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleQuickPromptClick(prompt)}
                   disabled={isSending}
-                  className="px-2.5 py-1 rounded-lg text-[11px] bg-gray-800/70 hover:bg-gray-800 text-gray-300 hover:text-white shrink-0 border border-gray-700/50 transition-colors disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100/70 hover:bg-slate-100 text-slate-600 hover:text-slate-900 shrink-0 border border-slate-200/50 transition-colors disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -407,7 +407,7 @@ const ChatPage = () => {
             </div>
 
             {/* Input Form */}
-            <div className="p-4 bg-[#0b1116] border-t border-gray-800">
+            <div className="p-4 bg-cream border-t border-slate-200">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -423,7 +423,7 @@ const ChatPage = () => {
                   onKeyDown={handleKeyDown}
                   placeholder="Hỏi về món ăn, calo, protein, hoặc chế độ giảm cân..."
                   disabled={isSending}
-                  className="flex-1 bg-[#141c24] border border-gray-800 focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 rounded-2xl px-4 py-3 text-xs sm:text-sm text-white placeholder-gray-500 outline-none transition-all disabled:opacity-60"
+                  className="flex-1 bg-white border border-slate-200 focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-800 placeholder-slate-400 outline-none transition-all disabled:opacity-60"
                 />
 
                 <button
@@ -445,42 +445,42 @@ const ChatPage = () => {
           {/* Right Sidebar: Context, History & Keywords (4 cols) */}
           <div className="lg:col-span-4 space-y-6">
             {/* System Status Card */}
-            <div className="bg-[#141c24] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-800">
-                <span className="text-xs font-bold text-white flex items-center gap-2">
-                  <Zap size={14} className="text-amber-400" />
+            <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-2">
+                  <Zap size={14} className="text-amber-700" />
                   Hạ tầng AI Dinh dưỡng
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                   {healthStatus?.status === 'healthy' ? 'Hoạt động tốt' : 'Sẵn sàng'}
                 </span>
               </div>
 
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between text-gray-400">
+                <div className="flex items-center justify-between text-slate-500">
                   <span>Mô hình Sinh câu trả lời:</span>
-                  <span className="font-semibold text-gray-200">Gemini / NutriAI RAG</span>
+                  <span className="font-semibold text-slate-700">Gemini / NutriAI RAG</span>
                 </div>
-                <div className="flex items-center justify-between text-gray-400">
+                <div className="flex items-center justify-between text-slate-500">
                   <span>Vector Database:</span>
-                  <span className="font-semibold text-gray-200">Qdrant (Cosine 384D)</span>
+                  <span className="font-semibold text-slate-700">Qdrant (Cosine 384D)</span>
                 </div>
-                <div className="flex items-center justify-between text-gray-400">
+                <div className="flex items-center justify-between text-slate-500">
                   <span>Dữ liệu vector hóa:</span>
-                  <span className="font-semibold text-emerald-400">933 thực phẩm &amp; tài liệu</span>
+                  <span className="font-semibold text-emerald-600">933 thực phẩm &amp; tài liệu</span>
                 </div>
-                <div className="flex items-center justify-between text-gray-400">
+                <div className="flex items-center justify-between text-slate-500">
                   <span>Cá nhân hóa mục tiêu:</span>
-                  <span className="font-semibold text-gray-200">Bật (Tự động đồng bộ)</span>
+                  <span className="font-semibold text-slate-700">Bật (Tự động đồng bộ)</span>
                 </div>
               </div>
             </div>
 
             {/* Keyword Cloud Card */}
             {keywords.length > 0 && (
-              <div className="bg-[#141c24] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3">
-                <h3 className="text-xs font-bold text-white flex items-center gap-2">
-                  <Tag size={14} className="text-emerald-400" />
+              <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
+                  <Tag size={14} className="text-emerald-600" />
                   Từ khóa bạn quan tâm
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -489,11 +489,11 @@ const ChatPage = () => {
                       key={idx}
                       type="button"
                       onClick={() => handleSendMessage(`Cho tôi biết thêm về ${kw.keyword || kw}`)}
-                      className="px-2.5 py-1 rounded-xl text-[11px] bg-[#0b1116] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-800 hover:border-emerald-500/30 transition-all flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-xl text-[11px] bg-cream hover:bg-emerald-500/20 text-slate-600 hover:text-emerald-600 border border-slate-200 hover:border-emerald-500/30 transition-all flex items-center gap-1"
                     >
                       <span>#{kw.keyword || kw}</span>
                       {kw.count && (
-                        <span className="text-[10px] text-gray-400 font-bold">
+                        <span className="text-[10px] text-slate-500 font-bold">
                           ({kw.count})
                         </span>
                       )}
@@ -504,21 +504,21 @@ const ChatPage = () => {
             )}
 
             {/* Recent History Card */}
-            <div className="bg-[#141c24] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3">
+            <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-white flex items-center gap-2">
-                  <MessageSquare size={14} className="text-blue-400" />
+                <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
+                  <MessageSquare size={14} className="text-blue-600" />
                   Lịch sử hội thoại gần đây
                 </h3>
                 {recentHistory.length > 0 && (
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-slate-500">
                     {recentHistory.length} câu hỏi
                   </span>
                 )}
               </div>
 
               {recentHistory.length === 0 ? (
-                <div className="p-4 text-center text-xs text-gray-400 bg-[#0b1116]/60 rounded-2xl border border-gray-800/60">
+                <div className="p-4 text-center text-xs text-slate-500 bg-cream/60 rounded-2xl border border-slate-200/60">
                   Chưa có lịch sử câu hỏi nào.
                 </div>
               ) : (
@@ -528,12 +528,12 @@ const ChatPage = () => {
                       key={item.history_id}
                       type="button"
                       onClick={() => handleSendMessage(item.message)}
-                      className="w-full text-left p-2.5 rounded-xl bg-[#0b1116]/70 hover:bg-gray-800/80 border border-gray-800/70 text-xs text-gray-300 hover:text-white transition-all space-y-1 block group"
+                      className="w-full text-left p-2.5 rounded-xl bg-cream/70 hover:bg-slate-100/80 border border-slate-200/70 text-xs text-slate-600 hover:text-slate-900 transition-all space-y-1 block group"
                     >
-                      <div className="font-medium truncate group-hover:text-emerald-400">
+                      <div className="font-medium truncate group-hover:text-emerald-600">
                         {item.message}
                       </div>
-                      <div className="text-[10px] text-gray-400 flex items-center justify-between">
+                      <div className="text-[10px] text-slate-500 flex items-center justify-between">
                         <span className="truncate max-w-[160px]">{item.response}</span>
                         {item.created_at && (
                           <span className="shrink-0 text-[9px]">

@@ -163,32 +163,32 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
       />
 
       {/* Modal */}
-      <div className="relative bg-dark-800 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden border border-dark-700 shadow-2xl">
+      <div className="relative bg-slate-50 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden border border-slate-200 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-dark-700">
+        <div className="flex items-center justify-between p-4 border-b border-slate-200">
           <div>
-            <h2 className="text-xl font-bold text-white">Thêm món ăn</h2>
-            <p className="text-sm text-gray-400">Bữa {mealType === 'breakfast' ? 'sáng' : mealType === 'lunch' ? 'trưa' : 'tối'}</p>
+            <h2 className="text-xl font-bold text-slate-800">Thêm món ăn</h2>
+            <p className="text-sm text-slate-500">Bữa {mealType === 'breakfast' ? 'sáng' : mealType === 'lunch' ? 'trưa' : 'tối'}</p>
           </div>
           <button 
             onClick={resetAndClose}
-            className="p-2 hover:bg-dark-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
           >
-            <X size={20} className="text-gray-400" />
+            <X size={20} className="text-slate-500" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-dark-700">
+        <div className="flex border-b border-slate-200">
           <button
             onClick={() => setActiveTab('search')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === 'search' ? 'text-primary border-b-2 border-primary' : 'text-gray-400 hover:text-white'}`}
+            className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === 'search' ? 'text-primary border-b-2 border-primary' : 'text-slate-500 hover:text-slate-900'}`}
           >
             Tìm kiếm
           </button>
           <button
             onClick={() => setActiveTab('suggestions')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors flex items-center justify-center gap-2 ${activeTab === 'suggestions' ? 'text-primary border-b-2 border-primary' : 'text-gray-400 hover:text-white'}`}
+            className={`flex-1 py-3 text-sm font-medium transition-colors flex items-center justify-center gap-2 ${activeTab === 'suggestions' ? 'text-primary border-b-2 border-primary' : 'text-slate-500 hover:text-slate-900'}`}
           >
             <Sparkles size={16} /> Gợi ý nhanh
           </button>
@@ -197,7 +197,7 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
         {/* Content */}
         <div className="p-4 overflow-y-auto max-h-[calc(85vh-180px)]">
           {requestError && (
-            <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-600">
               {requestError}
             </div>
           )}
@@ -207,13 +207,13 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
               {/* Search & Filter */}
               <div className="mb-4 space-y-3">
                 <div className="relative">
-                  <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                  <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
                     placeholder="Tìm món ăn..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-dark-900 border border-dark-700 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary transition-colors"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-2">
@@ -221,7 +221,7 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${selectedCategory === cat ? 'bg-primary text-dark-900' : 'bg-dark-700 text-gray-400 hover:bg-dark-600'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${selectedCategory === cat ? 'bg-primary text-dark-900' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
                     >
                       {cat === 'All' ? 'Tất cả' : cat}
                     </button>
@@ -232,13 +232,13 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
               {/* Food List */}
               <div className="space-y-2">
                 {isLoadingFoods && (
-                  <div className="rounded-xl border border-dark-700 bg-dark-900 p-4 text-sm text-gray-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
                     Dang tai danh sach mon an...
                   </div>
                 )}
 
                 {!isLoadingFoods && filteredFoods.length === 0 && (
-                  <div className="rounded-xl border border-dark-700 bg-dark-900 p-4 text-sm text-gray-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
                     Khong tim thay mon an phu hop.
                   </div>
                 )}
@@ -247,16 +247,16 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
                   <button
                     key={food.food_id}
                     onClick={() => setSelectedFood(food)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${selectedFood?.food_id === food.food_id ? 'bg-primary/10 border border-primary' : 'bg-dark-700/50 hover:bg-dark-700 border border-transparent'}`}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${selectedFood?.food_id === food.food_id ? 'bg-primary/10 border border-primary' : 'bg-slate-100/50 hover:bg-slate-100 border border-transparent'}`}
                   >
                     <img src={food.image_url || FALLBACK_FOOD_IMAGE} alt={food.name_vi || food.name_en || 'Food'} className="w-12 h-12 rounded-lg object-cover" />
                     <div className="flex-1 text-left">
-                      <h4 className="font-bold text-white">{food.name_vi || food.name_en}</h4>
-                      <p className="text-xs text-gray-400">{Math.round(Number(food.calories_per_100g || 0))} kcal • 100g</p>
+                      <h4 className="font-bold text-slate-800">{food.name_vi || food.name_en}</h4>
+                      <p className="text-xs text-slate-500">{Math.round(Number(food.calories_per_100g || 0))} kcal • 100g</p>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs text-gray-400">P: {Number(food.protein_per_100g || 0).toFixed(1)}g</div>
-                      <div className="text-xs text-gray-400">C: {Number(food.carbs_per_100g || 0).toFixed(1)}g</div>
+                      <div className="text-xs text-slate-500">P: {Number(food.protein_per_100g || 0).toFixed(1)}g</div>
+                      <div className="text-xs text-slate-500">C: {Number(food.carbs_per_100g || 0).toFixed(1)}g</div>
                     </div>
                   </button>
                 ))}
@@ -264,43 +264,43 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
 
               {/* Selected Food Quantity */}
               {selectedFood && (
-                <div className="mt-4 p-4 bg-dark-900 rounded-xl border border-dark-700">
+                <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-3 mb-3">
                     <img src={selectedFood.image_url || FALLBACK_FOOD_IMAGE} alt={selectedFood.name_vi || selectedFood.name_en || 'Food'} className="w-12 h-12 rounded-lg object-cover" />
                     <div>
-                      <h4 className="font-bold text-white">{selectedFood.name_vi || selectedFood.name_en}</h4>
-                      <p className="text-xs text-gray-400">{Math.round(Number(selectedFood.calories_per_100g || 0))} kcal / 100g</p>
+                      <h4 className="font-bold text-slate-800">{selectedFood.name_vi || selectedFood.name_en}</h4>
+                      <p className="text-xs text-slate-500">{Math.round(Number(selectedFood.calories_per_100g || 0))} kcal / 100g</p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-400">Số lượng (gram)</span>
+                    <span className="text-sm text-slate-500">Số lượng (gram)</span>
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setQuantity(Math.max(10, quantity - 10))}
-                        className="p-2 bg-dark-700 rounded-lg hover:bg-dark-600"
+                        className="p-2 bg-slate-100 rounded-lg hover:bg-slate-200"
                       >
-                        <Minus size={16} className="text-white" />
+                        <Minus size={16} className="text-slate-800" />
                       </button>
                       <input
                         type="number"
                         value={quantity}
                         onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-20 bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-center text-white font-bold"
+                        className="w-20 bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-center text-slate-800 font-bold"
                       />
                       <button
                         onClick={() => setQuantity(quantity + 10)}
-                        className="p-2 bg-dark-700 rounded-lg hover:bg-dark-600"
+                        className="p-2 bg-slate-100 rounded-lg hover:bg-slate-200"
                       >
-                        <Plus size={16} className="text-white" />
+                        <Plus size={16} className="text-slate-800" />
                       </button>
                     </div>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-dark-700 flex justify-between text-sm">
-                    <span className="text-gray-400">Tổng:</span>
+                  <div className="mt-3 pt-3 border-t border-slate-200 flex justify-between text-sm">
+                    <span className="text-slate-500">Tổng:</span>
                     <div className="flex gap-4">
-                      <span className="text-orange-400">{Math.round((Number(selectedFood.calories_per_100g || 0) * quantity) / 100)} kcal</span>
-                      <span className="text-blue-400">C: {Math.round((Number(selectedFood.carbs_per_100g || 0) * quantity) / 100)}g</span>
-                      <span className="text-green-400">P: {Math.round((Number(selectedFood.protein_per_100g || 0) * quantity) / 100)}g</span>
+                      <span className="text-orange-700">{Math.round((Number(selectedFood.calories_per_100g || 0) * quantity) / 100)} kcal</span>
+                      <span className="text-blue-600">C: {Math.round((Number(selectedFood.carbs_per_100g || 0) * quantity) / 100)}g</span>
+                      <span className="text-green-600">P: {Math.round((Number(selectedFood.protein_per_100g || 0) * quantity) / 100)}g</span>
                     </div>
                   </div>
                 </div>
@@ -319,31 +319,31 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
                   key={idx}
                   onClick={() => handleAISuggestion(suggestion)}
                   disabled={isSubmitting}
-                  className="w-full p-4 bg-gradient-to-r from-dark-700 to-dark-900 rounded-xl border border-dark-600 hover:border-primary/50 transition-all text-left group"
+                  className="w-full p-4 bg-gradient-to-r from-dark-700 to-slate-50 rounded-xl border border-slate-200 hover:border-primary/50 transition-all text-left group"
                 >
                   <div className="flex items-start justify-between mb-2">
-                    <h4 className="font-bold text-white group-hover:text-primary transition-colors">{suggestion.name}</h4>
-                    <Plus size={20} className="text-gray-500 group-hover:text-primary transition-colors" />
+                    <h4 className="font-bold text-slate-800 group-hover:text-primary transition-colors">{suggestion.name}</h4>
+                    <Plus size={20} className="text-slate-500 group-hover:text-primary transition-colors" />
                   </div>
                   <div className="flex gap-2 flex-wrap mb-3">
                     {suggestion.items.map((item, i) => (
-                      <span key={i} className="text-xs bg-dark-800 text-gray-400 px-2 py-1 rounded-full">{item}</span>
+                      <span key={i} className="text-xs bg-slate-50 text-slate-500 px-2 py-1 rounded-full">{item}</span>
                     ))}
                   </div>
                   <div className="flex gap-4 text-xs">
-                    <span className="flex items-center gap-1 text-orange-400"><Flame size={12} /> {suggestion.calories} kcal</span>
-                    <span className="text-blue-400">C: {suggestion.carbs}g</span>
-                    <span className="text-green-400">P: {suggestion.protein}g</span>
+                    <span className="flex items-center gap-1 text-orange-700"><Flame size={12} /> {suggestion.calories} kcal</span>
+                    <span className="text-blue-600">C: {suggestion.carbs}g</span>
+                    <span className="text-green-600">P: {suggestion.protein}g</span>
                   </div>
                 </button>
               ))}
 
               <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
                 <div className="flex items-start gap-3">
-                  <Sparkles size={18} className="text-blue-400 mt-0.5" />
+                  <Sparkles size={18} className="text-blue-600 mt-0.5" />
                   <div>
-                      <h4 className="font-bold text-blue-400 text-sm mb-1">Mẹo nhanh</h4>
-                    <p className="text-xs text-gray-400">
+                      <h4 className="font-bold text-blue-600 text-sm mb-1">Mẹo nhanh</h4>
+                    <p className="text-xs text-slate-500">
                       {mealType === 'breakfast' && 'Bữa sáng nên giàu protein và carbs phức hợp để duy trì năng lượng cả ngày.'}
                       {mealType === 'lunch' && 'Bữa trưa nên cân bằng giữa protein và carbs, hạn chết tinh bột để tránh buổi chiều mệt mỏi.'}
                       {mealType === 'dinner' && 'Bữa tối nên nhẹ, giàu protein và rau xanh, tránh carbs để ngủ ngon hơn.'}
@@ -356,11 +356,11 @@ const FoodSearchModal = ({ isOpen, onClose, mealType, onAddFood }) => {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-dark-700">
+        <div className="p-4 border-t border-slate-200">
           <button
             onClick={handleAddFood}
             disabled={!selectedFood || isSubmitting}
-            className={`w-full py-3 rounded-xl font-bold transition-all ${selectedFood && !isSubmitting ? 'bg-primary text-dark-900 hover:bg-green-400 shadow-lg shadow-green-900/20' : 'bg-dark-700 text-gray-500 cursor-not-allowed'}`}
+            className={`w-full py-3 rounded-xl font-bold transition-all ${selectedFood && !isSubmitting ? 'bg-primary text-dark-900 hover:bg-green-400 shadow-lg shadow-green-900/20' : 'bg-slate-100 text-slate-500 cursor-not-allowed'}`}
           >
             {isSubmitting ? 'Dang xu ly...' : 'Thêm vào bữa ăn'}
           </button>

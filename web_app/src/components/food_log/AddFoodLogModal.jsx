@@ -223,25 +223,25 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
       />
 
       {/* Modal Dialog */}
-      <div className="relative bg-[#141c24] border border-gray-800 rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+      <div className="relative bg-white border border-slate-200 rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-800">
+        <div className="flex items-center justify-between p-5 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
             {selectedCandidate && (
               <button
                 type="button"
                 onClick={handleResetToSearch}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors mr-1"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors mr-1"
                 title="Quay lại tìm kiếm"
               >
                 <ArrowLeft size={18} />
               </button>
             )}
             <div>
-              <h2 className="text-lg font-bold text-white tracking-tight">
+              <h2 className="text-lg font-bold text-slate-800 tracking-tight">
                 {selectedCandidate ? 'Cấu hình khẩu phần' : 'Thêm món ăn vào nhật ký'}
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-slate-500">
                 {selectedCandidate
                   ? selectedCandidate.item_name
                   : `Chọn món cho ${mealOptions.find((m) => m.value === mealType)?.label || 'bữa ăn'}`}
@@ -252,7 +252,7 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
           <button
             type="button"
             onClick={handleClose}
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
             <X size={18} />
           </button>
@@ -261,8 +261,8 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {submitError && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-start gap-2">
-              <AlertCircle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-600 flex items-start gap-2">
+              <AlertCircle size={16} className="text-red-600 flex-shrink-0 mt-0.5" />
               <span>{submitError}</span>
             </div>
           )}
@@ -274,14 +274,14 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
             <div className="space-y-4">
               {/* Search Bar */}
               <div className="relative">
-                <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   placeholder="Tìm món ăn, phở, bún, cơm, hoa quả..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   autoFocus
-                  className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none transition-colors"
+                  className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -298,8 +298,8 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                     onClick={() => setItemTypeFilter(chip.id)}
                     className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
                       itemTypeFilter === chip.id
-                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-[#0b1116] text-gray-400 border border-gray-800 hover:text-white'
+                        ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'
+                        : 'bg-cream text-slate-500 border border-slate-200 hover:text-slate-900'
                     }`}
                   >
                     {chip.label}
@@ -310,26 +310,26 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
               {/* Candidates List */}
               <div className="space-y-2 pt-1">
                 {isSearching && (
-                  <div className="py-8 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
-                    <Sparkles size={16} className="text-emerald-400 animate-spin" />
+                  <div className="py-8 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                    <Sparkles size={16} className="text-emerald-600 animate-spin" />
                     <span>Đang tìm kiếm món ăn...</span>
                   </div>
                 )}
 
                 {searchError && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300">
+                  <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-600">
                     {searchError}
                   </div>
                 )}
 
                 {!isSearching && hasSearched && searchResults.length === 0 && (
-                  <div className="py-8 text-center text-xs text-gray-400 rounded-2xl border border-dashed border-gray-800 bg-[#0b1116]/50 p-4">
+                  <div className="py-8 text-center text-xs text-slate-500 rounded-2xl border border-dashed border-slate-200 bg-cream/50 p-4">
                     Không tìm thấy món ăn nào phù hợp với &ldquo;{query}&rdquo;. Vui lòng thử từ khóa khác.
                   </div>
                 )}
 
                 {!isSearching && !hasSearched && !query && (
-                  <div className="py-8 text-center text-xs text-gray-500">
+                  <div className="py-8 text-center text-xs text-slate-500">
                     Nhập tên món ăn hoặc nguyên liệu để tra cứu dinh dưỡng chuẩn xác.
                   </div>
                 )}
@@ -346,23 +346,23 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                       key={`${cand.item_type}-${cand.item_id}`}
                       type="button"
                       onClick={() => handleSelectCandidate(cand)}
-                      className="w-full p-3 rounded-2xl bg-[#0b1116] border border-gray-800/80 hover:border-emerald-500/40 hover:bg-[#0f171e] text-left transition-all flex items-center justify-between gap-3 group active:scale-[0.99]"
+                      className="w-full p-3 rounded-2xl bg-cream border border-slate-200/80 hover:border-emerald-500/40 hover:bg-slate-50 text-left transition-all flex items-center justify-between gap-3 group active:scale-[0.99]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
                             isRecipe
-                              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                              : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                              ? 'bg-amber-500/10 text-amber-700 border border-amber-500/20'
+                              : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                           }`}
                         >
                           <Icon size={18} />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-white truncate group-hover:text-emerald-400 transition-colors">
+                          <p className="font-semibold text-sm text-slate-800 truncate group-hover:text-emerald-600 transition-colors">
                             {cand.item_name}
                           </p>
-                          <p className="text-[11px] text-gray-400">
+                          <p className="text-[11px] text-slate-500">
                             {isRecipe
                               ? `Công thức • ${cand.item?.default_portion_grams || 400}g / khẩu phần`
                               : `Nguyên liệu • 100g cơ bản`}
@@ -372,8 +372,8 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
 
                       {cals !== undefined && cals !== null && (
                         <div className="text-right flex-shrink-0">
-                          <span className="font-bold text-sm text-white">{Number(cals).toFixed(0)}</span>
-                          <span className="text-[11px] text-gray-500 ml-1">kcal</span>
+                          <span className="font-bold text-sm text-slate-800">{Number(cals).toFixed(0)}</span>
+                          <span className="text-[11px] text-slate-500 ml-1">kcal</span>
                         </div>
                       )}
                     </button>
@@ -387,20 +387,20 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
             /* ======================================================== */
             <form id="add-food-form" onSubmit={handleSubmit} className="space-y-4">
               {/* Selected Candidate Banner */}
-              <div className="p-3.5 rounded-2xl bg-[#0b1116] border border-gray-800 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-cream border border-slate-200 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
                       selectedCandidate.item_type === 'recipe'
-                        ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                        : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                        ? 'bg-amber-500/10 text-amber-700 border border-amber-500/20'
+                        : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                     }`}
                   >
                     {selectedCandidate.item_type === 'recipe' ? <ChefHat size={18} /> : <Apple size={18} />}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-white truncate">{selectedCandidate.item_name}</h3>
-                    <p className="text-[11px] text-gray-400">
+                    <h3 className="font-bold text-sm text-slate-800 truncate">{selectedCandidate.item_name}</h3>
+                    <p className="text-[11px] text-slate-500">
                       {selectedCandidate.item_type === 'recipe' ? 'Công thức chế biến' : 'Nguyên liệu thực phẩm'}
                     </p>
                   </div>
@@ -409,7 +409,7 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                 <button
                   type="button"
                   onClick={handleResetToSearch}
-                  className="text-xs text-emerald-400 hover:underline flex-shrink-0"
+                  className="text-xs text-emerald-600 hover:underline flex-shrink-0"
                 >
                   Đổi món
                 </button>
@@ -418,7 +418,7 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
               {/* Portion Input & Multiplier */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Khối lượng khẩu phần (gam)
                   </label>
                   <input
@@ -429,12 +429,12 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                     value={portionGrams}
                     onChange={(e) => setPortionGrams(e.target.value)}
                     required
-                    className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                    className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Hệ số số lượng (Quantity)
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -446,7 +446,7 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                         className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
                           quantity === q
                             ? 'bg-emerald-500 text-white shadow-sm'
-                            : 'bg-[#0b1116] text-gray-400 border border-gray-800 hover:text-white'
+                            : 'bg-cream text-slate-500 border border-slate-200 hover:text-slate-900'
                         }`}
                       >
                         {q}x
@@ -457,50 +457,50 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
               </div>
 
               {/* Live Nutrition Preview Box */}
-              <div className="p-4 rounded-2xl bg-[#0b1116] border border-gray-800 space-y-2">
-                <div className="flex items-center justify-between text-xs text-gray-400">
-                  <span className="font-semibold text-white flex items-center gap-1">
-                    <Sparkles size={13} className="text-emerald-400" />
+              <div className="p-4 rounded-2xl bg-cream border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span className="font-semibold text-slate-800 flex items-center gap-1">
+                    <Sparkles size={13} className="text-emerald-600" />
                     <span>Dinh dưỡng ước tính (từ máy chủ)</span>
                   </span>
                   {isLoadingPreview && (
-                    <span className="text-[11px] text-emerald-400">Đang tính toán...</span>
+                    <span className="text-[11px] text-emerald-600">Đang tính toán...</span>
                   )}
                 </div>
 
                 {previewError && (
-                  <p className="text-xs text-amber-400">{previewError}</p>
+                  <p className="text-xs text-amber-700">{previewError}</p>
                 )}
 
                 {previewNutrition && (
                   <div className="grid grid-cols-4 gap-2 text-center pt-1">
-                    <div className="p-2 rounded-xl bg-gray-900/60 border border-gray-800/80">
-                      <p className="text-[10px] text-gray-400 font-medium">Năng lượng</p>
-                      <p className="text-base font-extrabold text-white">
+                    <div className="p-2 rounded-xl bg-slate-50/60 border border-slate-200/80">
+                      <p className="text-[10px] text-slate-500 font-medium">Năng lượng</p>
+                      <p className="text-base font-extrabold text-slate-800">
                         {Number(previewNutrition.calories || 0).toFixed(0)}
                       </p>
-                      <span className="text-[9px] text-gray-500">kcal</span>
+                      <span className="text-[9px] text-slate-500">kcal</span>
                     </div>
-                    <div className="p-2 rounded-xl bg-gray-900/60 border border-gray-800/80">
-                      <p className="text-[10px] text-emerald-400 font-medium">Đạm</p>
-                      <p className="text-sm font-bold text-white">
+                    <div className="p-2 rounded-xl bg-slate-50/60 border border-slate-200/80">
+                      <p className="text-[10px] text-emerald-600 font-medium">Đạm</p>
+                      <p className="text-sm font-bold text-slate-800">
                         {Number(previewNutrition.protein_g || 0).toFixed(1)}
                       </p>
-                      <span className="text-[9px] text-gray-500">g</span>
+                      <span className="text-[9px] text-slate-500">g</span>
                     </div>
-                    <div className="p-2 rounded-xl bg-gray-900/60 border border-gray-800/80">
-                      <p className="text-[10px] text-blue-400 font-medium">Carbs</p>
-                      <p className="text-sm font-bold text-white">
+                    <div className="p-2 rounded-xl bg-slate-50/60 border border-slate-200/80">
+                      <p className="text-[10px] text-blue-600 font-medium">Carbs</p>
+                      <p className="text-sm font-bold text-slate-800">
                         {Number(previewNutrition.carbs_g || 0).toFixed(1)}
                       </p>
-                      <span className="text-[9px] text-gray-500">g</span>
+                      <span className="text-[9px] text-slate-500">g</span>
                     </div>
-                    <div className="p-2 rounded-xl bg-gray-900/60 border border-gray-800/80">
-                      <p className="text-[10px] text-purple-400 font-medium">Chất béo</p>
-                      <p className="text-sm font-bold text-white">
+                    <div className="p-2 rounded-xl bg-slate-50/60 border border-slate-200/80">
+                      <p className="text-[10px] text-purple-600 font-medium">Chất béo</p>
+                      <p className="text-sm font-bold text-slate-800">
                         {Number(previewNutrition.fat_g || 0).toFixed(1)}
                       </p>
-                      <span className="text-[9px] text-gray-500">g</span>
+                      <span className="text-[9px] text-slate-500">g</span>
                     </div>
                   </div>
                 )}
@@ -509,13 +509,13 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
               {/* Meal Type & Time */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Bữa ăn
                   </label>
                   <select
                     value={mealType}
                     onChange={(e) => setMealType(e.target.value)}
-                    className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                    className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
                   >
                     {mealOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -526,21 +526,21 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Thời gian ăn (HH:MM)
                   </label>
                   <input
                     type="time"
                     value={mealTime}
                     onChange={(e) => setMealTime(e.target.value)}
-                    className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none transition-colors"
+                    className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none transition-colors"
                   />
                 </div>
               </div>
 
               {/* Notes */}
               <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Ghi chú bữa ăn (tùy chọn)
                 </label>
                 <textarea
@@ -548,7 +548,7 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ví dụ: Ăn ngoài hàng, ít đường, nhiều rau..."
-                  className="w-full bg-[#0b1116] border border-gray-800 focus:border-emerald-500 rounded-xl p-3 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors resize-none"
+                  className="w-full bg-cream border border-slate-200 focus:border-emerald-500 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-colors resize-none"
                 />
               </div>
             </form>
@@ -557,12 +557,12 @@ const AddFoodLogModal = ({ isOpen, onClose, initialMealType = 'breakfast', selec
 
         {/* Modal Footer */}
         {selectedCandidate && (
-          <div className="p-4 border-t border-gray-800 bg-[#0e161d] flex items-center justify-end gap-3">
+          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
               Hủy bỏ
             </button>
