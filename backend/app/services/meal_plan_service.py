@@ -106,7 +106,8 @@ def _deactivate_user_active_plans(db: Session, user_id: UUID) -> None:
 def create_meal_plan(
     db: Session,
     user_id: UUID,
-    plan_data: Union[MealPlanCreate, dict]
+    plan_data: Union[MealPlanCreate, dict],
+    commit: bool = True
 ) -> MealPlan:
     """
     Create a new meal plan for a user.
@@ -143,8 +144,11 @@ def create_meal_plan(
         )
 
         db.add(meal_plan)
-        db.commit()
-        db.refresh(meal_plan)
+        if commit:
+            db.commit()
+            db.refresh(meal_plan)
+        else:
+            db.flush()
         return meal_plan
 
     except IntegrityError as e:

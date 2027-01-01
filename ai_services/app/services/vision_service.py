@@ -9,6 +9,7 @@ import json
 import logging
 import time
 import asyncio
+import copy
 import re
 import httpx
 import hashlib
@@ -209,10 +210,14 @@ Không thêm giải thích, không markdown, không JSON.
 """
 
     # Latency guardrails: prefer fast and stable responses over long multi-pass retries.
-    MAX_TOTAL_PROCESSING_SECONDS = 6.8
-    GEMINI_CALL_TIMEOUT_SECONDS = 5
+    MAX_TOTAL_PROCESSING_SECONDS = 25.0
+    GEMINI_CALL_TIMEOUT_SECONDS = 20
     PRIMARY_MAX_ATTEMPTS = 2
     BACKEND_LOOKUP_TIMEOUT_SECONDS = 4.0
+
+    def _remaining_call_timeout(self, deadline_ts: float) -> float:
+        """Compute per-call timeout as min(20s, remaining budget)."""
+        return min(float(self.GEMINI_CALL_TIMEOUT_SECONDS), max(1.0, deadline_ts - time.time()))
 
     def __init__(self):
         """Khởi tạo Gemini Vision + Redis Cache"""
@@ -292,11 +297,31 @@ Không thêm giải thích, không markdown, không JSON.
             cached_result = self._get_from_cache(cache_key)
 
             if cached_result:
+                enriched_result = copy.deepcopy(cached_result)
+                enriched_result.setdefault("food_name", "")
+                enriched_result.setdefault("food_type", "recipe")
+                enriched_result.setdefault("components", [])
+                enriched_result.setdefault("description", "")
+                enriched_result.setdefault("confidence", 0.0)
+                enriched_result["database_match"] = None
+                enriched_result["alternatives"] = []
+                enriched_result["portion_presets"] = []
+                enriched_result.setdefault("needs_retry", False)
+                enriched_result.setdefault("retry_suggestions", [])
+
+                recovery_mode = enriched_result.get("recovery_mode")
+                enriched_result = await self._enrich_with_backend_catalog(
+                    enriched_result,
+                    user_hint=user_hint,
+                    recovery_mode=recovery_mode,
+                )
+                enriched_result = self.check_confidence_and_suggest_retry(enriched_result)
+                enriched_result["result_quality"] = self._derive_result_quality(enriched_result)
                 processing_time_ms = int((time.time() - start_time) * 1000)
-                cached_result["processing_time_ms"] = processing_time_ms
-                cached_result["from_cache"] = True
-                logger.info(f"✅ Cache hit! (time: {processing_time_ms}ms)")
-                return cached_result
+                enriched_result["processing_time_ms"] = processing_time_ms
+                enriched_result["from_cache"] = True
+                logger.info(f"✅ Cache hit (re-enriched from backend)! (time: {processing_time_ms}ms)")
+                return enriched_result
 
             # Ensure model is initialized
             self._ensure_model()
@@ -339,7 +364,7 @@ Không thêm giải thích, không markdown, không JSON.
                             "temperature": temperature,
                             "max_output_tokens": 1024
                         },
-                        request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                        request_options={"timeout": self._remaining_call_timeout(deadline_ts)}
                     )
                 except Exception as model_error:
                     parse_error = model_error
@@ -379,7 +404,7 @@ Không thêm giải thích, không markdown, không JSON.
                         logger.warning("⚠️ Partial recovery thiếu dữ liệu, tiếp tục thử minimal recovery pass")
 
             if result is None and has_user_hint and self._has_time_budget(deadline_ts, reserve_seconds=1.4):
-                recovered_result, recovery_error = self._attempt_minimal_recovery(image, user_hint)
+                recovered_result, recovery_error = self._attempt_minimal_recovery(image, user_hint, deadline_ts=deadline_ts)
                 if recovered_result is not None:
                     logger.warning("⚠️ Using minimal recovery pass after repeated malformed JSON")
                     result = recovered_result
@@ -388,7 +413,7 @@ Không thêm giải thích, không markdown, không JSON.
                     parse_error = recovery_error
 
             if result is None and self._has_time_budget(deadline_ts, reserve_seconds=0.8):
-                label_result, label_error = self._attempt_plaintext_recovery(image, user_hint)
+                label_result, label_error = self._attempt_plaintext_recovery(image, user_hint, deadline_ts=deadline_ts)
                 if label_result is not None:
                     logger.warning("⚠️ Using plaintext label recovery after JSON recovery failures")
                     result = label_result
@@ -495,72 +520,17 @@ Không thêm giải thích, không markdown, không JSON.
             validated_result.setdefault("retry_suggestions", [])
             validated_result.setdefault("from_cache", False)
 
+            # Snapshot RAW recognition result right after validation, BEFORE DB lookup overwrites fields.
+            raw_cache_snapshot = copy.deepcopy(validated_result)
+            if recovery_mode:
+                raw_cache_snapshot["recovery_mode"] = recovery_mode
+
             # === BƯỚC 6: Search database + Fetch portion presets ===
-            allow_canonical_db_lookup = bool(
-                validated_result.get("food_type") == "recipe" and
-                self._resolve_canonical_recipe_name(
-                    food_name=validated_result.get("food_name", ""),
-                    components=validated_result.get("components"),
-                    user_hint=user_hint
-                )
+            validated_result = await self._enrich_with_backend_catalog(
+                validated_result,
+                user_hint=user_hint,
+                recovery_mode=recovery_mode,
             )
-            skip_db_enrichment = bool(
-                recovery_mode in {"plaintext", "partial", "minimal"} and
-                not (user_hint and user_hint.strip()) and
-                not allow_canonical_db_lookup
-            )
-
-            if validated_result["is_food"] and skip_db_enrichment:
-                logger.info("⚡ Skipping DB enrichment for low-confidence no-hint recovery to reduce latency")
-
-            if validated_result["is_food"] and not skip_db_enrichment:
-                food_name = validated_result.get("food_name", "")
-                food_type = validated_result.get("food_type", "recipe")
-
-                # Search backend database (Top-K results)
-                db_matches = await self._search_food_in_backend(
-                    food_name,
-                    food_type,
-                    top_k=3,
-                    components=validated_result.get("components"),
-                    user_hint=user_hint
-                )
-
-                if db_matches:
-                    # Primary match (best result)
-                    primary = db_matches[0]
-                    validated_result["database_match"] = primary
-
-                    # Alternatives (other matches)
-                    validated_result["alternatives"] = db_matches[1:] if len(db_matches) > 1 else []
-
-                    # Fetch portion presets for primary match
-                    presets = await self._get_portion_presets(
-                        primary["item_type"],
-                        primary["item_id"]
-                    )
-                    validated_result["portion_presets"] = presets
-                    validated_result["food_name"] = primary["name_vi"]
-                    if primary["item_type"] == "recipe":
-                        validated_result["food_type"] = "recipe"
-                    elif primary["item_type"] == "food":
-                        validated_result["food_type"] = "ingredient"
-
-                    primary_score = float(primary.get("match_score") or 0.0)
-                    if primary_score >= 0.9:
-                        validated_result["confidence"] = max(validated_result["confidence"], 0.94)
-                    elif primary_score >= 0.8:
-                        validated_result["confidence"] = max(validated_result["confidence"], 0.88)
-
-                    logger.info(
-                        f"✅ Database matches: primary='{primary['name_vi']}', "
-                        f"alternatives={len(validated_result['alternatives'])}"
-                    )
-                else:
-                    validated_result["database_match"] = None
-                    validated_result["alternatives"] = []
-                    validated_result["portion_presets"] = []
-                    logger.warning(f"⚠️ '{food_name}' chưa có trong database")
 
             # === BƯỚC 7: Tính processing time ===
             processing_time_ms = int((time.time() - start_time) * 1000)
@@ -585,8 +555,8 @@ Không thêm giải thích, không markdown, không JSON.
                 validated_result["recovery_mode"] = recovery_mode
             validated_result["result_quality"] = self._derive_result_quality(validated_result)
 
-            # === BƯỚC 9: Save to cache ===
-            self._save_to_cache(cache_key, validated_result)
+            # === BƯỚC 9: Save RAW recognition snapshot to cache (check needs_retry on enriched result) ===
+            self._save_to_cache(cache_key, raw_cache_snapshot, eligibility_result=validated_result)
             validated_result["from_cache"] = False
 
             return validated_result
@@ -632,15 +602,92 @@ Không thêm giải thích, không markdown, không JSON.
             logger.warning(f"⚠️ Không thể đọc Gemini response parts: {e}")
             return ""
 
+    async def _enrich_with_backend_catalog(
+        self,
+        validated_result: Dict[str, Any],
+        user_hint: Optional[str] = None,
+        recovery_mode: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lookup backend database_match, alternatives, and portion presets for a recognition result."""
+        allow_canonical_db_lookup = bool(
+            validated_result.get("food_type") == "recipe" and
+            self._resolve_canonical_recipe_name(
+                food_name=validated_result.get("food_name", ""),
+                components=validated_result.get("components"),
+                user_hint=user_hint
+            )
+        )
+        skip_db_enrichment = bool(
+            recovery_mode in {"plaintext", "partial", "minimal"} and
+            not (user_hint and user_hint.strip()) and
+            not allow_canonical_db_lookup
+        )
+
+        if validated_result.get("is_food") and skip_db_enrichment:
+            logger.info("⚡ Skipping DB enrichment for low-confidence no-hint recovery to reduce latency")
+            return validated_result
+
+        if validated_result.get("is_food") and not skip_db_enrichment:
+            food_name = validated_result.get("food_name", "")
+            food_type = validated_result.get("food_type", "recipe")
+
+            db_matches = await self._search_food_in_backend(
+                food_name,
+                food_type,
+                top_k=3,
+                components=validated_result.get("components"),
+                user_hint=user_hint
+            )
+
+            if db_matches:
+                primary = db_matches[0]
+                validated_result["database_match"] = primary
+                validated_result["alternatives"] = db_matches[1:] if len(db_matches) > 1 else []
+
+                presets = await self._get_portion_presets(
+                    primary["item_type"],
+                    primary["item_id"]
+                )
+                validated_result["portion_presets"] = presets
+                validated_result["food_name"] = primary["name_vi"]
+                if primary["item_type"] == "recipe":
+                    validated_result["food_type"] = "recipe"
+                elif primary["item_type"] == "food":
+                    validated_result["food_type"] = "ingredient"
+
+                primary_score = float(primary.get("match_score") or 0.0)
+                if primary_score >= 0.9:
+                    validated_result["confidence"] = max(validated_result["confidence"], 0.94)
+                elif primary_score >= 0.8:
+                    validated_result["confidence"] = max(validated_result["confidence"], 0.88)
+
+                logger.info(
+                    f"✅ Database matches: primary='{primary['name_vi']}', "
+                    f"alternatives={len(validated_result['alternatives'])}"
+                )
+            else:
+                validated_result["database_match"] = None
+                validated_result["alternatives"] = []
+                validated_result["portion_presets"] = []
+                logger.warning(f"⚠️ '{food_name}' chưa có trong database")
+
+        return validated_result
+
     def _attempt_minimal_recovery(
         self,
         image: Image.Image,
-        user_hint: Optional[str]
+        user_hint: Optional[str],
+        deadline_ts: Optional[float] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[Exception]]:
         """Second-pass recovery with minimal JSON schema to reduce malformed output risk."""
         prompt = self.MINIMAL_RECOVERY_PROMPT
         if user_hint and user_hint.strip():
             prompt += f"\n\nGỢI Ý NGƯỜI DÙNG: {user_hint.strip()}"
+        call_timeout = (
+            self._remaining_call_timeout(deadline_ts)
+            if deadline_ts is not None
+            else self.GEMINI_CALL_TIMEOUT_SECONDS
+        )
 
         try:
             try:
@@ -650,7 +697,7 @@ Không thêm giải thích, không markdown, không JSON.
                         "temperature": 0.0,
                         "max_output_tokens": 128
                     },
-                    request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                    request_options={"timeout": call_timeout}
                 )
             except Exception as model_error:
                 if self._should_switch_to_fallback_model(model_error):
@@ -662,7 +709,7 @@ Không thêm giải thích, không markdown, không JSON.
                                 "temperature": 0.0,
                                 "max_output_tokens": 128
                             },
-                            request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                            request_options={"timeout": call_timeout}
                         )
                     else:
                         return None, model_error
@@ -712,12 +759,18 @@ Không thêm giải thích, không markdown, không JSON.
     def _attempt_plaintext_recovery(
         self,
         image: Image.Image,
-        user_hint: Optional[str]
+        user_hint: Optional[str],
+        deadline_ts: Optional[float] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[Exception]]:
         """Last-pass recovery: request only a short dish label instead of JSON."""
         prompt = self.PLAINTEXT_RECOVERY_PROMPT
         if user_hint and user_hint.strip():
             prompt += f"\nGợi ý người dùng: {user_hint.strip()}"
+        call_timeout = (
+            self._remaining_call_timeout(deadline_ts)
+            if deadline_ts is not None
+            else self.GEMINI_CALL_TIMEOUT_SECONDS
+        )
 
         try:
             response = self.model.generate_content(
@@ -726,7 +779,7 @@ Không thêm giải thích, không markdown, không JSON.
                     "temperature": 0.0,
                     "max_output_tokens": 32
                 },
-                request_options={"timeout": self.GEMINI_CALL_TIMEOUT_SECONDS}
+                request_options={"timeout": call_timeout}
             )
             raw_text = self._safe_get_response_text(response)
             logger.info(f"📄 Plaintext recovery raw response: {raw_text[:120]}")
@@ -1349,9 +1402,9 @@ Không thêm giải thích, không markdown, không JSON.
 
             if user_hint:
                 hint_hash = hashlib.md5(user_hint.encode()).hexdigest()[:8]
-                return f"vision:{image_hash}:{hint_hash}"
+                return f"vision:raw:v2:{image_hash}:{hint_hash}"
 
-            return f"vision:{image_hash}"
+            return f"vision:raw:v2:{image_hash}"
         except Exception as e:
             logger.warning(f"⚠️ Cache key generation failed: {e}")
             return None
@@ -1370,26 +1423,49 @@ Không thêm giải thích, không markdown, không JSON.
 
         return None
 
-    def _save_to_cache(self, cache_key: Optional[str], result: Dict[str, Any]) -> None:
-        """Save result to Redis cache (24h TTL)"""
+    def _save_to_cache(
+        self,
+        cache_key: Optional[str],
+        result: Dict[str, Any],
+        eligibility_result: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Save RAW recognition result to Redis cache (24h TTL).
+
+        Never stores database_match, alternatives, or portion_presets so DB updates
+        are always reflected on cache hits.
+        """
         if not cache_key or not self.redis_client:
             return
 
+        check_target = eligibility_result if eligibility_result is not None else result
+
         try:
-            # Don't cache errors or uncertain results
-            if not result.get("is_food") or result.get("needs_retry"):
+            # Don't cache errors or uncertain results (checked on post-DB-enrichment result)
+            if not check_target.get("is_food") or check_target.get("needs_retry"):
                 return
 
-            # Remove non-cacheable fields
-            cache_data = {k: v for k, v in result.items()
-                         if k not in ["processing_time_ms", "from_cache"]}
+            allowed_raw_fields = {
+                "is_food",
+                "food_name",
+                "food_type",
+                "components",
+                "description",
+                "confidence",
+                "recovery_mode",
+                "inferred_from_user_hint",
+                "error",
+            }
+            cache_data = {
+                k: v for k, v in result.items()
+                if k in allowed_raw_fields
+            }
 
             self.redis_client.setex(
                 cache_key,
                 86400,  # 24 hours
                 json.dumps(cache_data, ensure_ascii=False)
             )
-            logger.info(f"💾 Saved to cache: {cache_key[:40]}...")
+            logger.info(f"💾 Saved raw recognition to cache: {cache_key[:40]}...")
         except Exception as e:
             logger.warning(f"⚠️ Cache save failed: {e}")
 

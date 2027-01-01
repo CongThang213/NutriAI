@@ -79,6 +79,14 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         nullable=True,
         comment="Last login timestamp"
     )
+
+    token_version = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+        comment="Incremented on password change to invalidate older tokens"
+    )
     
     # ============ RELATIONSHIPS ============
     profile = relationship(
@@ -112,13 +120,13 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         "Food",
         back_populates="creator",
         foreign_keys="[Food.created_by]",
-        cascade="all, delete-orphan" 
+        passive_deletes=True,
     )
     
     created_recipes = relationship(
         "Recipe",
         back_populates="creator",
-        cascade="all, delete-orphan"
+        passive_deletes=True,
     )
     
     favorite_recipes = relationship(

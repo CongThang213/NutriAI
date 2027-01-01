@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import unicodedata
@@ -29,7 +30,7 @@ def normalize_text(value: str | None) -> str:
     return stripped.replace("đ", "d").replace("Đ", "D").strip().lower()
 
 
-def run_vision_request(ai_url: str, image_path: Path, user_hint: str) -> Dict[str, Any]:
+def run_vision_request(ai_url: str, image_path: Path, user_hint: str, api_token: str = "") -> Dict[str, Any]:
     cmd = [
         "curl",
         "-sS",
@@ -38,9 +39,10 @@ def run_vision_request(ai_url: str, image_path: Path, user_hint: str) -> Dict[st
         "-X",
         "POST",
         f"{ai_url.rstrip('/')}/vision/analyze",
-        "-F",
-        f"image=@{image_path}",
     ]
+    if api_token:
+        cmd.extend(["-H", f"Authorization: Bearer {api_token}"])
+    cmd.extend(["-F", f"image=@{image_path}"])
     if user_hint:
         cmd.extend(["-F", f"user_hint={user_hint}"])
 
@@ -99,10 +101,14 @@ def main() -> int:
 
     repo_root = Path(__file__).resolve().parents[1]
 
+    api_token = os.getenv("NUTRIAI_API_TOKEN", "").strip()
+    if not api_token:
+        print("Warning: NUTRIAI_API_TOKEN is not set; /vision/analyze will return 401.", file=sys.stderr)
+
     for case in cases:
         image_path = repo_root / case["image"]
         user_hint = case.get("user_hint", "")
-        response = run_vision_request(args.ai_url, image_path, user_hint)
+        response = run_vision_request(args.ai_url, image_path, user_hint, api_token=api_token)
         payload = response["payload"]
 
         result: Dict[str, Any] = {

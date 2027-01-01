@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     # Redis
     # ==========================================
     REDIS_URL: str = "redis://localhost:6379/0"
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
     
     # ==========================================
     # JWT Authentication

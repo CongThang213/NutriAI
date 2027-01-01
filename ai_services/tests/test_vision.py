@@ -138,6 +138,7 @@ async def test_analyze_food_image_mock():
 
 from fastapi.testclient import TestClient
 from app.main import app
+from app.routes.vision import require_vision_user
 
 client = TestClient(app)
 
@@ -173,7 +174,11 @@ def test_vision_health_endpoint():
 
 def test_analyze_endpoint_no_file():
     """Test analyze endpoint không có file"""
-    response = client.post("/vision/analyze")
+    app.dependency_overrides[require_vision_user] = lambda: "test-user"
+    try:
+        response = client.post("/vision/analyze")
+    finally:
+        app.dependency_overrides.clear()
     
     # Should return 422 (validation error)
     assert response.status_code == 422
@@ -191,7 +196,11 @@ def test_analyze_endpoint_with_mock_file():
         "image": ("test.jpg", img_bytes, "image/jpeg")
     }
     
-    response = client.post("/vision/analyze", files=files)
+    app.dependency_overrides[require_vision_user] = lambda: "test-user"
+    try:
+        response = client.post("/vision/analyze", files=files)
+    finally:
+        app.dependency_overrides.clear()
     
     # Should process (might fail if no API key, but shouldn't crash)
     assert response.status_code in [200, 422, 500, 503]

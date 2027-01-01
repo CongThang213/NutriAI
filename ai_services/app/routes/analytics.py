@@ -9,6 +9,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 
 from app.services.analytics_insights_service import get_analytics_insights_service, AnalyticsInsightsService
+from app.utils.auth import require_authenticated_user
 
 
 router = APIRouter(
@@ -60,6 +61,7 @@ class WeeklyInsightsResponse(BaseModel):
 async def get_weekly_insights(
     language: str = "vi",
     authorization: Optional[str] = Header(None),
+    _user_id: str = Depends(require_authenticated_user),
     service: AnalyticsInsightsService = Depends(get_analytics_insights_service)
 ):
     """
@@ -123,6 +125,7 @@ async def get_weekly_insights(
 async def get_goal_progress_insights(
     language: str = "vi",
     authorization: Optional[str] = Header(None),
+    _user_id: str = Depends(require_authenticated_user),
     service: AnalyticsInsightsService = Depends(get_analytics_insights_service)
 ):
     """
@@ -188,6 +191,7 @@ async def get_nutrition_trend_insights(
     days: int = 30,
     language: str = "vi",
     authorization: Optional[str] = Header(None),
+    _user_id: str = Depends(require_authenticated_user),
     service: AnalyticsInsightsService = Depends(get_analytics_insights_service)
 ):
     """

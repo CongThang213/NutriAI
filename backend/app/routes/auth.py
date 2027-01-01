@@ -21,7 +21,7 @@ from app.schemas.user import (
     ChangePasswordRequest,
 )
 from app.services import create_user, authenticate_user, get_user_by_id
-from app.services.token_blacklist import blacklist_token, is_token_blacklisted
+from app.services.token_blacklist import blacklist_token, claim_refresh_token_once, is_token_blacklisted
 from app.utils.security import (
     create_access_token,
     create_refresh_token,
@@ -94,12 +94,13 @@ async def login(
     user = authenticate_user(db, login_data)
     
     # Create tokens
+    tv = int(user.token_version or 0)
     access_token = create_access_token(
-        data={"sub": str(user.user_id), "email": user.email}
+        data={"sub": str(user.user_id), "email": user.email, "tv": tv}
     )
     
     refresh_token = create_refresh_token(
-        data={"sub": str(user.user_id)}
+        data={"sub": str(user.user_id), "tv": tv}
     )
     
     return TokenResponse(
@@ -141,12 +142,13 @@ async def token(
 
     user = authenticate_user(db, login_data)
 
+    tv = int(user.token_version or 0)
     access_token = create_access_token(
-        data={"sub": str(user.user_id), "email": user.email}
+        data={"sub": str(user.user_id), "email": user.email, "tv": tv}
     )
 
     refresh_token = create_refresh_token(
-        data={"sub": str(user.user_id)}
+        data={"sub": str(user.user_id), "tv": tv}
     )
 
     return TokenResponse(
@@ -222,19 +224,41 @@ async def refresh_token(
             detail="Invalid token payload"
         )
     
+    # Tokens issued before token_version existed have no `tv` claim; treat as 0.
+    try:
+        token_ver_int = int(payload.get("tv", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if token_ver_int != int(user.token_version or 0):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token đã bị vô hiệu hóa do đổi mật khẩu. Vui lòng đăng nhập lại.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Atomically claim this refresh token (Redis SET NX with in-memory fallback)
+    if not claim_refresh_token_once(
+        token_data.refresh_token,
+        expires_in_seconds=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token đã bị vô hiệu hóa hoặc đã được sử dụng. Vui lòng đăng nhập lại.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Create new tokens
+    tv = int(user.token_version or 0)
     new_access_token = create_access_token(
-        data={"sub": str(user.user_id), "email": user.email}
+        data={"sub": str(user.user_id), "email": user.email, "tv": tv}
     )
     
     new_refresh_token = create_refresh_token(
-        data={"sub": str(user.user_id)}
-    )
-    
-    # Rotate refresh token: blacklist the used refresh token to prevent replay attacks
-    blacklist_token(
-        token_data.refresh_token,
-        expires_in_seconds=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+        data={"sub": str(user.user_id), "tv": tv}
     )
 
     return TokenResponse(
@@ -345,8 +369,9 @@ async def change_password(
             detail="Mật khẩu mới không được trùng với mật khẩu hiện tại"
         )
 
-    # 3. Hash and persist new password
+    # 3. Hash and persist new password, bump token_version to invalidate all old tokens
     current_user.password_hash = get_password_hash(payload.new_password)
+    current_user.token_version = int(current_user.token_version or 0) + 1
     db.commit()
 
     # 4. Revoke current access token

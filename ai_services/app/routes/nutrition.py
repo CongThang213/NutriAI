@@ -2,17 +2,19 @@
 Nutrition API Routes - compatibility proxy to backend nutrition endpoints.
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, model_validator, ConfigDict
 from typing import Any, Dict, List, Literal, Optional
 import logging
 import httpx
 
 from app.config import settings
+from app.utils.rate_limit import make_ip_rate_limiter
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/nutrition", tags=["Nutrition Proxy"])
+limit_nutrition_by_ip = make_ip_rate_limiter("nutrition", limit=60)
 
 
 def _build_backend_base() -> str:
@@ -208,7 +210,8 @@ class CalculateNutritionRequest(BaseModel):
     "/search",
     response_model=NutritionSearchResponse,
     response_model_exclude_none=True,
-    summary="Proxy unified nutrition search to backend"
+    summary="Proxy unified nutrition search to backend",
+    dependencies=[Depends(limit_nutrition_by_ip)],
 )
 async def search_food(
     request: NutritionSearchRequest
@@ -311,7 +314,8 @@ async def search_food(
     "/calculate-nutrition",
     response_model=CalculateNutritionResponse,
     response_model_exclude_none=True,
-    summary="Proxy portion nutrition calculation to backend"
+    summary="Proxy portion nutrition calculation to backend",
+    dependencies=[Depends(limit_nutrition_by_ip)],
 )
 async def calculate_nutrition(
     request: CalculateNutritionRequest

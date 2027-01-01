@@ -16,56 +16,21 @@ from app.services.retrieval_service import RetrievalService, get_retrieval_servi
 from app.services.local_embedding_service import get_local_embedding_service
 from app.services.memory_service import get_memory_service
 from app.config import settings
+from app.utils.auth import build_backend_api_base, resolve_authenticated_user_id
+from app.utils.rate_limit import make_user_rate_limiter
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat", tags=["Chatbot"])
+require_chat_user = make_user_rate_limiter("chat", limit=20)
 
 # Global service instances (initialized on startup)
 _chat_service: Optional[ChatService] = None
 _retrieval_service: Optional[RetrievalService] = None
 
 
-def _build_backend_api_base() -> str:
-    base = settings.BACKEND_API_URL.rstrip("/")
-    if base.endswith("/api/v1"):
-        return base
-    return f"{base}/api/v1"  
-
-async def _resolve_authenticated_user_id(authorization: Optional[str]) -> Optional[str]:
-    """Resolve canonical user identity from backend using bearer token."""
-    if not authorization:
-        return None
-
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
-
-    token = authorization.replace("Bearer ", "", 1).strip()
-    if not token:
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
-
-    base = _build_backend_api_base()
-    url = f"{base}/auth/me"
-
-    try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            response = await client.get(url, headers={"Authorization": f"Bearer {token}"})
-    except Exception:
-        raise HTTPException(status_code=503, detail="Unable to validate authentication token")
-
-    if response.status_code != 200:
-        raise HTTPException(status_code=401, detail="Invalid or expired authentication token")
-
-    try:
-        payload = response.json()
-    except Exception:
-        raise HTTPException(status_code=502, detail="Invalid auth response from backend")
-
-    user_id = payload.get("user_id")
-    if not user_id:
-        raise HTTPException(status_code=502, detail="Auth response missing user identity")
-
-    return str(user_id)
+_build_backend_api_base = build_backend_api_base
+_resolve_authenticated_user_id = resolve_authenticated_user_id
 
 
 async def _fetch_backend_conversation_context(
@@ -326,6 +291,7 @@ class HealthCheckResponse(BaseModel):
 async def ask_question(
     request: ChatRequest,
     authorization: Optional[str] = Header(None),
+    authenticated_user_id: str = Depends(require_chat_user),
     chat_service: ChatService = Depends(get_services)
 ):
     """
@@ -363,7 +329,6 @@ async def ask_question(
         
         # Get memory service
         memory_service = get_memory_service()
-        authenticated_user_id = await _resolve_authenticated_user_id(authorization)
         
         # Get or create session
         user_id = authenticated_user_id
@@ -453,6 +418,7 @@ async def ask_question(
 @router.post("/rag")
 async def rag_quick_test(
     question: str,
+    _user_id: str = Depends(require_chat_user),
     chat_service: ChatService = Depends(get_services)
 ):
     """
@@ -560,6 +526,7 @@ class FunctionCallingResponse(BaseModel):
 async def chat_with_functions(
     request: FunctionCallingRequest,
     authorization: Optional[str] = Header(None),
+    authenticated_user_id: str = Depends(require_chat_user),
     chat_service: ChatService = Depends(get_services)
 ):
     """
@@ -605,7 +572,6 @@ async def chat_with_functions(
             raise HTTPException(status_code=400, detail="Query cannot be empty")
 
         logger.info(f"📨 Function Calling Query: {request.query[:100]}")
-        authenticated_user_id = await _resolve_authenticated_user_id(authorization)
         
         # Convert user_context to dict
         user_ctx = None
@@ -694,6 +660,7 @@ class VisionChatResponse(BaseModel):
 @router.post("/with-vision", response_model=VisionChatResponse)
 async def chat_with_vision(
     request: VisionChatRequest,
+    _user_id: str = Depends(require_chat_user),
     chat_service: ChatService = Depends(get_services)
 ):
     """

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { attachAuthInterceptors } from './httpClient';
 
 const rawAiUrl = import.meta.env.VITE_AI_SERVICE_URL;
 const AI_BASE_URL = (typeof rawAiUrl === 'string' && rawAiUrl.trim())
@@ -10,6 +11,8 @@ export const aiClient = axios.create({
   baseURL: AI_BASE_URL,
   timeout: REQUEST_TIMEOUT_MS,
 });
+
+attachAuthInterceptors(aiClient);
 
 /**
  * Format friendly error messages from AI service responses.

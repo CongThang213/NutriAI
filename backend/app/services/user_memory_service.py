@@ -12,6 +12,7 @@ HEALTH_STATUS_VALUES = {"normal", "sick_light", "sick_moderate", "recovery"}
 DEFAULT_WATER_TARGET_ML = 2200
 DEFAULT_WATER_NUDGE_MAX_DAILY = 3
 DEFAULT_USER_TIMEZONE = "Asia/Ho_Chi_Minh"
+APP_TZ = ZoneInfo(DEFAULT_USER_TIMEZONE)
 WATER_REMINDER_HOURS = {9, 13, 16, 20}
 WATER_NUDGE_COUNTER_RETENTION_DAYS = 35
 
@@ -229,6 +230,7 @@ def mark_water_nudge_sent(
     db: Session,
     user_id: UUID,
     now_utc: datetime | None = None,
+    commit: bool = True,
 ) -> int:
     memory = ensure_user_memory(db, user_id)
     knowledge = _normalize_knowledge(memory)
@@ -246,8 +248,11 @@ def mark_water_nudge_sent(
     knowledge["water_nudge"] = nudge
     memory.knowledge = knowledge
 
-    db.commit()
-    db.refresh(memory)
+    if commit:
+        db.commit()
+        db.refresh(memory)
+    else:
+        db.flush()
     return int(sent_by_date[local_date_key])
 
 
@@ -486,7 +491,7 @@ def _water_status_from_percent(completion_percent: float) -> str:
 
 
 def get_water_summary(db: Session, user_id: UUID, summary_date: date_type | None = None) -> dict:
-    current_date = summary_date or datetime.now(timezone.utc).date()
+    current_date = summary_date or datetime.now(APP_TZ).date()
     date_key = current_date.isoformat()
 
     memory = ensure_user_memory(db, user_id)
@@ -532,7 +537,8 @@ def add_water_log(
     water_tracking = knowledge["water_tracking"]
     logs_by_date = water_tracking.get("logs_by_date") or {}
 
-    date_key = log_time.date().isoformat()
+    local_date = log_time.astimezone(APP_TZ).date()
+    date_key = local_date.isoformat()
     day_logs = logs_by_date.get(date_key) or []
     day_logs.append(
         {
@@ -548,7 +554,7 @@ def add_water_log(
     db.commit()
     db.refresh(memory)
 
-    summary = get_water_summary(db, user_id, summary_date=log_time.date())
+    summary = get_water_summary(db, user_id, summary_date=local_date)
     return {
         "success": True,
         "total_water_ml": summary["total_water_ml"],
