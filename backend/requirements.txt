@@ -4,7 +4,6 @@ annotated-types==0.7.0
 anyio==3.7.1
 bcrypt==3.2.2
 billiard==4.2.4
-celery==5.3.4
 certifi==2025.11.12
 cffi==2.0.0
 click==8.3.1

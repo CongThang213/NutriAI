@@ -25,6 +25,10 @@ from app.services.user_memory_service import (
 )
 
 
+class RateLimitExceededError(Exception):
+    """Raised when downstream AI chatbot returns HTTP 429."""
+
+
 def _build_ai_chat_url(path: str) -> str:
     """Build AI chatbot endpoint URL from configurable base URL.
 
@@ -142,6 +146,15 @@ async def process_user_message(
     except httpx.RequestError as exc:
         raise RuntimeError("AI chatbot service is unavailable") from exc
 
+    if resp.status_code == 429:
+        detail = "Bạn gửi tin nhắn quá nhanh. Vui lòng đợi 1 phút và thử lại."
+        try:
+            body = resp.json()
+            detail = body.get("detail") or body.get("message") or detail
+        except ValueError:
+            pass
+        raise RateLimitExceededError(detail)
+
     if resp.status_code >= 400:
         detail = "AI chatbot service returned an error"
         try:
@@ -179,7 +192,7 @@ async def process_user_message(
         nudge_text = build_water_nudge_message(health_status=health_status, water_summary=water_summary)
         if nudge_text:
             answer = f"{answer}\n\n{nudge_text}"
-            mark_water_nudge_sent(db=db, user_id=user.user_id)
+            mark_water_nudge_sent(db=db, user_id=user.user_id, commit=False)
 
     keywords = extract_keywords(question, answer)
 

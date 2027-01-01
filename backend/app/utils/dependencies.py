@@ -102,6 +102,15 @@ async def get_current_user(
     user = db.query(User).filter(User.user_id == user_id, User.is_deleted == False).first()
     if user is None:
         raise credentials_exception
+
+    # Tokens issued before token_version existed have no `tv` claim; treat as 0.
+    token_ver = payload.get("tv", 0)
+    try:
+        token_ver_int = int(token_ver)
+    except (TypeError, ValueError):
+        raise credentials_exception
+    if token_ver_int != int(user.token_version or 0):
+        raise credentials_exception
     
     return user
 

@@ -26,11 +26,7 @@ class FailingChatService:
 
 
 def test_function_calling_passes_bearer_token_to_service():
-    async def fake_resolve_user_id(authorization):
-        return "server-user-123" if authorization else None
-
-    original_resolver = chat_routes._resolve_authenticated_user_id
-    chat_routes._resolve_authenticated_user_id = fake_resolve_user_id
+    app.dependency_overrides[chat_routes.require_chat_user] = lambda: "server-user-123"
     app.dependency_overrides[get_services] = lambda: DummyChatService()
     client = TestClient(app)
 
@@ -45,7 +41,6 @@ def test_function_calling_passes_bearer_token_to_service():
     )
 
     app.dependency_overrides.clear()
-    chat_routes._resolve_authenticated_user_id = original_resolver
 
     assert response.status_code == 200
     payload = response.json()
@@ -56,6 +51,7 @@ def test_function_calling_passes_bearer_token_to_service():
 
 
 def test_function_calling_sanitizes_internal_errors():
+    app.dependency_overrides[chat_routes.require_chat_user] = lambda: "server-user-123"
     app.dependency_overrides[get_services] = lambda: FailingChatService()
     client = TestClient(app)
 
@@ -73,6 +69,7 @@ def test_function_calling_sanitizes_internal_errors():
 
 
 def test_chat_ask_rejects_whitespace_question():
+    app.dependency_overrides[chat_routes.require_chat_user] = lambda: "server-user-123"
     app.dependency_overrides[get_services] = lambda: DummyChatService()
     client = TestClient(app)
 

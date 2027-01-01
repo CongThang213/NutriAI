@@ -9,7 +9,6 @@ import AppLayout from './layouts/AppLayout';
 const PlanPage = lazy(() => import('./pages/PlanPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const FoodsPage = lazy(() => import('./pages/FoodsPage'));
 const FoodDetailPage = lazy(() => import('./pages/FoodDetailPage'));
 const RecipesPage = lazy(() => import('./pages/RecipesPage'));
@@ -53,7 +52,7 @@ const AnimatedRoutes = () => {
         <Route path="/plan" element={<RequireAuth><AppLayout><PlanPage /></AppLayout></RequireAuth>} />
         <Route path="/shopping-list" element={<RequireAuth><AppLayout><ShoppingListPage /></AppLayout></RequireAuth>} />
         <Route path="/stats" element={<RequireAuth><AppLayout><StatsPage /></AppLayout></RequireAuth>} />
-        <Route path="/settings" element={<RequireAuth><AppLayout><SettingsPage /></AppLayout></RequireAuth>} />
+        <Route path="/settings" element={<Navigate to="/dashboard" replace />} />
         <Route path="/admin/*" element={<RequireAdmin><AdminLayout /></RequireAdmin>} />
         
         {/* Auth Routes */}

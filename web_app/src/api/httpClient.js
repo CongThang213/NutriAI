@@ -37,6 +37,12 @@ export const getApiErrorMessage = (error, fallbackMessage = 'Có lỗi xảy ra.
       .join(', ');
   }
 
+  if (error?.response?.status === 429) {
+    return typeof detail === 'string' && detail.trim()
+      ? detail
+      : 'Bạn gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút và thử lại.';
+  }
+
   if (typeof detail === 'string' && detail.trim()) {
     return detail;
   }
@@ -48,16 +54,6 @@ export const getApiErrorMessage = (error, fallbackMessage = 'Có lỗi xảy ra.
 
   return fallbackMessage;
 };
-
-authClient.interceptors.request.use((config) => {
-  const accessToken = getAccessToken();
-
-  if (accessToken) {
-    config.headers.Authorization = `Bearer ${accessToken}`;
-  }
-
-  return config;
-});
 
 let inFlightRefreshPromise = null;
 
@@ -87,30 +83,61 @@ const refreshAccessToken = async () => {
   return nextAccessToken;
 };
 
-authClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error?.config;
+export const attachAuthInterceptors = (client) => {
+  client.interceptors.request.use((config) => {
+    const accessToken = getAccessToken();
 
-    if (!originalRequest || error?.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
+    if (accessToken) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
-    originalRequest._retry = true;
+    return config;
+  });
 
-    try {
-      if (!inFlightRefreshPromise) {
-        inFlightRefreshPromise = refreshAccessToken().finally(() => {
-          inFlightRefreshPromise = null;
-        });
+  client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error?.config;
+
+      if (!originalRequest || error?.response?.status !== 401 || originalRequest._retry) {
+        return Promise.reject(error);
       }
 
-      const refreshedAccessToken = await inFlightRefreshPromise;
-      originalRequest.headers.Authorization = `Bearer ${refreshedAccessToken}`;
-      return authClient(originalRequest);
-    } catch (refreshError) {
-      clearTokens();
-      return Promise.reject(refreshError);
+      originalRequest._retry = true;
+
+      const refreshTokenAtRequest = getRefreshToken();
+
+      try {
+        if (!inFlightRefreshPromise) {
+          inFlightRefreshPromise = refreshAccessToken().finally(() => {
+            inFlightRefreshPromise = null;
+          });
+        }
+
+        const refreshedAccessToken = await inFlightRefreshPromise;
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${refreshedAccessToken}`;
+        return client(originalRequest);
+      } catch (refreshError) {
+        // Another tab may have already rotated and saved new tokens in localStorage.
+        const latestAccessToken = getAccessToken();
+        const latestRefreshToken = getRefreshToken();
+        if (
+          latestAccessToken &&
+          latestRefreshToken &&
+          latestRefreshToken !== refreshTokenAtRequest
+        ) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${latestAccessToken}`;
+          return client(originalRequest);
+        }
+
+        clearTokens();
+        return Promise.reject(refreshError);
+      }
     }
-  }
-);
+  );
+};
+
+attachAuthInterceptors(authClient);

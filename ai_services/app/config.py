@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     REDIS_URL: str = "redis://redis:6379/0"  # cache kết quả vision
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
+    ENABLE_AI_WRITE_TOOLS: bool = False
     
     model_config = ConfigDict(extra="allow")
     

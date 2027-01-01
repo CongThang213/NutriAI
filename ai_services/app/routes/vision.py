@@ -3,7 +3,7 @@ Vision API Routes - NutriAI Food Recognition
 Endpoint: POST /vision/analyze
 """
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Header, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Header, status
 from pydantic import BaseModel, Field
 from typing import Any, Dict, List, Literal, Optional
 from pathlib import Path
@@ -16,10 +16,12 @@ import httpx
 from app.config import settings
 from app.services.vision_service import vision_service
 from app.utils.image_processing import image_processor
+from app.utils.rate_limit import make_user_rate_limiter
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/vision", tags=["Vision Analysis"])
+require_vision_user = make_user_rate_limiter("vision", limit=10)
 
 
 def _build_backend_base() -> str:
@@ -341,7 +343,8 @@ def _resolve_selected_portion(
 )
 async def analyze_food_image(
     image: UploadFile = File(..., description="Ảnh món ăn (JPG/PNG/WEBP, max 10MB)"),
-    user_hint: Optional[str] = Form(None, description="Gợi ý tên món (optional)")
+    user_hint: Optional[str] = Form(None, description="Gợi ý tên món (optional)"),
+    _user_id: str = Depends(require_vision_user),
 ):
     """
     **Phân tích ảnh món ăn bằng Gemini Vision AI + Backend Integration**
@@ -525,7 +528,10 @@ async def analyze_food_image(
     response_model_exclude_none=True,
     summary="Turn vision_context + chosen portion into structured nutrition"
 )
-async def calculate_vision_nutrition(request: VisionPortionNutritionRequest):
+async def calculate_vision_nutrition(
+    request: VisionPortionNutritionRequest,
+    _user_id: str = Depends(require_vision_user),
+):
     """
     Phase-2 flow helper:
     1. Frontend calls `/vision/analyze`

@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.routes.chat import get_services
+from app.routes.chat import get_services, require_chat_user
+from app.routes.vision import require_vision_user
 
 
 class FailingChatService:
@@ -10,6 +11,7 @@ class FailingChatService:
 
 
 def test_error_contract_http_exception_shape():
+    app.dependency_overrides[require_chat_user] = lambda: "test-user"
     app.dependency_overrides[get_services] = lambda: FailingChatService()
     client = TestClient(app)
 
@@ -28,8 +30,10 @@ def test_error_contract_http_exception_shape():
 
 
 def test_error_contract_validation_error_shape():
+    app.dependency_overrides[require_vision_user] = lambda: "test-user"
     client = TestClient(app)
     response = client.post("/vision/analyze")
+    app.dependency_overrides.clear()
 
     assert response.status_code == 422
     payload = response.json()

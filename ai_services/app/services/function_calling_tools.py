@@ -12,6 +12,8 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -75,6 +77,14 @@ FOOD_ALIAS_REVERSE_MAP = _load_food_alias_reverse_map()
 # ============================================================================
 # TOOL DECLARATIONS (for Gemini API)
 # ============================================================================
+
+WRITE_TOOL_NAMES = {
+    "log_food",
+    "adjust_goal",
+    "regenerate_meal_plan",
+    "set_health_status",
+    "add_water_log",
+}
 
 TOOLS = {
     "function_declarations": [
@@ -298,6 +308,15 @@ TOOLS = {
 # ============================================================================
 # TOOL IMPLEMENTATIONS
 # ============================================================================
+
+def get_active_tools() -> Dict[str, Any]:
+    """Return tool declarations filtered by ENABLE_AI_WRITE_TOOLS."""
+    declarations = TOOLS.get("function_declarations", [])
+    if settings.ENABLE_AI_WRITE_TOOLS:
+        return {"function_declarations": list(declarations)}
+    filtered = [d for d in declarations if d.get("name") not in WRITE_TOOL_NAMES]
+    return {"function_declarations": filtered}
+
 
 class FunctionCallingTools:
     """Collection of function calling tool implementations"""
@@ -1152,7 +1171,7 @@ class FunctionCallingTools:
         Returns:
             Dict mapping function names to callable methods (⭐ Updated - Task 11: 9 tools total)
         """
-        return {
+        all_tools = {
             "search_food": self.search_food,
             "log_food": self.log_food,
             "find_alternatives": self.find_alternatives,
@@ -1168,3 +1187,6 @@ class FunctionCallingTools:
             "get_water_summary": self.get_water_summary,
             "add_water_log": self.add_water_log,
         }
+        if settings.ENABLE_AI_WRITE_TOOLS:
+            return all_tools
+        return {k: v for k, v in all_tools.items() if k not in WRITE_TOOL_NAMES}

@@ -3,6 +3,7 @@ Chat Service - RAG Pipeline
 Retrieval-Augmented Generation for nutrition Q&A
 """
 
+import asyncio
 import google.generativeai as genai
 from typing import Dict, Optional, List
 import logging
@@ -12,7 +13,11 @@ import inspect
 
 from app.services.retrieval_service import RetrievalService
 from app.prompts.chatbot_prompt import build_chatbot_prompt
-from app.services.function_calling_tools import FunctionCallingTools, TOOLS
+from app.services.function_calling_tools import (
+    FunctionCallingTools,
+    WRITE_TOOL_NAMES,
+    get_active_tools,
+)
 
 from app.config import settings
 
@@ -21,6 +26,20 @@ logger = logging.getLogger(__name__)
 
 class ChatService:
     """Service for answering nutrition questions using RAG"""
+
+    GEMINI_CHAT_TIMEOUT_SECONDS = 20.0
+
+    async def _call_generate_content(self, model, *args, **kwargs):
+        """Run sync Gemini generate_content off the event loop with a hard 20s timeout."""
+        return await asyncio.wait_for(
+            asyncio.to_thread(
+                model.generate_content,
+                *args,
+                request_options={"timeout": self.GEMINI_CHAT_TIMEOUT_SECONDS},
+                **kwargs,
+            ),
+            timeout=self.GEMINI_CHAT_TIMEOUT_SECONDS,
+        )
     
     @staticmethod
     def preprocess_query(query: str) -> str:
@@ -105,9 +124,22 @@ class ChatService:
         auth_hint = "authenticated" if has_auth_token else "anonymous"
         context_line = ", ".join(context_parts) if context_parts else "none"
 
+        if settings.ENABLE_AI_WRITE_TOOLS:
+            tool_instruction = (
+                "If user asks to log food, log water, update health status, ask for recovery meals, "
+                "update goals, meal plans, or progress, call the matching tool first."
+            )
+        else:
+            tool_instruction = (
+                "Write tools are currently disabled. You may only call read-only lookup/analysis tools. "
+                "NEVER claim that you have logged food, logged water, changed health status, updated goals, "
+                "or modified meal plans. If the user asks to record or change data, politely guide them to "
+                "perform that action directly in the NutriAI web app UI."
+            )
+
         return (
             "You are NutriAI assistant. Use tools when actions or data retrieval are needed. "
-            "If user asks to log food, log water, update health status, ask for recovery meals, update goals, meal plans, or progress, call the matching tool first.\n"
+            f"{tool_instruction}\n"
             f"User auth state: {auth_hint}.\n"
             f"User context: {context_line}.\n"
             "When health_status indicates sickness or recovery_mode is true, prefer gentle recovery-first guidance and use health/water tools instead of pushing aggressive nutrition goals.\n"
@@ -127,7 +159,7 @@ class ChatService:
         self.model = genai.GenerativeModel(model_name)
         self.model_with_tools = genai.GenerativeModel(
             model_name,
-            tools=[TOOLS]
+            tools=[get_active_tools()]
         )
         self.retrieval = retrieval_service
         self.function_tools = FunctionCallingTools(retrieval_service)
@@ -273,7 +305,8 @@ class ChatService:
             
             # Step 3: Generate answer
             logger.debug("🧠 Generating answer with Gemini...")
-            response = self.model.generate_content(
+            response = await self._call_generate_content(
+                self.model,
                 prompt,
                 generation_config={
                     "temperature": 0.7,
@@ -478,7 +511,8 @@ class ChatService:
             )
 
             # Step 1: Send query to Gemini with tools
-            response = self.model_with_tools.generate_content(
+            response = await self._call_generate_content(
+                self.model_with_tools,
                 planning_prompt,
                 generation_config={
                     "temperature": 0.7,
@@ -502,6 +536,14 @@ class ChatService:
                     logger.debug(f"   Arguments: {fn_args}")
                     
                     # Step 3: Execute the function
+                    if function_called in WRITE_TOOL_NAMES and not settings.ENABLE_AI_WRITE_TOOLS:
+                        logger.warning(f"⛔ Blocked disabled write tool call: {function_called}")
+                        function_result = {
+                            "success": False,
+                            "error": "Write tools are disabled. Please perform this action directly in the app UI.",
+                        }
+                        break
+
                     function_map = self.function_tools.get_function_map()
                     
                     if function_called in function_map:
@@ -523,7 +565,8 @@ class ChatService:
                         logger.info(f"   ✅ Function executed: {function_result.get('success', 'N/A')}")
                         
                         # Step 4: Send results back to Gemini for final answer
-                        response = self.model_with_tools.generate_content(
+                        response = await self._call_generate_content(
+                            self.model_with_tools,
                             [
                                 {"role": "user", "parts": [{"text": planning_prompt}]},
                                 {
@@ -685,7 +728,8 @@ class ChatService:
             
             # Step 4: Generate answer
             logger.debug("🧠 Generating answer with Gemini (vision mode)...")
-            response = self.model.generate_content(
+            response = await self._call_generate_content(
+                self.model,
                 prompt,
                 generation_config={
                     "temperature": 0.7,

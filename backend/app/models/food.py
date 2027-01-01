@@ -435,7 +435,8 @@ class PortionPreset(Base, TimestampMixin):
         # Unique: Each food/recipe can have only one preset per size
         UniqueConstraint(
             "food_id", "recipe_id", "size_label",
-            name="uq_portion_preset_item_size"
+            name="uq_portion_preset_item_size",
+            postgresql_nulls_not_distinct=True,
         ),
     )
     

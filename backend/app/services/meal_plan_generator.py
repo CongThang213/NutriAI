@@ -160,81 +160,87 @@ def generate_meal_plan(
         preferences=preferences or {}
     )
 
-    meal_plan = create_meal_plan(db, user_id, meal_plan_data)
+    try:
+        meal_plan = create_meal_plan(db, user_id, meal_plan_data, commit=False)
 
-    # 5. Generate meals for each day with improved variety tracking
-    recipe_usage_by_date: Dict[date, Set[UUID]] = {}  # Track recipes by date
-    recipe_frequency: Dict[UUID, int] = {}  # Track usage frequency
+        # 5. Generate meals for each day with improved variety tracking
+        recipe_usage_by_date: Dict[date, Set[UUID]] = {}  # Track recipes by date
+        recipe_frequency: Dict[UUID, int] = {}  # Track usage frequency
 
-    for day_offset in range(days):
-        current_date = start_date + timedelta(days=day_offset)
-        recipe_usage_by_date[current_date] = set()
+        for day_offset in range(days):
+            current_date = start_date + timedelta(days=day_offset)
+            recipe_usage_by_date[current_date] = set()
 
-        # Calculate recipes to exclude (from last 3 days)
-        exclude_recent = set()
-        for lookback in range(1, VARIETY_LOOKBACK_DAYS + 1):
-            lookback_date = current_date - timedelta(days=lookback)
-            if lookback_date in recipe_usage_by_date:
-                exclude_recent.update(recipe_usage_by_date[lookback_date])
+            # Calculate recipes to exclude (from last 3 days)
+            exclude_recent = set()
+            for lookback in range(1, VARIETY_LOOKBACK_DAYS + 1):
+                lookback_date = current_date - timedelta(days=lookback)
+                if lookback_date in recipe_usage_by_date:
+                    exclude_recent.update(recipe_usage_by_date[lookback_date])
 
-        logger.debug(f"Meal plan generation day {day_offset + 1}: excluding {len(exclude_recent)} recipes from variety lookback")
+            logger.debug(f"Meal plan generation day {day_offset + 1}: excluding {len(exclude_recent)} recipes from variety lookback")
 
-        for meal_type, target_calories in meal_targets.items():
-            # Find suitable recipe (excluding recent ones)
-            recipe = _find_matching_recipe(
-                db=db,
-                target_calories=float(target_calories),
-                meal_type=meal_type,
-                goal_type=goal.goal_type,
-                preferences=preferences,
-                exclude_recipe_ids=exclude_recent,
-                tolerance=0.2  # ±20% calorie tolerance
-            )
+            for meal_type, target_calories in meal_targets.items():
+                # Find suitable recipe (excluding recent ones)
+                recipe = _find_matching_recipe(
+                    db=db,
+                    target_calories=float(target_calories),
+                    meal_type=meal_type,
+                    goal_type=goal.goal_type,
+                    preferences=preferences,
+                    exclude_recipe_ids=exclude_recent,
+                    tolerance=0.2  # ±20% calorie tolerance
+                )
 
-            if not recipe:
-                # If no recipe found, skip this meal
-                continue
+                if not recipe:
+                    # If no recipe found, skip this meal
+                    continue
 
-            # Calculate serving quantity to match target calories
-            quantity = _calculate_quantity(
-                recipe_calories=float(recipe.calories_per_serving or 0),
-                target_calories=float(target_calories)
-            )
+                # Calculate serving quantity to match target calories
+                quantity = _calculate_quantity(
+                    recipe_calories=float(recipe.calories_per_serving or 0),
+                    target_calories=float(target_calories)
+                )
 
-            # Create meal plan item with snapshot nutrition
-            item = MealPlanItem(
-                meal_plan_id=meal_plan.plan_id,
-                food_id=None,  # Recipe-based, not food-based
-                recipe_id=recipe.recipe_id,
-                day_date=current_date,
-                meal_type=meal_type,
-                serving_size_g=Decimal("100"),  # Placeholder
-                quantity=Decimal(str(quantity)),
-                calories=round_2(target_calories),
-                protein_g=round_2(
-                    Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.protein_per_serving else None,
-                carbs_g=round_2(
-                    Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.carbs_per_serving else None,
-                fat_g=round_2(
-                    Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))
-                ) if recipe.fat_per_serving else None,
-                unit="serving",
-                notes=f"Recipe: {recipe.name_vi}",
-                order_index=list(meal_distribution.keys()).index(meal_type)
-            )
+                # Create meal plan item with snapshot nutrition
+                item = MealPlanItem(
+                    meal_plan_id=meal_plan.plan_id,
+                    food_id=None,  # Recipe-based, not food-based
+                    recipe_id=recipe.recipe_id,
+                    day_date=current_date,
+                    meal_type=meal_type,
+                    serving_size_g=Decimal("100"),  # Placeholder
+                    quantity=Decimal(str(quantity)),
+                    calories=round_2(
+                        Decimal(str(recipe.calories_per_serving or 0)) * Decimal(str(quantity))
+                    ),
+                    protein_g=round_2(
+                        Decimal(str(recipe.protein_per_serving or 0)) * Decimal(str(quantity))
+                    ) if recipe.protein_per_serving else None,
+                    carbs_g=round_2(
+                        Decimal(str(recipe.carbs_per_serving or 0)) * Decimal(str(quantity))
+                    ) if recipe.carbs_per_serving else None,
+                    fat_g=round_2(
+                        Decimal(str(recipe.fat_per_serving or 0)) * Decimal(str(quantity))
+                    ) if recipe.fat_per_serving else None,
+                    unit="serving",
+                    notes=f"Recipe: {recipe.name_vi}",
+                    order_index=list(meal_distribution.keys()).index(meal_type)
+                )
 
-            db.add(item)
+                db.add(item)
 
-            # Track recipe usage
-            recipe_usage_by_date[current_date].add(recipe.recipe_id)
-            recipe_frequency[recipe.recipe_id] = recipe_frequency.get(recipe.recipe_id, 0) + 1
+                # Track recipe usage
+                recipe_usage_by_date[current_date].add(recipe.recipe_id)
+                recipe_frequency[recipe.recipe_id] = recipe_frequency.get(recipe.recipe_id, 0) + 1
 
-            logger.debug(f"Meal plan: assigned {meal_type} recipe {recipe.name_vi}")
+                logger.debug(f"Meal plan: assigned {meal_type} recipe {recipe.name_vi}")
 
-    db.commit()
-    db.refresh(meal_plan)
+        db.commit()
+        db.refresh(meal_plan)
+    except Exception:
+        db.rollback()
+        raise
 
     # Log variety statistics
     unique_recipes = len(recipe_frequency)

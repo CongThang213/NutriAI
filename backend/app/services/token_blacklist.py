@@ -7,6 +7,7 @@ for high availability and test isolation.
 
 import hashlib
 import logging
+import threading
 import time
 from typing import Optional
 import redis
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 # In-memory fallback: {token_hash: expiry_epoch_timestamp}
 _in_memory_blacklist: dict[str, float] = {}
+_in_memory_lock = threading.Lock()
 
 _redis_client: Optional[redis.Redis] = None
 
@@ -51,13 +53,6 @@ def _hash_token(token: str) -> str:
 def blacklist_token(token: str, expires_in_seconds: int = 900) -> bool:
     """
     Revoke a JWT token by adding it to the blacklist with a TTL.
-
-    Args:
-        token: Raw JWT string
-        expires_in_seconds: Time to live in seconds (default 15 minutes)
-
-    Returns:
-        True if successfully added to Redis or in-memory fallback.
     """
     if not token or not token.strip():
         return False
@@ -66,17 +61,14 @@ def blacklist_token(token: str, expires_in_seconds: int = 900) -> bool:
     key = f"blacklist:{token_hash}"
     ttl = max(60, int(expires_in_seconds))
 
-    # 1. Always record in local in-memory fallback
     now = time.time()
-    _in_memory_blacklist[token_hash] = now + ttl
+    with _in_memory_lock:
+        _in_memory_blacklist[token_hash] = now + ttl
+        if len(_in_memory_blacklist) > 500:
+            expired = [k for k, exp in _in_memory_blacklist.items() if exp < now]
+            for k in expired:
+                _in_memory_blacklist.pop(k, None)
 
-    # Clean up expired entries in-memory periodically
-    if len(_in_memory_blacklist) > 500:
-        expired = [k for k, exp in _in_memory_blacklist.items() if exp < now]
-        for k in expired:
-            _in_memory_blacklist.pop(k, None)
-
-    # 2. Persist to Redis if available
     r = _get_redis()
     if r is not None:
         try:
@@ -91,12 +83,6 @@ def blacklist_token(token: str, expires_in_seconds: int = 900) -> bool:
 def is_token_blacklisted(token: str) -> bool:
     """
     Check if a JWT token has been blacklisted / revoked.
-
-    Args:
-        token: Raw JWT string
-
-    Returns:
-        True if revoked, False otherwise.
     """
     if not token or not token.strip():
         return False
@@ -104,15 +90,14 @@ def is_token_blacklisted(token: str) -> bool:
     token_hash = _hash_token(token)
     key = f"blacklist:{token_hash}"
 
-    # 1. Check in-memory fallback first
     now = time.time()
-    if token_hash in _in_memory_blacklist:
-        if _in_memory_blacklist[token_hash] > now:
-            return True
-        else:
-            _in_memory_blacklist.pop(token_hash, None)
+    with _in_memory_lock:
+        if token_hash in _in_memory_blacklist:
+            if _in_memory_blacklist[token_hash] > now:
+                return True
+            else:
+                _in_memory_blacklist.pop(token_hash, None)
 
-    # 2. Check Redis
     r = _get_redis()
     if r is not None:
         try:
@@ -122,3 +107,36 @@ def is_token_blacklisted(token: str) -> bool:
             logger.warning("⚠️ Failed to check blacklist token in Redis: %s", exc)
 
     return False
+
+
+def claim_refresh_token_once(token: str, expires_in_seconds: int = 604800) -> bool:
+    """Atomically claim a refresh token for one-time rotation using Redis SET NX.
+
+    Returns True only for the first caller; returns False if already used/blacklisted.
+    Falls back to a thread-safe in-memory check when Redis is unavailable.
+    """
+    if not token or not token.strip():
+        return False
+
+    token_hash = _hash_token(token)
+    key = f"blacklist:{token_hash}"
+    ttl = max(60, int(expires_in_seconds))
+    now = time.time()
+
+    r = _get_redis()
+    if r is not None:
+        try:
+            acquired = bool(r.set(key, "revoked", ex=ttl, nx=True))
+            if acquired:
+                with _in_memory_lock:
+                    _in_memory_blacklist[token_hash] = now + ttl
+            return acquired
+        except Exception as exc:
+            logger.warning("⚠️ Redis SET NX failed for refresh token (%s). Using in-memory fallback.", exc)
+
+    with _in_memory_lock:
+        existing_exp = _in_memory_blacklist.get(token_hash)
+        if existing_exp is not None and existing_exp > now:
+            return False
+        _in_memory_blacklist[token_hash] = now + ttl
+        return True

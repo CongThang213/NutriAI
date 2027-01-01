@@ -10,6 +10,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from fastapi.exceptions import RequestValidationError
 
 from app.database import get_db, get_db_info
+from app.models.user import User
+from app.utils.dependencies import require_admin
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.utils.error_response import error_json_response
@@ -239,8 +241,8 @@ async def health_check():
 
 
 @app.get("/db/info", tags=["Database"])
-async def database_info():
-    """Get database connection pool info"""
+async def database_info(_admin: User = Depends(require_admin)):
+    """Get database connection pool info (admin only)"""
     return get_db_info()
 
 
