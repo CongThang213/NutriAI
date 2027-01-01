@@ -15,7 +15,6 @@ from app.services.chat_service import ChatService, get_chat_service
 from app.services.retrieval_service import RetrievalService, get_retrieval_service
 from app.services.local_embedding_service import get_local_embedding_service
 from app.services.memory_service import get_memory_service
-from app.config import settings
 from app.utils.auth import build_backend_api_base, resolve_authenticated_user_id
 from app.utils.rate_limit import make_user_rate_limiter
 
