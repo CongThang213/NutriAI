@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.routes import nutrition as nutrition_routes
 from app.utils import auth as auth_utils
 from app.utils import rate_limit
 
@@ -43,7 +44,15 @@ def test_protected_endpoints_reject_anonymous_with_401(path):
         "/analytics/health",
     ],
 )
-def test_health_endpoints_stay_public(path):
+def test_health_endpoints_stay_public(path, monkeypatch):
+    if path == "/nutrition/health":
+        async def mock_backend_request(method, backend_path):
+            assert method == "GET"
+            assert backend_path == "/api/v1/nutrition/health"
+            return {"status": "healthy"}
+
+        monkeypatch.setattr(nutrition_routes, "_proxy_backend_request", mock_backend_request)
+
     response = client.get(path)
     # /chat/health may return 503 in TestClient when startup lifespan hasn't initialized Qdrant
     if path == "/chat/health":
