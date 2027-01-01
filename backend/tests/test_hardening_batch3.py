@@ -2,8 +2,6 @@
 
 from types import SimpleNamespace
 
-import pytest
-
 from app import limiter as limiter_mod
 from app.services import chat_service
 from app.utils.security import create_access_token
